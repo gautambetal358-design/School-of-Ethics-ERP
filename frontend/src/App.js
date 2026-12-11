@@ -1,61 +1,213 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import axios from "axios";
-import { AnimatePresence, motion, useScroll, useTransform } from "framer-motion";
-import Lenis from "lenis";
-import { ArrowDown, ArrowUpRight, Menu, X, Play, MapPin, Phone, Mail, Instagram, Check } from "lucide-react";
-import { Toaster, toast } from "sonner";
 import "@/App.css";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
-const LOGO = "https://customer-assets-4nw71qhi.emergentagent.net/job_school-of-ethics--5xzac5iv/artifacts/97faa00faa8d6c94_logo2.jpg";
-const images = {
-  hero: "https://customer-assets-4nw71qhi.emergentagent.net/job_school-of-ethics--5xzac5iv/artifacts/c74d074fff28c176_WhatsApp%20Image%202026-12-08%20at%203.48.50%20PM-3.jpeg",
-  classroom: "https://customer-assets-4nw71qhi.emergentagent.net/job_school-of-ethics--5xzac5iv/artifacts/8c02923e31a7ea23_WhatsApp%20Image%202026-12-08%20at%203.48.50%20PM-2.jpeg",
-  play: "https://images.unsplash.com/photo-1631512700403-ee66a05fd497?crop=entropy&cs=srgb&fm=jpg&q=85",
-  structure: "https://customer-assets-4nw71qhi.emergentagent.net/job_school-of-ethics--5xzac5iv/artifacts/0018d6f4c340cca6_WhatsApp%20Image%202026-12-08%20at%203.48.50%20PM.jpeg",
-  students: "https://images.unsplash.com/photo-1758270704787-615782711641?crop=entropy&cs=srgb&fm=jpg&q=85",
+const ASSETS = "https://customer-assets-4nw71qhi.emergentagent.net/job_school-of-ethics--5xzac5iv/artifacts/";
+const img = {
+  logo: `${ASSETS}97faa00faa8d6c94_logo2.jpg`,
+  campus: `${process.env.PUBLIC_URL}/campus.webp`,
+  classroom: `${process.env.PUBLIC_URL}/classroom.webp`,
+  primary: `${ASSETS}8c02923e31a7ea23_WhatsApp%20Image%202026-12-08%20at%203.48.50%20PM-2.jpeg`,
+  building: `${ASSETS}c74d074fff28c176_WhatsApp%20Image%202026-12-08%20at%203.48.50%20PM-3.jpeg`,
+  avenue: `${ASSETS}0018d6f4c340cca6_WhatsApp%20Image%202026-12-08%20at%203.48.50%20PM.jpeg`,
 };
 
-const reveal = { hidden: { opacity: 0, y: 35 }, visible: { opacity: 1, y: 0, transition: { duration: .7, ease: [.22, 1, .36, 1] } } };
-function Section({ children, className = "", id }) { return <motion.section id={id} className={className} initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-12%" }} variants={reveal}>{children}</motion.section>; }
-function Logo() { return <img className="brand-logo" src={LOGO} alt="School of Ethics" />; }
+const navItems = [["about", "Our School"], ["academics", "Learning"], ["campus", "Campus"], ["admissions", "Admissions"], ["gallery", "School Life"]];
+const learning = [
+  ["Strong foundations", "Clear, engaging learning experiences build confident readers, thinkers and problem-solvers."],
+  ["Digital classrooms", "Technology and interactive learning make ideas visual, relevant and memorable."],
+  ["Experiential learning", "Projects, experiments, activities and collaboration turn curiosity into understanding."],
+  ["Character & values", "Respect, responsibility, empathy and integrity are part of everyday school life."],
+];
+const photos = [
+  [img.primary, "Primary school courtyard and classrooms", "Primary School"],
+  [img.building, "School building and landscaped frontage", "School Building"],
+  [img.avenue, "Tree-lined entrance avenue to the school", "Campus Entrance"],
+];
+const steps = ["Enquiry", "Campus visit", "Interaction", "Enrollment"];
+
+function Nav() {
+  const [open, setOpen] = useState(false);
+  return (
+    <nav className="nav">
+      <div className="wrap navin">
+        <a href="#home" data-testid="brand-home-link"><img src={img.logo} className="logo" alt="School of Ethics" /></a>
+        <button className="menu-toggle" aria-label="Toggle menu" onClick={() => setOpen(!open)} data-testid="mobile-menu-toggle">☰</button>
+        <div className={`links${open ? " open" : ""}`} data-testid="nav-links">
+          {navItems.map(([id, label]) => <a key={id} href={`#${id}`} onClick={() => setOpen(false)} data-testid={`nav-${id}-link`}>{label}</a>)}
+          <a href="#contact" className="navbtn" onClick={() => setOpen(false)} data-testid="nav-enquire-button">Enquire</a>
+        </div>
+      </div>
+    </nav>
+  );
+}
 
 function EnquiryForm() {
+  const [status, setStatus] = useState(null);
   const [sending, setSending] = useState(false);
-  const [done, setDone] = useState(false);
   const submit = async (event) => {
-    event.preventDefault(); setSending(true);
-    const form = new FormData(event.currentTarget);
-    try { await axios.post(`${API}/enquiries`, Object.fromEntries(form)); setDone(true); toast.success("Your enquiry is on its way."); event.currentTarget.reset(); }
-    catch { toast.error("We couldn’t send that just now. Please try again."); }
-    finally { setSending(false); }
+    event.preventDefault();
+    const form = event.currentTarget;
+    setSending(true);
+    try {
+      await axios.post(`${API}/enquiries`, Object.fromEntries(new FormData(form)));
+      setStatus("ok");
+      form.reset();
+    } catch {
+      setStatus("err");
+    } finally {
+      setSending(false);
+    }
   };
-  return <form className="enquiry-form" onSubmit={submit} data-testid="enquiry-form">
-    {done && <div className="form-success" data-testid="enquiry-success"><Check size={16} /> Thank you — our admissions team will be in touch.</div>}
-    <div className="form-row"><label>Name<input name="name" placeholder="Your name" required data-testid="enquiry-name-input" /></label><label>Email<input type="email" name="email" placeholder="you@email.com" required data-testid="enquiry-email-input" /></label></div>
-    <div className="form-row"><label>Phone<input name="phone" placeholder="+00 000 000 000" required data-testid="enquiry-phone-input" /></label><label>Programme<select name="programme" required data-testid="enquiry-programme-select"><option value="">Choose a programme</option><option>Early Years</option><option>Primary School</option><option>Middle School</option><option>Senior School</option></select></label></div>
-    <label>How can we help?<textarea name="message" placeholder="Tell us a little about your child…" required data-testid="enquiry-message-input" /></label>
-    <button className="button button-gold submit-button" disabled={sending} type="submit" data-testid="enquiry-submit-button">{sending ? "Sending…" : "Start a conversation"}<ArrowUpRight size={17} /></button>
-  </form>;
+  return (
+    <form onSubmit={submit} data-testid="enquiry-form">
+      <h3>Request an enquiry</h3>
+      <label>Parent / Guardian Name<input name="name" required minLength={2} placeholder="Your name" data-testid="enquiry-name-input" /></label>
+      <label>Phone Number<input name="phone" required minLength={5} placeholder="+91" data-testid="enquiry-phone-input" /></label>
+      <label>Child's Class
+        <select name="programme" data-testid="enquiry-programme-select">
+          <option>Pre-Primary</option><option>Class 1–5</option><option>Class 6–8</option><option>Class 9–10</option><option>Class 11–12</option>
+        </select>
+      </label>
+      <label>Message<textarea name="message" rows="4" placeholder="How can we help?" data-testid="enquiry-message-input" /></label>
+      <button className="btn gold" type="submit" disabled={sending} data-testid="enquiry-submit-button">{sending ? "Sending…" : "Send enquiry →"}</button>
+      {status === "ok" && <p className="ok" data-testid="enquiry-success">Thank you! Your enquiry has been received. Our admissions team will contact you.</p>}
+      {status === "err" && <p className="err" data-testid="enquiry-error">We couldn’t send that just now. Please check the details and try again.</p>}
+    </form>
+  );
 }
 
 function App() {
-  const [menu, setMenu] = useState(false); const heroRef = useRef(null); const { scrollYProgress } = useScroll({ target: heroRef, offset: ["start start", "end start"] }); const imageY = useTransform(scrollYProgress, [0, 1], [0, 120]);
-  useEffect(() => { const lenis = new Lenis({ duration: 1.2, smoothWheel: true }); let frame; const raf = (time) => { lenis.raf(time); frame = requestAnimationFrame(raf); }; frame = requestAnimationFrame(raf); return () => { cancelAnimationFrame(frame); lenis.destroy(); }; }, []);
-  const go = (id) => { document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }); setMenu(false); };
-  return <div className="site-shell"><Toaster position="bottom-right" richColors />
-    <header className="nav-wrap"><a className="brand" href="#top" data-testid="brand-home-link"><Logo /></a><nav className="desktop-nav"><button onClick={() => go("story")} data-testid="nav-story-link">Our story</button><button onClick={() => go("learning")} data-testid="nav-learning-link">Learning</button><button onClick={() => go("campus")} data-testid="nav-campus-link">Campus</button><button onClick={() => go("admissions")} data-testid="nav-admissions-link">Admissions <span className="nav-year">26—27</span></button></nav><button className="menu-toggle" onClick={() => setMenu(!menu)} aria-label="Toggle menu" data-testid="mobile-menu-toggle">{menu ? <X /> : <Menu />}</button><button className="button nav-cta" onClick={() => go("contact")} data-testid="nav-enquire-button">Enquire <ArrowUpRight size={16} /></button></header>
-    <AnimatePresence>{menu && <motion.div className="mobile-menu" style={{ display: "block" }} initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}><button onClick={() => go("story")} data-testid="mobile-story-link">Our story</button><button onClick={() => go("learning")} data-testid="mobile-learning-link">Learning</button><button onClick={() => go("campus")} data-testid="mobile-campus-link">Campus</button><button onClick={() => go("contact")} data-testid="mobile-contact-link">Contact</button></motion.div>}</AnimatePresence>
-    <main id="top"><section className="hero" ref={heroRef}><motion.div className="hero-image" style={{ y: imageY }}><img src={images.hero} alt="School of Ethics main building lit up at dusk" /><div className="image-note">A place to wonder<br /><span>every single day</span></div></motion.div><div className="hero-copy"><div className="eyebrow"><span className="dot" /> Independent school · Est. 1984</div><h1><span className="line-mask"><motion.span initial={{ y: "110%" }} animate={{ y: 0 }} transition={{ duration: .8, delay: .15 }}>Learn with</motion.span></span><span className="line-mask serif"><motion.span initial={{ y: "110%" }} animate={{ y: 0 }} transition={{ duration: .8, delay: .3 }}>purpose.</motion.span></span></h1><p className="hero-intro">A joyful, rigorous education for curious minds and kind hearts.</p><div className="hero-actions"><button className="button button-gold" onClick={() => go("story")} data-testid="hero-story-button">Discover our approach <ArrowDown size={17} /></button><button className="circle-play" aria-label="Play school film" data-testid="hero-film-button"><Play size={14} fill="currentColor" /></button><span className="film-label">Play our<br />school film</span></div></div><div className="hero-index">01 <span /> 04</div></section>
-      <div className="marquee" aria-label="School values"><div>curiosity <i>✳</i> courage <i>✳</i> kindness <i>✳</i> craft <i>✳</i> curiosity <i>✳</i> courage <i>✳</i> kindness <i>✳</i> craft <i>✳</i></div></div>
-      <Section className="intro-section page-pad" id="story"><div className="section-label">01 / Our story</div><div className="intro-grid"><h2>Not just a school.<br /><em>A way of seeing.</em></h2><div className="intro-copy"><p>At School of Ethics, we believe education is less about filling a mind and more about opening one.</p><p>Since 1984, we have created a place where children are known deeply, challenged generously, and given the confidence to make their own mark on the world.</p><button className="text-link" onClick={() => go("contact")} data-testid="story-contact-link">Meet our community <ArrowUpRight size={16} /></button></div></div></Section>
-      <Section className="values-section page-pad"><div className="values-number">1984 <span>the year it began</span></div><div className="value-quote">“The question is not what you look at, but what you see.”<small>— Henry David Thoreau</small></div><div className="value-stamp">E<br /><span>school<br />of ethics</span></div></Section>
-      <Section className="learning-section page-pad" id="learning"><div className="section-label">02 / The learning</div><div className="section-heading"><h2>Room to grow.<br /><em>Space to become.</em></h2><p>Our programmes meet children where they are — then invite them somewhere surprising.</p></div><div className="learning-bento"><article className="bento-card bento-large"><img src={images.classroom} alt="Primary School block at School of Ethics" /><div className="bento-overlay"><span>01 / Primary school · Digital classrooms</span><h3>Future-facing,<br />human-first.</h3></div><ArrowUpRight className="card-arrow" /></article><article className="bento-card sage-card"><span>02 / Early years</span><h3>Wonder is<br /><em>the curriculum.</em></h3><p>Play, paint, explore, repeat. Our youngest learners build the confidence to ask big questions.</p><button className="round-link" aria-label="Explore early years" data-testid="early-years-link"><ArrowUpRight size={18} /></button></article><article className="bento-card bento-photo"><img src={images.students} alt="School friends smiling together" /><div className="photo-caption">Many voices.<br />One community.</div></article><article className="bento-card gold-card"><span>03 / Beyond the classroom</span><h3>Make it<br /><em>matter.</em></h3><div className="mini-line" /><p>Clubs · sport · music · making</p></article></div></Section>
-      <Section className="campus-section page-pad" id="campus"><div className="campus-copy"><div className="section-label light-label">03 / The campus</div><h2>A campus that<br /><em>keeps up.</em></h2><p>From our sunlit ateliers to the wild garden at the edge of campus, every space is designed to invite movement, imagination, and belonging.</p><button className="button button-light" onClick={() => go("contact")} data-testid="campus-visit-button">Book a campus visit <ArrowUpRight size={17} /></button></div><div className="campus-image"><img src={images.structure} alt="Palm-lined entrance avenue of School of Ethics" /><div className="campus-caption">The Avenue<br /><span>Our palm-lined welcome</span></div></div></Section>
-      <Section className="playground-section page-pad"><div className="section-label">04 / Small beginnings</div><div className="playground-grid"><div><h2>The first<br /><em>big adventure.</em></h2><p>Our pre-primary years are a gentle launch into a life of learning — full of messy hands, brave questions, and the freedom to follow a fascination.</p><button className="text-link" onClick={() => go("contact")} data-testid="playground-link">Explore early years <ArrowUpRight size={16} /></button></div><div className="play-image"><img src={images.play} alt="Children playing outdoors" /><span className="vertical-note">PLAY / CREATE / DISCOVER</span></div></div></Section>
-      <Section className="admissions-section page-pad" id="admissions"><div className="admission-top"><div className="section-label">05 / Admissions</div><span className="admission-year">2026 <i>—</i> 27</span></div><div className="admission-grid"><h2>Come see<br /><em>what’s possible.</em></h2><div><p>Applications for the 2026–27 academic year are now open. Begin with a conversation, come walk our campus, and imagine what your child might discover here.</p><button className="button button-gold" onClick={() => go("contact")} data-testid="admissions-start-button">Start your enquiry <ArrowUpRight size={17} /></button></div></div></Section>
-      <Section className="contact-section page-pad" id="contact"><div className="contact-intro"><div className="section-label light-label">06 / Say hello</div><h2>Let’s start<br /><em>a conversation.</em></h2><p>Generic address, real people. We’d love to show you around.</p><div className="contact-details"><span><MapPin size={16} /> 14 Garden Lane, New Town</span><span><Phone size={16} /> +00 123 456 789</span><span><Mail size={16} /> hello@schoolofethics.edu</span></div></div><EnquiryForm /></Section>
-    </main><footer className="footer page-pad"><a className="brand footer-brand" href="#top" data-testid="footer-home-link"><Logo /></a><span>© 2026 School of Ethics</span><a href="https://instagram.com" target="_blank" rel="noreferrer" data-testid="instagram-link"><Instagram size={17} /> Instagram</a></footer>
-  </div>;
+  return (
+    <div className="site">
+      <header className="top"><div className="wrap topin"><span>Admissions Open • 2026–27</span><span>info@schoolofethics.in</span></div></header>
+      <Nav />
+      <main>
+        <section className="hero" id="home" style={{ backgroundImage: `url(${img.campus})` }}>
+          <div className="shade" />
+          <div className="wrap heroin">
+            <p className="kicker">SCHOOL OF ETHICS</p>
+            <h1>A school for <i>curious minds</i> and good hearts.</h1>
+            <p className="lead">A thoughtful, future-ready learning community where children discover their strengths, build character and grow with confidence.</p>
+            <div className="actions">
+              <a className="btn gold" href="#admissions" data-testid="hero-admissions-button">Explore admissions</a>
+              <a className="btn outline" href="#about" data-testid="hero-discover-button">Discover our school</a>
+            </div>
+          </div>
+          <div className="hero-bottom">
+            <div><b>01</b><span>Learning with purpose</span></div>
+            <div><b>02</b><span>Character in action</span></div>
+            <div><b>03</b><span>A community that cares</span></div>
+          </div>
+        </section>
+
+        <section className="intro section" id="about">
+          <div className="wrap introgrid">
+            <div><p className="kicker">WELCOME</p><h2>Education is more than what happens in a classroom.</h2></div>
+            <div className="introcopy">
+              <p>At School of Ethics, we believe every child deserves a learning environment that is ambitious, caring and full of possibility.</p>
+              <p>We bring together strong academics, joyful experiences, digital learning, creativity and values that help young people become thoughtful and responsible citizens.</p>
+              <a className="arrow" href="#academics" data-testid="intro-approach-link">Our approach <span>→</span></a>
+            </div>
+          </div>
+        </section>
+
+        <section className="feature section" id="academics">
+          <div className="wrap">
+            <div className="heading">
+              <div><p className="kicker">LEARNING</p><h2>Learning that reaches beyond the textbook.</h2></div>
+              <p>Purposeful teaching and inspiring experiences help students connect knowledge with the world around them.</p>
+            </div>
+            <div className="learning-grid">
+              {learning.map(([title, text], i) => <article key={title}><span>0{i + 1}</span><h3>{title}</h3><p>{text}</p></article>)}
+            </div>
+          </div>
+        </section>
+
+        <section className="split section">
+          <div className="wrap splitgrid">
+            <div className="image-card classroom"><img src={img.classroom} alt="Real classroom at School of Ethics" /></div>
+            <div className="splitcopy">
+              <p className="kicker">THE CLASSROOM</p>
+              <h2>Where ideas come alive.</h2>
+              <p>Our classrooms are designed to encourage questions, discussion and active participation. We use modern teaching practices while keeping the teacher–student relationship at the heart of learning.</p>
+              <div className="mini">
+                <div><strong>Curiosity</strong><span>Ask. Explore. Discover.</span></div>
+                <div><strong>Confidence</strong><span>Speak. Create. Lead.</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="campus section" id="campus">
+          <div className="wrap">
+            <div className="heading">
+              <div><p className="kicker">CAMPUS</p><h2>Spaces that invite children to explore.</h2></div>
+              <p>From the classroom to outdoor play, every space is part of the learning journey.</p>
+            </div>
+            <div className="campusgrid">
+              <div className="campushero"><img src={img.campus} alt="School of Ethics campus" /><div><span>01 / CAMPUS</span><h3>A place to belong.</h3></div></div>
+              <div className="campusnote"><span>02 / EARLY YEARS</span><h3>Play, movement & discovery.</h3><p>A welcoming environment for our youngest learners to learn through play and experience.</p></div>
+              <div className="campusnote dark"><span>03 / COMMUNITY</span><h3>Learning together.</h3><p>Shared spaces encourage collaboration, friendships and a strong sense of belonging.</p></div>
+            </div>
+            <div className="campus-photos">
+              {photos.map(([src, alt, caption], i) => <figure key={caption}><img src={src} alt={alt} /><figcaption><span>0{i + 1}</span> {caption}</figcaption></figure>)}
+            </div>
+          </div>
+        </section>
+
+        <section className="quote section">
+          <div className="wrap quotein">
+            <p className="kicker">OUR PROMISE</p>
+            <blockquote>“Every child has a unique light. Our role is to create the conditions in which that light can grow.”</blockquote>
+            <p className="by">School of Ethics</p>
+          </div>
+        </section>
+
+        <section className="admissions section" id="admissions">
+          <div className="wrap admission">
+            <div><p className="kicker">ADMISSIONS 2026–27</p><h2>Find a school where your child can belong and become.</h2><p>Start with an enquiry, arrange a visit and discover the School of Ethics experience.</p></div>
+            <div className="steps">{steps.map((step, i) => <div key={step}><b>0{i + 1}</b><span>{step}</span></div>)}</div>
+            <a className="btn gold" href="#contact" data-testid="admissions-start-button">Start an enquiry →</a>
+          </div>
+        </section>
+
+        <section className="gallery section" id="gallery">
+          <div className="wrap">
+            <p className="kicker">SCHOOL LIFE</p>
+            <h2>A glimpse of our world.</h2>
+            <div className="gallerygrid">
+              <div className="g campusg"><img src={img.campus} alt="Campus" /></div>
+              <div className="g classroomg"><img src={img.classroom} alt="Classroom" /></div>
+              <div className="g words"><span>LEARN</span><span>LEAD</span><span>SERVE</span></div>
+            </div>
+          </div>
+        </section>
+
+        <section className="contact section" id="contact">
+          <div className="wrap contactgrid">
+            <div>
+              <p className="kicker">VISIT SCHOOL OF ETHICS</p>
+              <h2>Come and see what makes us different.</h2>
+              <p>We would be delighted to welcome you for a campus visit or answer your admission questions.</p>
+              <div className="address" data-testid="contact-address"><strong>Address</strong><br />S.R.105/2, Kapasi Road, Kangaon,<br />Th. Hinganghat, Dist. Wardha - 442304<br /><br /><strong>Email</strong><br />info@schoolofethics.in</div>
+            </div>
+            <EnquiryForm />
+          </div>
+        </section>
+      </main>
+
+      <footer>
+        <div className="wrap footergrid">
+          <div><img src={img.logo} className="flogo" alt="School of Ethics" /><p>A caring, future-ready school committed to knowledge, character and possibility.</p></div>
+          <div><h4>Explore</h4>{navItems.slice(0, 4).map(([id, label]) => <a key={id} href={`#${id}`} data-testid={`footer-${id}-link`}>{label}</a>)}</div>
+          <div><h4>Connect</h4><a href="#contact" data-testid="footer-contact-link">Contact</a><a href="#gallery" data-testid="footer-gallery-link">School Life</a><a href="https://www.schoolofethics.in/" data-testid="footer-website-link">www.schoolofethics.in</a></div>
+        </div>
+        <div className="copyright">© 2026 School of Ethics. All rights reserved.</div>
+      </footer>
+    </div>
+  );
 }
+
 export default App;

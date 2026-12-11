@@ -25,3 +25,11 @@ Build a complete modern School of Ethics website with a responsive homepage, Abo
 - Mobile hero restacked so the photo sits below the copy instead of overlapping it.
 - STILL INTERIM STOCK: "Many voices" students card and pre-primary playground image (no real photos supplied yet).
 - Backlog: P1 real student/classroom/playground photos; P1 enquiry email delivery (recipient address not yet provided); P2 favicon from logo, real address/phone.
+
+## Update — Dec 11, 2026 (later): site replaced with user's supplied redesign
+- User uploaded `school_of_ethics_redesigned_with_new_photos.zip` (static HTML/CSS/JS) and asked to use it. `App.js` / `App.css` now reproduce that design (green / ivory / gold, DM Sans + Playfair Display) as a React page; the earlier navy/gold kinetic design is gone (framer-motion/lenis no longer used).
+- Images: logo + 3 campus photos via public asset URLs; `campus.webp` and `classroom.webp` (from the zip, converted from PNG) live in `frontend/public`.
+- Real details from the zip: address S.R.105/2, Kapasi Road, Kangaon, Th. Hinganghat, Dist. Wardha - 442304; info@schoolofethics.in; www.schoolofethics.in.
+- Enquiry form (name, phone, class, message) posts to `POST /api/enquiries` and is saved in MongoDB; `email` and `message` are now optional in the API. The zip's own form only showed a message; the zip's mobile menu script targeted a wrong class and is fixed here.
+- Verified by curl, pytest (2 passed) and desktop/mobile screenshots; testing agent not run.
+- Backlog: P1 email enquiries to info@schoolofethics.in (not confirmed by user, needs email integration playbook); P2 favicon from logo, phone number in contact section, real student/playground photos.

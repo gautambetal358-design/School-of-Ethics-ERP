@@ -59,15 +59,16 @@ class StatusCheckCreate(BaseModel):
 
 class EnquiryCreate(BaseModel):
     name: str = Field(min_length=2, max_length=100)
-    email: str = Field(min_length=5, max_length=160)
+    email: str = Field(default="", max_length=160)
     phone: str = Field(min_length=5, max_length=30)
     programme: str = Field(min_length=2, max_length=100)
-    message: str = Field(min_length=5, max_length=1200)
+    message: str = Field(default="", max_length=1200)
 
 class EnquiryResponse(BaseModel):
     id: str
     name: str
     email: str
+    phone: str
     programme: str
     message: str
     created_at: datetime
