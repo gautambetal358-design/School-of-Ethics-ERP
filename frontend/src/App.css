@@ -297,3 +297,6 @@ html { scroll-behavior: smooth !important; }
 .infocards { grid-template-columns: 1fr 1fr; }
 @media (max-width: 950px) { .admitdetails { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 560px) { .admitdetails { grid-template-columns: 1fr; } .wa-float span { display: none; } .wa-float { padding: 14px; } .infocards div:first-child { grid-column: auto; } }
+.badge { padding: 14px 28px; font-size: 19px; gap: 13px; margin-bottom: 32px; }
+.badge i { width: 11px; height: 11px; }
+@media (max-width: 560px) { .badge { font-size: 15px; padding: 12px 20px; } }
