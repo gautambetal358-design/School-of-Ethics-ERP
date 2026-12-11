@@ -19,3 +19,9 @@ Build a complete modern School of Ethics website with a responsive homepage, Abo
 - P0: Connect enquiry submissions to the owner’s provided email address once recipient and email delivery preference are supplied.
 - P1: Replace interim image references with the school’s own campus and student photography.
 - P2: Add a real school film/video and richer gallery lightbox interactions.
+## Update — Dec 11, 2026: real logo and school photos
+- Header/footer now use the school's uploaded logo (public asset URL) instead of the interim "e" mark; page title set to "School of Ethics".
+- Real photos in place: hero (main building at dusk), learning bento large card (Primary School block), campus section (palm avenue).
+- Mobile hero restacked so the photo sits below the copy instead of overlapping it.
+- STILL INTERIM STOCK: "Many voices" students card and pre-primary playground image (no real photos supplied yet).
+- Backlog: P1 real student/classroom/playground photos; P1 enquiry email delivery (recipient address not yet provided); P2 favicon from logo, real address/phone.
