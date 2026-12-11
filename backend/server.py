@@ -13,6 +13,7 @@ from typing import List
 import uuid
 from datetime import datetime, timezone
 from email_service import send_email, enquiry_email
+from sheets_service import append_enquiry_row
 
 
 ROOT_DIR = Path(__file__).parent
@@ -104,6 +105,12 @@ async def notify_admissions(enquiry: dict) -> None:
     except Exception as exc:
         logging.getLogger(__name__).error("Enquiry %s email failed: %s", enquiry["id"], exc)
         status = {"email_status": "failed", "email_error": str(exc)[:300]}
+    try:
+        await append_enquiry_row(enquiry)
+        status["sheet_status"] = "added"
+    except Exception as exc:
+        logging.getLogger(__name__).error("Enquiry %s sheet row failed: %s", enquiry["id"], exc)
+        status.update({"sheet_status": "failed", "sheet_error": str(exc)[:300]})
     await db.enquiries.update_one({"id": enquiry["id"]}, {"$set": status})
 
 @api_router.post("/status", response_model=StatusCheck)
