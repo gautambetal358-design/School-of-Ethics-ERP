@@ -16,7 +16,7 @@ const images = {
 };
 
 const reveal = { hidden: { opacity: 0, y: 35 }, visible: { opacity: 1, y: 0, transition: { duration: .7, ease: [.22, 1, .36, 1] } } };
-function Section({ children, className = "" }) { return <motion.section className={className} initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-12%" }} variants={reveal}>{children}</motion.section>; }
+function Section({ children, className = "", id }) { return <motion.section id={id} className={className} initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-12%" }} variants={reveal}>{children}</motion.section>; }
 function Mark() { return <span className="mark" aria-hidden="true"><span>e</span></span>; }
 
 function EnquiryForm() {
