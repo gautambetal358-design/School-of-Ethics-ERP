@@ -76,6 +76,8 @@ export const content = {
       addressLabel: "Address",
       address: ["S.R.105/2, Kapasi Road, Kangaon,", "Th. Hinganghat, Dist. Wardha - 442304"],
       emailLabel: "Email",
+      mapTitle: "School of Ethics location on Google Maps",
+      mapLink: "Open in Google Maps →",
     },
     form: {
       title: "Request an enquiry",
@@ -174,8 +176,10 @@ export const content = {
       title: "या आणि आमचे वेगळेपण स्वतः पाहा.",
       text: "शाळेच्या भेटीसाठी तुमचे स्वागत करण्यास किंवा प्रवेशाविषयीच्या प्रश्नांची उत्तरे देण्यास आम्हाला आनंद होईल.",
       addressLabel: "पत्ता",
-      address: ["स.नं. १०५/२, कापसी रोड, कानगाव,", "ता. हिंगणघाट, जि. वर्धा - ४४२३०४"],
+      address: ["स.नं. १०५/२, कापसी रोड, कंगाव,", "ता. हिंगणघाट, जि. वर्धा - ४४२३०४"],
       emailLabel: "ईमेल",
+      mapTitle: "गूगल मॅप्सवर स्कूल ऑफ एथिक्सचे ठिकाण",
+      mapLink: "गूगल मॅप्समध्ये उघडा →",
     },
     form: {
       title: "चौकशी नोंदवा",

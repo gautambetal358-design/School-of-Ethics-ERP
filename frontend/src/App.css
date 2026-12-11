@@ -269,3 +269,9 @@ html { scroll-behavior: smooth !important; }
   .theme-picker span { display: none; }
 }
 .steps b, .learning-grid span, .stripin b { font-family: "DM Sans", sans-serif; font-weight: 700; }
+
+.mapwrap { position: relative; margin-top: 70px; }
+.mapwrap iframe { display: block; width: 100%; height: 420px; border: 1px solid var(--line); border-radius: var(--radius); }
+.site[data-theme="dark"] .mapwrap iframe { filter: invert(.9) hue-rotate(180deg); }
+.mapwrap .btn { margin-top: 16px; }
+@media (max-width: 560px) { .mapwrap { margin-top: 45px; } .mapwrap iframe { height: 320px; } .mapwrap .btn { display: block; text-align: center; } }

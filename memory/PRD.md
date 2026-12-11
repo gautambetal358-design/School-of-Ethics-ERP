@@ -48,3 +48,6 @@ Build a complete modern School of Ethics website with a responsive homepage, Abo
 - New layout: split hero with angled photo + accent strip, centred intro, sticky learning heading with staggered cards, classroom image with offset frame, wide campus banner with overlapping note cards, 5-photo campus mosaic (`campus-mosaic`), admissions timeline, 3-tile gallery, contact info cards.
 - Note: do not use the class name `dark` on elements (shadcn's `.dark` in index.css overrides `--primary`); the campus note uses `deep`.
 - Open question for user: keep the picker for visitors, or lock one theme and remove it.
+
+## Update — Dec 11, 2026: Google Map
+- Contact section has an embedded Google Map (`school-map`, keyless iframe searching the school's address; Google resolves it to the "School of Ethics" listing at Kangaon) plus an "Open in Google Maps" button. Marathi village spelling changed to "कंगाव" to match Google's label.

@@ -16,6 +16,7 @@ const img = {
   sportsPlan: `${ASSETS}8d844b0b663a107d_Symmetrical%20Sports%20Campus%20Site%20Plan.png`,
 };
 
+const MAP_QUERY = encodeURIComponent("School of Ethics, Kapasi Road, Kangaon, Hinganghat, Wardha, Maharashtra 442304");
 const navIds = ["about", "academics", "campus", "admissions", "gallery"];
 const themes = [["navy", "#14264d"], ["maroon", "#6b1420"], ["bright", "#f97316"], ["dark", "#0d0f14"]];
 const stored = (key, allowed, fallback) => (allowed.includes(localStorage.getItem(key)) ? localStorage.getItem(key) : fallback);
@@ -222,6 +223,10 @@ function App() {
               </div>
             </div>
             <EnquiryForm f={c.form} />
+          </div>
+          <div className="wrap mapwrap" data-testid="school-map">
+            <iframe title={c.contact.mapTitle} src={`https://www.google.com/maps?q=${MAP_QUERY}&hl=${lang}&z=14&output=embed`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen />
+            <a className="btn gold" href={`https://www.google.com/maps/search/?api=1&query=${MAP_QUERY}`} target="_blank" rel="noreferrer" data-testid="open-google-maps-link">{c.contact.mapLink}</a>
           </div>
         </section>
       </main>
