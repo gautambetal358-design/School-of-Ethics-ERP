@@ -21,7 +21,7 @@ const MAP_QUERY = encodeURIComponent("School of Ethics, Kapasi Road, Kangaon, Hi
 const PHONE = "+91 94047 05804";
 const PHONE_LINK = "tel:+919404705804";
 const waLink = (text) => `https://wa.me/919404705804?text=${encodeURIComponent(text)}`;
-const STEP_NUMBERS = ["358", "321", "321", "04"];
+const STEP_NUMBERS = ["358", "321", "321", "298"];
 const navIds = ["about", "academics", "campus", "admissions", "gallery"];
 const themes = [["navy", "#14264d"], ["maroon", "#6b1420"], ["bright", "#f97316"], ["dark", "#0d0f14"]];
 const stored = (key, allowed, fallback) => (allowed.includes(localStorage.getItem(key)) ? localStorage.getItem(key) : fallback);
