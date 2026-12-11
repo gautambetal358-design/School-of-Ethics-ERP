@@ -300,3 +300,4 @@ html { scroll-behavior: smooth !important; }
 .badge { padding: 14px 28px; font-size: 19px; gap: 13px; margin-bottom: 32px; }
 .badge i { width: 11px; height: 11px; }
 @media (max-width: 560px) { .badge { font-size: 15px; padding: 12px 20px; } }
+.admitdetails li { font-weight: 700; color: var(--on-primary); }
