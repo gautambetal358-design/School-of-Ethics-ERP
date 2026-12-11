@@ -57,10 +57,39 @@ class StatusCheck(BaseModel):
 class StatusCheckCreate(BaseModel):
     client_name: str
 
+class EnquiryCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=100)
+    email: str = Field(min_length=5, max_length=160)
+    phone: str = Field(min_length=5, max_length=30)
+    programme: str = Field(min_length=2, max_length=100)
+    message: str = Field(min_length=5, max_length=1200)
+
+class EnquiryResponse(BaseModel):
+    id: str
+    name: str
+    email: str
+    programme: str
+    message: str
+    created_at: datetime
+
 # Add your routes to the router instead of directly to app
 @api_router.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {"message": "School of Ethics API"}
+
+@api_router.post("/enquiries", response_model=EnquiryResponse)
+async def create_enquiry(input: EnquiryCreate):
+    enquiry = {
+        "id": str(uuid.uuid4()),
+        "name": input.name.strip(),
+        "email": input.email.strip().lower(),
+        "phone": input.phone.strip(),
+        "programme": input.programme.strip(),
+        "message": input.message.strip(),
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    await db.enquiries.insert_one(enquiry.copy())
+    return EnquiryResponse(**enquiry)
 
 @api_router.post("/status", response_model=StatusCheck)
 async def create_status_check(input: StatusCheckCreate):

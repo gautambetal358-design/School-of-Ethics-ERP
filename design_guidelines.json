@@ -1,0 +1,36 @@
+{
+  "typography": {
+    "headline_font": "Playfair Display, serif",
+    "body_font": "Plus Jakarta Sans, sans-serif",
+    "mono_font": "JetBrains Mono, monospace"
+  },
+  "colors": {
+    "primary": "#0F172A",
+    "accent_gold": "#D97706",
+    "accent_sage": "#059669",
+    "background": "#FAFAF9",
+    "surface": "#FFFFFF",
+    "text": "#1C1917",
+    "muted_text": "#78716C"
+  },
+  "visual_enhancers": {
+    "glass_blur": "backdrop-blur-xl bg-white/80 border border-white/40",
+    "shadows": "shadow-[0_12px_40px_rgba(15,23,42,0.08)]",
+    "rounded": "rounded-2xl"
+  },
+  "component_path": "/app/frontend/src/App.js",
+  "instructions_to_main_agent": "Build an award-winning Awwwards SOTD level School of Ethics website with Lenis smooth scrolling, framer-motion section reveals, kinetic hero with masked line-by-line reveal, real-product style photography in clipped frames, bento grid layout for campus & academics, slow editorial marquee, admissions 2026-27 calculator/form, fully working enquiry form with Sonner toast feedback, interactive digital classroom showcase, pre-primary playground gallery, and mobile responsive menu.",
+  "universal_guidelines": [
+    "Never use universal transition: all",
+    "All interactive elements must have data-testid attributes",
+    "Never use pure black or pure white without tint",
+    "Ensure high APCA contrast for all text over images or backgrounds"
+  ],
+  "image_urls": {
+    "hero_background": "https://images.unsplash.com/photo-1758270704226-db897b180243?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "classroom": "https://images.unsplash.com/photo-1758270704286-83476deb3bd1?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "playground": "https://images.unsplash.com/photo-1631512700403-ee66a05fd497?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "slide_structure": "https://images.unsplash.com/photo-1569466126773-842a038eae3e?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "students_group": "https://images.unsplash.com/photo-1758270704787-615782711641?crop=entropy&cs=srgb&fm=jpg&q=85"
+  }
+}
