@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field, ConfigDict
 from typing import List
 import uuid
 from datetime import datetime, timezone
+from email_service import send_email, enquiry_email
 
 
 ROOT_DIR = Path(__file__).parent
@@ -24,6 +25,7 @@ db = client[os.environ['DB_NAME']]
 
 # One entry per collection: every field a route filters, sorts or dedupes on. Add the index in the same edit as the query.
 INDEXES: dict[str, list[IndexModel]] = {
+    "enquiries": [IndexModel([("id", ASCENDING)], name="id", unique=True)],
     "status_checks": [
         IndexModel([("id", ASCENDING)], name="id", unique=True),
         IndexModel([("timestamp", DESCENDING)], name="timestamp_desc"),
@@ -90,7 +92,19 @@ async def create_enquiry(input: EnquiryCreate):
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
     await db.enquiries.insert_one(enquiry.copy())
+    asyncio.create_task(notify_admissions(enquiry))  # saved first; the email never blocks or fails the form
     return EnquiryResponse(**enquiry)
+
+
+async def notify_admissions(enquiry: dict) -> None:
+    try:
+        subject, html = enquiry_email(enquiry)
+        email_id = await send_email(to=os.environ["ADMISSIONS_EMAIL"], subject=subject, html=html)
+        status = {"email_status": "sent", "email_id": email_id}
+    except Exception as exc:
+        logging.getLogger(__name__).error("Enquiry %s email failed: %s", enquiry["id"], exc)
+        status = {"email_status": "failed", "email_error": str(exc)[:300]}
+    await db.enquiries.update_one({"id": enquiry["id"]}, {"$set": status})
 
 @api_router.post("/status", response_model=StatusCheck)
 async def create_status_check(input: StatusCheckCreate):

@@ -69,3 +69,9 @@ Build a complete modern School of Ethics website with a responsive homepage, Abo
 ## Bug fix — Dec 11, 2026: header menu not visible
 - Cause: at widths <=950px the menu links were hidden behind a hamburger. Fix: hamburger removed; links always show as a sticky, horizontally scrollable row under the logo bar on small screens. Testing agent (iteration_2.json): frontend 100% pass across 6 widths, 4 themes, EN/MR.
 - Open cosmetic notes from test: dark-theme menu link contrast borderline; no visual hint that the phone menu row scrolls sideways (School Life / Enquire need a swipe at 390px).
+
+## Update — Dec 11, 2026: enquiry email alerts (Emergent managed Resend)
+- User reported no email after enquiry (was never implemented). Now `POST /api/enquiries` saves first, then a background task emails ADMISSIONS_EMAIL (info@schoolofethics.in) via `backend/email_service.py` (fixed template, escaped fields, guardrail gate). Result stored on the enquiry: `email_status` sent/failed, `email_id`/`email_error`.
+- Env added: EMERGENT_EMAIL_KEY, EMAIL_FROM_NAME, ADMISSIONS_EMAIL. Sender address is the platform's; display name "School of Ethics".
+- Preview test: proxy returned 202, enquiry marked sent (test enquiry "Website Test" sent to the real inbox). Inbox arrival not confirmed by user yet. Production (schoolofethics.in) needs a redeploy to get this.
+- Deployed: production at https://schoolofethics.in.
