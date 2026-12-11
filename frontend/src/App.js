@@ -21,6 +21,7 @@ const MAP_QUERY = encodeURIComponent("School of Ethics, Kapasi Road, Kangaon, Hi
 const PHONE = "+91 94047 05804";
 const PHONE_LINK = "tel:+919404705804";
 const waLink = (text) => `https://wa.me/919404705804?text=${encodeURIComponent(text)}`;
+const STEP_NUMBERS = ["358", "321", "03", "04"];
 const navIds = ["about", "academics", "campus", "admissions", "gallery"];
 const themes = [["navy", "#14264d"], ["maroon", "#6b1420"], ["bright", "#f97316"], ["dark", "#0d0f14"]];
 const stored = (key, allowed, fallback) => (allowed.includes(localStorage.getItem(key)) ? localStorage.getItem(key) : fallback);
@@ -200,7 +201,7 @@ function App() {
               <div><p className="kicker">{c.admissions.kicker}</p><h2>{c.admissions.title}</h2></div>
               <div><p>{c.admissions.text}</p><a className="btn gold" href="#contact" data-testid="admissions-start-button">{c.admissions.cta}</a></div>
             </div>
-            <div className="steps">{c.admissions.steps.map((step, i) => <div key={step}><b>{i === 0 ? "358" : `0${i + 1}`}</b><span>{step}</span></div>)}</div>
+            <div className="steps">{c.admissions.steps.map((step, i) => <div key={step}><b>{STEP_NUMBERS[i]}</b><span>{step}</span></div>)}</div>
             <div className="admitdetails" data-testid="admission-details">
               {c.admissions.details.map(([title, items]) => <article key={title}><h3>{title}</h3><ul>{items.map((item) => <li key={item}>{item}</li>)}</ul></article>)}
             </div>

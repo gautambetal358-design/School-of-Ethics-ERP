@@ -59,3 +59,4 @@ Build a complete modern School of Ethics website with a responsive homepage, Abo
 - Admissions section: 4 detail cards (`admission-details`): classes offered (Pre-Primary to Class 12 — user ticked all four options, widest used), age criteria and documents (usual Maharashtra norms, NOT confirmed by school), last date ("Contact the school office" — user skipped).
 - Phone +91 94047 05804 (also assumed to be the WhatsApp number): top bar, contact card, footer, Call + WhatsApp buttons in Admissions, floating WhatsApp button bottom-right (wa.me link with prefilled message).
 - Visual edits (Dec 11): hero admissions badge enlarged; first admissions step number shows "358" instead of "01" at the user's explicit request (both languages).
+- Visual edit (Dec 11): second admissions step number ("Campus visit") shows "321" at the user's request; numbers live in `STEP_NUMBERS` in App.js.
