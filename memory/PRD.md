@@ -65,3 +65,7 @@ Build a complete modern School of Ethics website with a responsive homepage, Abo
 - Visual edit (Dec 11): admission detail list items (all four cards) made bold and brighter.
 - Visual edit (Dec 11): header menu links switched to the serif heading font (Playfair Display / Noto Serif Devanagari), slightly larger. Font was the agent's pick; user did not name one.
 - Visual edit (Dec 11): header menu font reverted to the original DM Sans at the user's request (serif menu rule removed).
+
+## Bug fix — Dec 11, 2026: header menu not visible
+- Cause: at widths <=950px the menu links were hidden behind a hamburger. Fix: hamburger removed; links always show as a sticky, horizontally scrollable row under the logo bar on small screens. Testing agent (iteration_2.json): frontend 100% pass across 6 widths, 4 themes, EN/MR.
+- Open cosmetic notes from test: dark-theme menu link contrast borderline; no visual hint that the phone menu row scrolls sideways (School Life / Enquire need a swipe at 390px).
