@@ -27,18 +27,16 @@ const themes = [["navy", "#14264d"], ["maroon", "#6b1420"], ["bright", "#f97316"
 const stored = (key, allowed, fallback) => (allowed.includes(localStorage.getItem(key)) ? localStorage.getItem(key) : fallback);
 
 function Nav({ c, toggleLang }) {
-  const [open, setOpen] = useState(false);
   return (
     <nav className="nav">
       <div className="wrap navin">
         <a href="#home" data-testid="brand-home-link"><img src={img.logo} className="logo" alt="School of Ethics" /></a>
         <div className="navright">
-          <div className={`links${open ? " open" : ""}`} data-testid="nav-links">
-            {navIds.map((id) => <a key={id} href={`#${id}`} onClick={() => setOpen(false)} data-testid={`nav-${id}-link`}>{c.nav[id]}</a>)}
-            <a href="#contact" className="navbtn" onClick={() => setOpen(false)} data-testid="nav-enquire-button">{c.nav.enquire}</a>
+          <div className="links" data-testid="nav-links">
+            {navIds.map((id) => <a key={id} href={`#${id}`} data-testid={`nav-${id}-link`}>{c.nav[id]}</a>)}
+            <a href="#contact" className="navbtn" data-testid="nav-enquire-button">{c.nav.enquire}</a>
           </div>
           <button className="lang-toggle" onClick={toggleLang} data-testid="language-toggle-button">{c.switchLabel}</button>
-          <button className="menu-toggle" aria-label="Toggle menu" onClick={() => setOpen(!open)} data-testid="mobile-menu-toggle">☰</button>
         </div>
       </div>
     </nav>
