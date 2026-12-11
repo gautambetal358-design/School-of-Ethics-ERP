@@ -16,6 +16,10 @@ const img = {
 
 const navIds = ["about", "academics", "campus", "admissions", "gallery"];
 const photoSrc = [img.primary, img.building, img.avenue];
+const featureSrc = [
+  `${ASSETS}a29395ae1a647773_Cheerful%20Primary%20School%20Playground.png`,
+  `${ASSETS}8d844b0b663a107d_Symmetrical%20Sports%20Campus%20Site%20Plan.png`,
+];
 
 function Nav({ c, toggleLang }) {
   const [open, setOpen] = useState(false);
@@ -145,6 +149,9 @@ function App() {
             </div>
             <div className="campus-photos">
               {c.campus.photos.map(([caption, alt], i) => <figure key={caption}><img src={photoSrc[i]} alt={alt} /><figcaption><span>0{i + 1}</span> {caption}</figcaption></figure>)}
+            </div>
+            <div className="campus-photos two" data-testid="campus-feature-photos">
+              {c.campus.features.map(([caption, alt], i) => <figure key={caption}><img src={featureSrc[i]} alt={alt} loading="lazy" /><figcaption><span>0{i + 4}</span> {caption}</figcaption></figure>)}
             </div>
           </div>
         </section>

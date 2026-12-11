@@ -38,3 +38,7 @@ Build a complete modern School of Ethics website with a responsive homepage, Abo
 - All page text lives in `frontend/src/content.js` (`en` and `mr`). A button in the header (`language-toggle-button`) switches the whole site; choice is remembered in localStorage. Marathi uses Noto Sans/Serif Devanagari.
 - Marathi copy was written by the agent (not reviewed by a native speaker / the school). Logo image and email stay in English.
 - Verified with screenshots (desktop + mobile) and a Marathi enquiry submission; testing agent not run.
+
+## Update — Dec 11, 2026: two more campus images
+- Campus section now has a second row (`campus-feature-photos`): "Playground & Garden" and "Sports Campus Plan" (public asset URLs, captions in English and Marathi).
+- Deployment: first deploy awaiting user's "confirm deploy" (50 ECUs); domain schoolofethics.in (GoDaddy) to be linked by the user after publish.

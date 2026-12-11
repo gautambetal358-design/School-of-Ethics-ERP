@@ -54,6 +54,10 @@ export const content = {
         ["School Building", "School building and landscaped frontage"],
         ["Campus Entrance", "Tree-lined entrance avenue to the school"],
       ],
+      features: [
+        ["Playground & Garden", "Children playing in the primary school playground and garden"],
+        ["Sports Campus Plan", "Plan of the sports campus with football ground, running track, basketball and volleyball courts, garden and gazebo"],
+      ],
     },
     quote: { kicker: "OUR PROMISE", text: "“Every child has a unique light. Our role is to create the conditions in which that light can grow.”", by: "School of Ethics" },
     admissions: {
@@ -148,6 +152,10 @@ export const content = {
         ["प्राथमिक शाळा", "प्राथमिक शाळेचे प्रांगण आणि वर्गखोल्या"],
         ["शाळेची इमारत", "शाळेची इमारत आणि सुशोभित दर्शनी भाग"],
         ["प्रवेशमार्ग", "शाळेकडे जाणारा झाडांनी सजलेला प्रवेशमार्ग"],
+      ],
+      features: [
+        ["खेळाचे मैदान आणि बाग", "प्राथमिक शाळेच्या खेळाच्या मैदानात आणि बागेत खेळणारी मुले"],
+        ["क्रीडा संकुल आराखडा", "फुटबॉल मैदान, धावपट्टी, बास्केटबॉल व व्हॉलीबॉल कोर्ट, बाग आणि गझिबो असलेला क्रीडा संकुलाचा आराखडा"],
       ],
     },
     quote: { kicker: "आमचे वचन", text: "“प्रत्येक मुलामध्ये एक वेगळा प्रकाश असतो. तो प्रकाश फुलण्यासाठी योग्य वातावरण निर्माण करणे हीच आमची भूमिका आहे.”", by: "स्कूल ऑफ एथिक्स" },

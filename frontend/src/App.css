@@ -7,3 +7,6 @@
 .navright{display:flex;align-items:center;gap:22px}.lang-toggle{border:1px solid #173b31;background:none;color:#173b31;padding:9px 16px;font-size:13px;font-weight:700;cursor:pointer;font-family:'DM Sans','Noto Sans Devanagari',sans-serif;transition:background-color .25s,color .25s}.lang-toggle:hover{background:#173b31;color:#fff}
 .site.mr,.site.mr input,.site.mr select,.site.mr textarea,.site.mr button{font-family:'Noto Sans Devanagari','DM Sans',sans-serif}.site.mr h1,.site.mr h2,.site.mr h3,.site.mr blockquote,.site.mr .mini strong,.site.mr figcaption,.site.mr .words span{font-family:'Noto Serif Devanagari','Playfair Display',serif}.site.mr *{letter-spacing:0!important}.site.mr .hero h1{line-height:1.3;font-size:clamp(40px,5.4vw,68px)}.site.mr .section h2{line-height:1.35;font-size:clamp(30px,3.6vw,46px)}.site.mr .quote blockquote{line-height:1.45;font-size:clamp(26px,3.6vw,44px)}.site.mr .kicker{font-size:13px}.site.mr .admission h2{font-size:34px}
 @media(max-width:850px){.navright{gap:12px}}@media(max-width:520px){.site.mr .hero h1{font-size:36px}.site.mr .admission h2{font-size:28px}.logo{width:160px}}
+
+.campus-photos.two{grid-template-columns:1fr 1fr}.campus-photos.two img{height:460px}
+@media(max-width:850px){.campus-photos.two{grid-template-columns:1fr}.campus-photos.two img{height:auto}}
