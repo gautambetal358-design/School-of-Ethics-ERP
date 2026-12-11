@@ -281,3 +281,19 @@ html { scroll-behavior: smooth !important; }
 .badge i { width: 8px; height: 8px; border-radius: 50%; background: #c0392b; animation: pulse 1.6s infinite; }
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(192, 57, 43, .6); } 100% { box-shadow: 0 0 0 10px rgba(192, 57, 43, 0); } }
 .hero-copy > *:nth-child(5) { animation-delay: .4s; }
+
+.admitdetails { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: 70px; }
+.admitdetails article { padding: 28px 24px; border: 1px solid rgba(255, 255, 255, .2); border-radius: var(--radius); background: rgba(255, 255, 255, .05); }
+.admitdetails h3 { font: 700 21px 'Playfair Display', serif; margin: 0 0 14px; color: var(--accent-on-primary); }
+.admitdetails ul { margin: 0; padding: 0; list-style: none; }
+.admitdetails li { position: relative; padding: 7px 0 7px 16px; font-size: 13.5px; line-height: 1.5; color: var(--on-primary-muted); border-top: 1px solid rgba(255, 255, 255, .1); }
+.admitdetails li::before { content: ''; position: absolute; left: 0; top: 15px; width: 5px; height: 5px; border-radius: 50%; background: var(--accent-on-primary); }
+.admitcontact { display: flex; gap: 13px; flex-wrap: wrap; margin-top: 34px; }
+.admitcontact .btn, .wa-float { display: inline-flex; align-items: center; gap: 8px; }
+.whatsapp { background: #25d366; color: #0b2e17 !important; }
+.wa-float { position: fixed; right: 18px; bottom: 18px; z-index: 60; padding: 12px 18px; border-radius: 999px; background: #25d366; color: #0b2e17 !important; font-size: 13px; font-weight: 700; box-shadow: 0 8px 30px rgba(0, 0, 0, .25); transition: transform .25s; }
+.wa-float:hover { transform: translateY(-3px); }
+.infocards div:first-child { grid-column: 1 / -1; }
+.infocards { grid-template-columns: 1fr 1fr; }
+@media (max-width: 950px) { .admitdetails { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .admitdetails { grid-template-columns: 1fr; } .wa-float span { display: none; } .wa-float { padding: 14px; } .infocards div:first-child { grid-column: auto; } }

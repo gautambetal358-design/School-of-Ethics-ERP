@@ -54,3 +54,7 @@ Build a complete modern School of Ethics website with a responsive homepage, Abo
 
 ## Update — Dec 11, 2026: Admissions 2027–28
 - Admissions year changed from 2026–27 to 2027–28 (top bar, admissions section heading label, EN + MR) and a pulsing "Admissions Open for Academic Year 2027–28" badge added at the top of the hero (`hero-admissions-badge`, links to #admissions).
+
+## Update — Dec 11, 2026: admission details + phone/WhatsApp
+- Admissions section: 4 detail cards (`admission-details`): classes offered (Pre-Primary to Class 12 — user ticked all four options, widest used), age criteria and documents (usual Maharashtra norms, NOT confirmed by school), last date ("Contact the school office" — user skipped).
+- Phone +91 94047 05804 (also assumed to be the WhatsApp number): top bar, contact card, footer, Call + WhatsApp buttons in Admissions, floating WhatsApp button bottom-right (wa.me link with prefilled message).

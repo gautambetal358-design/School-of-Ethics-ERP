@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
+import { MessageCircle, Phone } from "lucide-react";
 import "@/App.css";
 import { content } from "@/content";
 
@@ -17,6 +18,9 @@ const img = {
 };
 
 const MAP_QUERY = encodeURIComponent("School of Ethics, Kapasi Road, Kangaon, Hinganghat, Wardha, Maharashtra 442304");
+const PHONE = "+91 94047 05804";
+const PHONE_LINK = "tel:+919404705804";
+const waLink = (text) => `https://wa.me/919404705804?text=${encodeURIComponent(text)}`;
 const navIds = ["about", "academics", "campus", "admissions", "gallery"];
 const themes = [["navy", "#14264d"], ["maroon", "#6b1420"], ["bright", "#f97316"], ["dark", "#0d0f14"]];
 const stored = (key, allowed, fallback) => (allowed.includes(localStorage.getItem(key)) ? localStorage.getItem(key) : fallback);
@@ -112,7 +116,7 @@ function App() {
   const toggleLang = () => setLang(lang === "en" ? "mr" : "en");
   return (
     <div className={`site ${lang}`} data-theme={theme} data-testid="site-root">
-      <header className="top"><div className="wrap topin"><span data-testid="topbar-message">{c.topbar}</span><span>info@schoolofethics.in</span></div></header>
+      <header className="top"><div className="wrap topin"><span data-testid="topbar-message">{c.topbar}</span><span><a href={PHONE_LINK} data-testid="topbar-phone-link">{PHONE}</a> &nbsp;•&nbsp; info@schoolofethics.in</span></div></header>
       <Nav c={c} toggleLang={toggleLang} />
       <main>
         <section className="hero" id="home">
@@ -197,6 +201,13 @@ function App() {
               <div><p>{c.admissions.text}</p><a className="btn gold" href="#contact" data-testid="admissions-start-button">{c.admissions.cta}</a></div>
             </div>
             <div className="steps">{c.admissions.steps.map((step, i) => <div key={step}><b>{`0${i + 1}`}</b><span>{step}</span></div>)}</div>
+            <div className="admitdetails" data-testid="admission-details">
+              {c.admissions.details.map(([title, items]) => <article key={title}><h3>{title}</h3><ul>{items.map((item) => <li key={item}>{item}</li>)}</ul></article>)}
+            </div>
+            <div className="admitcontact">
+              <a className="btn outline" href={PHONE_LINK} data-testid="admissions-call-button"><Phone size={15} /> {c.admissions.call} {PHONE}</a>
+              <a className="btn whatsapp" href={waLink(c.admissions.whatsappText)} target="_blank" rel="noreferrer" data-testid="admissions-whatsapp-button"><MessageCircle size={15} /> {c.admissions.whatsapp}</a>
+            </div>
           </div>
         </section>
 
@@ -221,6 +232,7 @@ function App() {
               <div className="infocards" data-testid="contact-address">
                 <div><strong>{c.contact.addressLabel}</strong><span>{c.contact.address[0]}<br />{c.contact.address[1]}</span></div>
                 <div><strong>{c.contact.emailLabel}</strong><span>info@schoolofethics.in</span></div>
+                <div><strong>{c.contact.phoneLabel}</strong><span><a href={PHONE_LINK} data-testid="contact-phone-link">{PHONE}</a></span></div>
               </div>
             </div>
             <EnquiryForm f={c.form} />
@@ -236,10 +248,11 @@ function App() {
         <div className="wrap footergrid">
           <div><img src={img.logo} className="flogo" alt="School of Ethics" /><p>{c.footer.about}</p></div>
           <div><h4>{c.footer.explore}</h4>{navIds.slice(0, 4).map((id) => <a key={id} href={`#${id}`} data-testid={`footer-${id}-link`}>{c.nav[id]}</a>)}</div>
-          <div><h4>{c.footer.connect}</h4><a href="#contact" data-testid="footer-contact-link">{c.footer.contact}</a><a href="#gallery" data-testid="footer-gallery-link">{c.nav.gallery}</a><a href="https://www.schoolofethics.in/" data-testid="footer-website-link">www.schoolofethics.in</a></div>
+          <div><h4>{c.footer.connect}</h4><a href="#contact" data-testid="footer-contact-link">{c.footer.contact}</a><a href="#gallery" data-testid="footer-gallery-link">{c.nav.gallery}</a><a href={PHONE_LINK} data-testid="footer-phone-link">{PHONE}</a><a href="https://www.schoolofethics.in/" data-testid="footer-website-link">www.schoolofethics.in</a></div>
         </div>
         <div className="copyright">{c.footer.rights}</div>
       </footer>
+      <a className="wa-float" href={waLink(c.admissions.whatsappText)} target="_blank" rel="noreferrer" aria-label={c.admissions.whatsapp} data-testid="whatsapp-float-button"><MessageCircle size={22} /><span>{c.admissions.whatsapp}</span></a>
       <ThemePicker theme={theme} setTheme={setTheme} labels={c.themes} />
     </div>
   );
