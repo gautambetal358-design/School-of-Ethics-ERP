@@ -42,3 +42,9 @@ Build a complete modern School of Ethics website with a responsive homepage, Abo
 ## Update — Dec 11, 2026: two more campus images
 - Campus section now has a second row (`campus-feature-photos`): "Playground & Garden" and "Sports Campus Plan" (public asset URLs, captions in English and Marathi).
 - Deployment: first deploy awaiting user's "confirm deploy" (50 ECUs); domain schoolofethics.in (GoDaddy) to be linked by the user after publish.
+
+## Update — Dec 11, 2026: four themes + fresh layout
+- User chose all four themes and a fresh layout. `App.css` rewritten around CSS variables with `data-theme` on `.site`: navy (default), maroon, bright, dark. Floating picker bottom-left (`theme-picker`, `theme-<id>-button`), choice saved in localStorage.
+- New layout: split hero with angled photo + accent strip, centred intro, sticky learning heading with staggered cards, classroom image with offset frame, wide campus banner with overlapping note cards, 5-photo campus mosaic (`campus-mosaic`), admissions timeline, 3-tile gallery, contact info cards.
+- Note: do not use the class name `dark` on elements (shadcn's `.dark` in index.css overrides `--primary`); the campus note uses `deep`.
+- Open question for user: keep the picker for visitors, or lock one theme and remove it.

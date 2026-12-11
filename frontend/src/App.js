@@ -12,14 +12,13 @@ const img = {
   primary: `${ASSETS}8c02923e31a7ea23_WhatsApp%20Image%202026-12-08%20at%203.48.50%20PM-2.jpeg`,
   building: `${ASSETS}c74d074fff28c176_WhatsApp%20Image%202026-12-08%20at%203.48.50%20PM-3.jpeg`,
   avenue: `${ASSETS}0018d6f4c340cca6_WhatsApp%20Image%202026-12-08%20at%203.48.50%20PM.jpeg`,
+  playground: `${ASSETS}a29395ae1a647773_Cheerful%20Primary%20School%20Playground.png`,
+  sportsPlan: `${ASSETS}8d844b0b663a107d_Symmetrical%20Sports%20Campus%20Site%20Plan.png`,
 };
 
 const navIds = ["about", "academics", "campus", "admissions", "gallery"];
-const photoSrc = [img.primary, img.building, img.avenue];
-const featureSrc = [
-  `${ASSETS}a29395ae1a647773_Cheerful%20Primary%20School%20Playground.png`,
-  `${ASSETS}8d844b0b663a107d_Symmetrical%20Sports%20Campus%20Site%20Plan.png`,
-];
+const themes = [["navy", "#14264d"], ["maroon", "#6b1420"], ["bright", "#f97316"], ["dark", "#0d0f14"]];
+const stored = (key, allowed, fallback) => (allowed.includes(localStorage.getItem(key)) ? localStorage.getItem(key) : fallback);
 
 function Nav({ c, toggleLang }) {
   const [open, setOpen] = useState(false);
@@ -37,6 +36,17 @@ function Nav({ c, toggleLang }) {
         </div>
       </div>
     </nav>
+  );
+}
+
+function ThemePicker({ theme, setTheme, labels }) {
+  return (
+    <div className="theme-picker" data-testid="theme-picker">
+      <span>{labels.title}</span>
+      {themes.map(([id, color]) => (
+        <button key={id} className={theme === id ? "active" : ""} style={{ background: color }} title={labels[id]} aria-label={labels[id]} onClick={() => setTheme(id)} data-testid={`theme-${id}-button`} />
+      ))}
+    </div>
   );
 }
 
@@ -75,19 +85,37 @@ function EnquiryForm({ f }) {
   );
 }
 
+function CampusMosaic({ campus }) {
+  const tiles = [
+    [img.playground, ...campus.features[0], "wide"],
+    [img.sportsPlan, ...campus.features[1], "tall"],
+    [img.primary, ...campus.photos[0], ""],
+    [img.building, ...campus.photos[1], ""],
+    [img.avenue, ...campus.photos[2], ""],
+  ];
+  return (
+    <div className="mosaic" data-testid="campus-mosaic">
+      {tiles.map(([src, caption, alt, size], i) => (
+        <figure key={caption} className={size}><img src={src} alt={alt} loading="lazy" /><figcaption><span>{`0${i + 1}`}</span>{caption}</figcaption></figure>
+      ))}
+    </div>
+  );
+}
+
 function App() {
-  const [lang, setLang] = useState(() => (localStorage.getItem("lang") === "mr" ? "mr" : "en"));
+  const [lang, setLang] = useState(() => stored("lang", ["en", "mr"], "en"));
+  const [theme, setTheme] = useState(() => stored("theme", themes.map(([id]) => id), "navy"));
   const c = content[lang];
   useEffect(() => { localStorage.setItem("lang", lang); document.documentElement.lang = lang; }, [lang]);
+  useEffect(() => { localStorage.setItem("theme", theme); }, [theme]);
   const toggleLang = () => setLang(lang === "en" ? "mr" : "en");
   return (
-    <div className={`site ${lang}`}>
+    <div className={`site ${lang}`} data-theme={theme} data-testid="site-root">
       <header className="top"><div className="wrap topin"><span data-testid="topbar-message">{c.topbar}</span><span>info@schoolofethics.in</span></div></header>
       <Nav c={c} toggleLang={toggleLang} />
       <main>
-        <section className="hero" id="home" style={{ backgroundImage: `url(${img.campus})` }}>
-          <div className="shade" />
-          <div className="wrap heroin">
+        <section className="hero" id="home">
+          <div className="hero-copy">
             <p className="kicker">{c.hero.kicker}</p>
             <h1 data-testid="hero-title">{c.hero.title[0]}<i>{c.hero.title[1]}</i>{c.hero.title[2]}</h1>
             <p className="lead">{c.hero.lead}</p>
@@ -96,36 +124,36 @@ function App() {
               <a className="btn outline" href="#about" data-testid="hero-discover-button">{c.hero.secondary}</a>
             </div>
           </div>
-          <div className="hero-bottom">
-            {c.hero.points.map((point, i) => <div key={point}><b>0{i + 1}</b><span>{point}</span></div>)}
-          </div>
+          <div className="hero-media"><img src={img.campus} alt={c.campus.heroAlt} /></div>
         </section>
+        <div className="strip">
+          <div className="wrap stripin">{c.hero.points.map((point, i) => <div key={point}><b>{`0${i + 1}`}</b><span>{point}</span></div>)}</div>
+        </div>
 
         <section className="intro section" id="about">
-          <div className="wrap introgrid">
-            <div><p className="kicker">{c.intro.kicker}</p><h2>{c.intro.title}</h2></div>
-            <div className="introcopy">
-              {c.intro.paragraphs.map((text) => <p key={text}>{text}</p>)}
-              <a className="arrow" href="#academics" data-testid="intro-approach-link">{c.intro.link} <span>→</span></a>
-            </div>
+          <div className="wrap">
+            <p className="kicker">{c.intro.kicker}</p>
+            <h2>{c.intro.title}</h2>
+            <div className="introcols">{c.intro.paragraphs.map((text) => <p key={text}>{text}</p>)}</div>
+            <a className="arrow" href="#academics" data-testid="intro-approach-link">{c.intro.link} <span>→</span></a>
           </div>
         </section>
 
         <section className="feature section" id="academics">
-          <div className="wrap">
-            <div className="heading">
-              <div><p className="kicker">{c.learning.kicker}</p><h2>{c.learning.title}</h2></div>
+          <div className="wrap featuregrid">
+            <div className="featurehead">
+              <p className="kicker">{c.learning.kicker}</p>
+              <h2>{c.learning.title}</h2>
               <p>{c.learning.text}</p>
             </div>
             <div className="learning-grid">
-              {c.learning.items.map(([title, text], i) => <article key={title}><span>0{i + 1}</span><h3>{title}</h3><p>{text}</p></article>)}
+              {c.learning.items.map(([title, text], i) => <article key={title}><span>{`0${i + 1}`}</span><h3>{title}</h3><p>{text}</p></article>)}
             </div>
           </div>
         </section>
 
         <section className="split section">
           <div className="wrap splitgrid">
-            <div className="image-card classroom"><img src={img.classroom} alt={c.classroom.alt} /></div>
             <div className="splitcopy">
               <p className="kicker">{c.classroom.kicker}</p>
               <h2>{c.classroom.title}</h2>
@@ -134,6 +162,7 @@ function App() {
                 {c.classroom.minis.map(([title, text]) => <div key={title}><strong>{title}</strong><span>{text}</span></div>)}
               </div>
             </div>
+            <div className="image-card"><img src={img.classroom} alt={c.classroom.alt} /></div>
           </div>
         </section>
 
@@ -143,16 +172,11 @@ function App() {
               <div><p className="kicker">{c.campus.kicker}</p><h2>{c.campus.title}</h2></div>
               <p>{c.campus.text}</p>
             </div>
-            <div className="campusgrid">
-              <div className="campushero"><img src={img.campus} alt={c.campus.heroAlt} /><div><span>{c.campus.heroTag}</span><h3>{c.campus.heroTitle}</h3></div></div>
-              {c.campus.notes.map(([tag, title, text], i) => <div key={tag} className={`campusnote${i ? " dark" : ""}`}><span>{tag}</span><h3>{title}</h3><p>{text}</p></div>)}
+            <div className="campushero"><img src={img.campus} alt={c.campus.heroAlt} /><div><span>{c.campus.heroTag}</span><h3>{c.campus.heroTitle}</h3></div></div>
+            <div className="campusnotes">
+              {c.campus.notes.map(([tag, title, text], i) => <div key={tag} className={`campusnote${i ? " deep" : ""}`}><span>{tag}</span><h3>{title}</h3><p>{text}</p></div>)}
             </div>
-            <div className="campus-photos">
-              {c.campus.photos.map(([caption, alt], i) => <figure key={caption}><img src={photoSrc[i]} alt={alt} /><figcaption><span>0{i + 1}</span> {caption}</figcaption></figure>)}
-            </div>
-            <div className="campus-photos two" data-testid="campus-feature-photos">
-              {c.campus.features.map(([caption, alt], i) => <figure key={caption}><img src={featureSrc[i]} alt={alt} loading="lazy" /><figcaption><span>0{i + 4}</span> {caption}</figcaption></figure>)}
-            </div>
+            <CampusMosaic campus={c.campus} />
           </div>
         </section>
 
@@ -165,10 +189,12 @@ function App() {
         </section>
 
         <section className="admissions section" id="admissions">
-          <div className="wrap admission">
-            <div><p className="kicker">{c.admissions.kicker}</p><h2>{c.admissions.title}</h2><p>{c.admissions.text}</p></div>
-            <div className="steps">{c.admissions.steps.map((step, i) => <div key={step}><b>0{i + 1}</b><span>{step}</span></div>)}</div>
-            <a className="btn gold" href="#contact" data-testid="admissions-start-button">{c.admissions.cta}</a>
+          <div className="wrap">
+            <div className="admissionhead">
+              <div><p className="kicker">{c.admissions.kicker}</p><h2>{c.admissions.title}</h2></div>
+              <div><p>{c.admissions.text}</p><a className="btn gold" href="#contact" data-testid="admissions-start-button">{c.admissions.cta}</a></div>
+            </div>
+            <div className="steps">{c.admissions.steps.map((step, i) => <div key={step}><b>{`0${i + 1}`}</b><span>{step}</span></div>)}</div>
           </div>
         </section>
 
@@ -177,9 +203,9 @@ function App() {
             <p className="kicker">{c.gallery.kicker}</p>
             <h2>{c.gallery.title}</h2>
             <div className="gallerygrid">
-              <div className="g campusg"><img src={img.campus} alt={c.gallery.campusAlt} /></div>
-              <div className="g classroomg"><img src={img.classroom} alt={c.gallery.classroomAlt} /></div>
+              <div className="g"><img src={img.campus} alt={c.gallery.campusAlt} /></div>
               <div className="g words">{c.gallery.words.map((word) => <span key={word}>{word}</span>)}</div>
+              <div className="g"><img src={img.classroom} alt={c.gallery.classroomAlt} /></div>
             </div>
           </div>
         </section>
@@ -190,7 +216,10 @@ function App() {
               <p className="kicker">{c.contact.kicker}</p>
               <h2>{c.contact.title}</h2>
               <p>{c.contact.text}</p>
-              <div className="address" data-testid="contact-address"><strong>{c.contact.addressLabel}</strong><br />{c.contact.address[0]}<br />{c.contact.address[1]}<br /><br /><strong>{c.contact.emailLabel}</strong><br />info@schoolofethics.in</div>
+              <div className="infocards" data-testid="contact-address">
+                <div><strong>{c.contact.addressLabel}</strong><span>{c.contact.address[0]}<br />{c.contact.address[1]}</span></div>
+                <div><strong>{c.contact.emailLabel}</strong><span>info@schoolofethics.in</span></div>
+              </div>
             </div>
             <EnquiryForm f={c.form} />
           </div>
@@ -205,6 +234,7 @@ function App() {
         </div>
         <div className="copyright">{c.footer.rights}</div>
       </footer>
+      <ThemePicker theme={theme} setTheme={setTheme} labels={c.themes} />
     </div>
   );
 }
