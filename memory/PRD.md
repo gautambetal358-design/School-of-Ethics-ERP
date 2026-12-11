@@ -33,3 +33,8 @@ Build a complete modern School of Ethics website with a responsive homepage, Abo
 - Enquiry form (name, phone, class, message) posts to `POST /api/enquiries` and is saved in MongoDB; `email` and `message` are now optional in the API. The zip's own form only showed a message; the zip's mobile menu script targeted a wrong class and is fixed here.
 - Verified by curl, pytest (2 passed) and desktop/mobile screenshots; testing agent not run.
 - Backlog: P1 email enquiries to info@schoolofethics.in (not confirmed by user, needs email integration playbook); P2 favicon from logo, phone number in contact section, real student/playground photos.
+
+## Update — Dec 11, 2026: English / मराठी switch
+- All page text lives in `frontend/src/content.js` (`en` and `mr`). A button in the header (`language-toggle-button`) switches the whole site; choice is remembered in localStorage. Marathi uses Noto Sans/Serif Devanagari.
+- Marathi copy was written by the agent (not reviewed by a native speaker / the school). Logo image and email stay in English.
+- Verified with screenshots (desktop + mobile) and a Marathi enquiry submission; testing agent not run.

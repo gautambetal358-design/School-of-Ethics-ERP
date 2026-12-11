@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import axios from "axios";
 import "@/App.css";
+import { content } from "@/content";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const ASSETS = "https://customer-assets-4nw71qhi.emergentagent.net/job_school-of-ethics--5xzac5iv/artifacts/";
@@ -13,37 +14,29 @@ const img = {
   avenue: `${ASSETS}0018d6f4c340cca6_WhatsApp%20Image%202026-12-08%20at%203.48.50%20PM.jpeg`,
 };
 
-const navItems = [["about", "Our School"], ["academics", "Learning"], ["campus", "Campus"], ["admissions", "Admissions"], ["gallery", "School Life"]];
-const learning = [
-  ["Strong foundations", "Clear, engaging learning experiences build confident readers, thinkers and problem-solvers."],
-  ["Digital classrooms", "Technology and interactive learning make ideas visual, relevant and memorable."],
-  ["Experiential learning", "Projects, experiments, activities and collaboration turn curiosity into understanding."],
-  ["Character & values", "Respect, responsibility, empathy and integrity are part of everyday school life."],
-];
-const photos = [
-  [img.primary, "Primary school courtyard and classrooms", "Primary School"],
-  [img.building, "School building and landscaped frontage", "School Building"],
-  [img.avenue, "Tree-lined entrance avenue to the school", "Campus Entrance"],
-];
-const steps = ["Enquiry", "Campus visit", "Interaction", "Enrollment"];
+const navIds = ["about", "academics", "campus", "admissions", "gallery"];
+const photoSrc = [img.primary, img.building, img.avenue];
 
-function Nav() {
+function Nav({ c, toggleLang }) {
   const [open, setOpen] = useState(false);
   return (
     <nav className="nav">
       <div className="wrap navin">
         <a href="#home" data-testid="brand-home-link"><img src={img.logo} className="logo" alt="School of Ethics" /></a>
-        <button className="menu-toggle" aria-label="Toggle menu" onClick={() => setOpen(!open)} data-testid="mobile-menu-toggle">☰</button>
-        <div className={`links${open ? " open" : ""}`} data-testid="nav-links">
-          {navItems.map(([id, label]) => <a key={id} href={`#${id}`} onClick={() => setOpen(false)} data-testid={`nav-${id}-link`}>{label}</a>)}
-          <a href="#contact" className="navbtn" onClick={() => setOpen(false)} data-testid="nav-enquire-button">Enquire</a>
+        <div className="navright">
+          <div className={`links${open ? " open" : ""}`} data-testid="nav-links">
+            {navIds.map((id) => <a key={id} href={`#${id}`} onClick={() => setOpen(false)} data-testid={`nav-${id}-link`}>{c.nav[id]}</a>)}
+            <a href="#contact" className="navbtn" onClick={() => setOpen(false)} data-testid="nav-enquire-button">{c.nav.enquire}</a>
+          </div>
+          <button className="lang-toggle" onClick={toggleLang} data-testid="language-toggle-button">{c.switchLabel}</button>
+          <button className="menu-toggle" aria-label="Toggle menu" onClick={() => setOpen(!open)} data-testid="mobile-menu-toggle">☰</button>
         </div>
       </div>
     </nav>
   );
 }
 
-function EnquiryForm() {
+function EnquiryForm({ f }) {
   const [status, setStatus] = useState(null);
   const [sending, setSending] = useState(false);
   const submit = async (event) => {
@@ -62,53 +55,54 @@ function EnquiryForm() {
   };
   return (
     <form onSubmit={submit} data-testid="enquiry-form">
-      <h3>Request an enquiry</h3>
-      <label>Parent / Guardian Name<input name="name" required minLength={2} placeholder="Your name" data-testid="enquiry-name-input" /></label>
-      <label>Phone Number<input name="phone" required minLength={5} placeholder="+91" data-testid="enquiry-phone-input" /></label>
-      <label>Child's Class
+      <h3>{f.title}</h3>
+      <label>{f.name}<input name="name" required minLength={2} placeholder={f.namePlaceholder} data-testid="enquiry-name-input" /></label>
+      <label>{f.phone}<input name="phone" required minLength={5} placeholder="+91" data-testid="enquiry-phone-input" /></label>
+      <label>{f.classLabel}
         <select name="programme" data-testid="enquiry-programme-select">
-          <option>Pre-Primary</option><option>Class 1–5</option><option>Class 6–8</option><option>Class 9–10</option><option>Class 11–12</option>
+          {f.classes.map((item) => <option key={item}>{item}</option>)}
         </select>
       </label>
-      <label>Message<textarea name="message" rows="4" placeholder="How can we help?" data-testid="enquiry-message-input" /></label>
-      <button className="btn gold" type="submit" disabled={sending} data-testid="enquiry-submit-button">{sending ? "Sending…" : "Send enquiry →"}</button>
-      {status === "ok" && <p className="ok" data-testid="enquiry-success">Thank you! Your enquiry has been received. Our admissions team will contact you.</p>}
-      {status === "err" && <p className="err" data-testid="enquiry-error">We couldn’t send that just now. Please check the details and try again.</p>}
+      <label>{f.message}<textarea name="message" rows="4" placeholder={f.messagePlaceholder} data-testid="enquiry-message-input" /></label>
+      <button className="btn gold" type="submit" disabled={sending} data-testid="enquiry-submit-button">{sending ? f.sending : f.submit}</button>
+      {status === "ok" && <p className="ok" data-testid="enquiry-success">{f.success}</p>}
+      {status === "err" && <p className="err" data-testid="enquiry-error">{f.error}</p>}
     </form>
   );
 }
 
 function App() {
+  const [lang, setLang] = useState(() => (localStorage.getItem("lang") === "mr" ? "mr" : "en"));
+  const c = content[lang];
+  useEffect(() => { localStorage.setItem("lang", lang); document.documentElement.lang = lang; }, [lang]);
+  const toggleLang = () => setLang(lang === "en" ? "mr" : "en");
   return (
-    <div className="site">
-      <header className="top"><div className="wrap topin"><span>Admissions Open • 2026–27</span><span>info@schoolofethics.in</span></div></header>
-      <Nav />
+    <div className={`site ${lang}`}>
+      <header className="top"><div className="wrap topin"><span data-testid="topbar-message">{c.topbar}</span><span>info@schoolofethics.in</span></div></header>
+      <Nav c={c} toggleLang={toggleLang} />
       <main>
         <section className="hero" id="home" style={{ backgroundImage: `url(${img.campus})` }}>
           <div className="shade" />
           <div className="wrap heroin">
-            <p className="kicker">SCHOOL OF ETHICS</p>
-            <h1>A school for <i>curious minds</i> and good hearts.</h1>
-            <p className="lead">A thoughtful, future-ready learning community where children discover their strengths, build character and grow with confidence.</p>
+            <p className="kicker">{c.hero.kicker}</p>
+            <h1 data-testid="hero-title">{c.hero.title[0]}<i>{c.hero.title[1]}</i>{c.hero.title[2]}</h1>
+            <p className="lead">{c.hero.lead}</p>
             <div className="actions">
-              <a className="btn gold" href="#admissions" data-testid="hero-admissions-button">Explore admissions</a>
-              <a className="btn outline" href="#about" data-testid="hero-discover-button">Discover our school</a>
+              <a className="btn gold" href="#admissions" data-testid="hero-admissions-button">{c.hero.primary}</a>
+              <a className="btn outline" href="#about" data-testid="hero-discover-button">{c.hero.secondary}</a>
             </div>
           </div>
           <div className="hero-bottom">
-            <div><b>01</b><span>Learning with purpose</span></div>
-            <div><b>02</b><span>Character in action</span></div>
-            <div><b>03</b><span>A community that cares</span></div>
+            {c.hero.points.map((point, i) => <div key={point}><b>0{i + 1}</b><span>{point}</span></div>)}
           </div>
         </section>
 
         <section className="intro section" id="about">
           <div className="wrap introgrid">
-            <div><p className="kicker">WELCOME</p><h2>Education is more than what happens in a classroom.</h2></div>
+            <div><p className="kicker">{c.intro.kicker}</p><h2>{c.intro.title}</h2></div>
             <div className="introcopy">
-              <p>At School of Ethics, we believe every child deserves a learning environment that is ambitious, caring and full of possibility.</p>
-              <p>We bring together strong academics, joyful experiences, digital learning, creativity and values that help young people become thoughtful and responsible citizens.</p>
-              <a className="arrow" href="#academics" data-testid="intro-approach-link">Our approach <span>→</span></a>
+              {c.intro.paragraphs.map((text) => <p key={text}>{text}</p>)}
+              <a className="arrow" href="#academics" data-testid="intro-approach-link">{c.intro.link} <span>→</span></a>
             </div>
           </div>
         </section>
@@ -116,25 +110,24 @@ function App() {
         <section className="feature section" id="academics">
           <div className="wrap">
             <div className="heading">
-              <div><p className="kicker">LEARNING</p><h2>Learning that reaches beyond the textbook.</h2></div>
-              <p>Purposeful teaching and inspiring experiences help students connect knowledge with the world around them.</p>
+              <div><p className="kicker">{c.learning.kicker}</p><h2>{c.learning.title}</h2></div>
+              <p>{c.learning.text}</p>
             </div>
             <div className="learning-grid">
-              {learning.map(([title, text], i) => <article key={title}><span>0{i + 1}</span><h3>{title}</h3><p>{text}</p></article>)}
+              {c.learning.items.map(([title, text], i) => <article key={title}><span>0{i + 1}</span><h3>{title}</h3><p>{text}</p></article>)}
             </div>
           </div>
         </section>
 
         <section className="split section">
           <div className="wrap splitgrid">
-            <div className="image-card classroom"><img src={img.classroom} alt="Real classroom at School of Ethics" /></div>
+            <div className="image-card classroom"><img src={img.classroom} alt={c.classroom.alt} /></div>
             <div className="splitcopy">
-              <p className="kicker">THE CLASSROOM</p>
-              <h2>Where ideas come alive.</h2>
-              <p>Our classrooms are designed to encourage questions, discussion and active participation. We use modern teaching practices while keeping the teacher–student relationship at the heart of learning.</p>
+              <p className="kicker">{c.classroom.kicker}</p>
+              <h2>{c.classroom.title}</h2>
+              <p>{c.classroom.text}</p>
               <div className="mini">
-                <div><strong>Curiosity</strong><span>Ask. Explore. Discover.</span></div>
-                <div><strong>Confidence</strong><span>Speak. Create. Lead.</span></div>
+                {c.classroom.minis.map(([title, text]) => <div key={title}><strong>{title}</strong><span>{text}</span></div>)}
               </div>
             </div>
           </div>
@@ -143,44 +136,43 @@ function App() {
         <section className="campus section" id="campus">
           <div className="wrap">
             <div className="heading">
-              <div><p className="kicker">CAMPUS</p><h2>Spaces that invite children to explore.</h2></div>
-              <p>From the classroom to outdoor play, every space is part of the learning journey.</p>
+              <div><p className="kicker">{c.campus.kicker}</p><h2>{c.campus.title}</h2></div>
+              <p>{c.campus.text}</p>
             </div>
             <div className="campusgrid">
-              <div className="campushero"><img src={img.campus} alt="School of Ethics campus" /><div><span>01 / CAMPUS</span><h3>A place to belong.</h3></div></div>
-              <div className="campusnote"><span>02 / EARLY YEARS</span><h3>Play, movement & discovery.</h3><p>A welcoming environment for our youngest learners to learn through play and experience.</p></div>
-              <div className="campusnote dark"><span>03 / COMMUNITY</span><h3>Learning together.</h3><p>Shared spaces encourage collaboration, friendships and a strong sense of belonging.</p></div>
+              <div className="campushero"><img src={img.campus} alt={c.campus.heroAlt} /><div><span>{c.campus.heroTag}</span><h3>{c.campus.heroTitle}</h3></div></div>
+              {c.campus.notes.map(([tag, title, text], i) => <div key={tag} className={`campusnote${i ? " dark" : ""}`}><span>{tag}</span><h3>{title}</h3><p>{text}</p></div>)}
             </div>
             <div className="campus-photos">
-              {photos.map(([src, alt, caption], i) => <figure key={caption}><img src={src} alt={alt} /><figcaption><span>0{i + 1}</span> {caption}</figcaption></figure>)}
+              {c.campus.photos.map(([caption, alt], i) => <figure key={caption}><img src={photoSrc[i]} alt={alt} /><figcaption><span>0{i + 1}</span> {caption}</figcaption></figure>)}
             </div>
           </div>
         </section>
 
         <section className="quote section">
           <div className="wrap quotein">
-            <p className="kicker">OUR PROMISE</p>
-            <blockquote>“Every child has a unique light. Our role is to create the conditions in which that light can grow.”</blockquote>
-            <p className="by">School of Ethics</p>
+            <p className="kicker">{c.quote.kicker}</p>
+            <blockquote data-testid="promise-quote">{c.quote.text}</blockquote>
+            <p className="by">{c.quote.by}</p>
           </div>
         </section>
 
         <section className="admissions section" id="admissions">
           <div className="wrap admission">
-            <div><p className="kicker">ADMISSIONS 2026–27</p><h2>Find a school where your child can belong and become.</h2><p>Start with an enquiry, arrange a visit and discover the School of Ethics experience.</p></div>
-            <div className="steps">{steps.map((step, i) => <div key={step}><b>0{i + 1}</b><span>{step}</span></div>)}</div>
-            <a className="btn gold" href="#contact" data-testid="admissions-start-button">Start an enquiry →</a>
+            <div><p className="kicker">{c.admissions.kicker}</p><h2>{c.admissions.title}</h2><p>{c.admissions.text}</p></div>
+            <div className="steps">{c.admissions.steps.map((step, i) => <div key={step}><b>0{i + 1}</b><span>{step}</span></div>)}</div>
+            <a className="btn gold" href="#contact" data-testid="admissions-start-button">{c.admissions.cta}</a>
           </div>
         </section>
 
         <section className="gallery section" id="gallery">
           <div className="wrap">
-            <p className="kicker">SCHOOL LIFE</p>
-            <h2>A glimpse of our world.</h2>
+            <p className="kicker">{c.gallery.kicker}</p>
+            <h2>{c.gallery.title}</h2>
             <div className="gallerygrid">
-              <div className="g campusg"><img src={img.campus} alt="Campus" /></div>
-              <div className="g classroomg"><img src={img.classroom} alt="Classroom" /></div>
-              <div className="g words"><span>LEARN</span><span>LEAD</span><span>SERVE</span></div>
+              <div className="g campusg"><img src={img.campus} alt={c.gallery.campusAlt} /></div>
+              <div className="g classroomg"><img src={img.classroom} alt={c.gallery.classroomAlt} /></div>
+              <div className="g words">{c.gallery.words.map((word) => <span key={word}>{word}</span>)}</div>
             </div>
           </div>
         </section>
@@ -188,23 +180,23 @@ function App() {
         <section className="contact section" id="contact">
           <div className="wrap contactgrid">
             <div>
-              <p className="kicker">VISIT SCHOOL OF ETHICS</p>
-              <h2>Come and see what makes us different.</h2>
-              <p>We would be delighted to welcome you for a campus visit or answer your admission questions.</p>
-              <div className="address" data-testid="contact-address"><strong>Address</strong><br />S.R.105/2, Kapasi Road, Kangaon,<br />Th. Hinganghat, Dist. Wardha - 442304<br /><br /><strong>Email</strong><br />info@schoolofethics.in</div>
+              <p className="kicker">{c.contact.kicker}</p>
+              <h2>{c.contact.title}</h2>
+              <p>{c.contact.text}</p>
+              <div className="address" data-testid="contact-address"><strong>{c.contact.addressLabel}</strong><br />{c.contact.address[0]}<br />{c.contact.address[1]}<br /><br /><strong>{c.contact.emailLabel}</strong><br />info@schoolofethics.in</div>
             </div>
-            <EnquiryForm />
+            <EnquiryForm f={c.form} />
           </div>
         </section>
       </main>
 
       <footer>
         <div className="wrap footergrid">
-          <div><img src={img.logo} className="flogo" alt="School of Ethics" /><p>A caring, future-ready school committed to knowledge, character and possibility.</p></div>
-          <div><h4>Explore</h4>{navItems.slice(0, 4).map(([id, label]) => <a key={id} href={`#${id}`} data-testid={`footer-${id}-link`}>{label}</a>)}</div>
-          <div><h4>Connect</h4><a href="#contact" data-testid="footer-contact-link">Contact</a><a href="#gallery" data-testid="footer-gallery-link">School Life</a><a href="https://www.schoolofethics.in/" data-testid="footer-website-link">www.schoolofethics.in</a></div>
+          <div><img src={img.logo} className="flogo" alt="School of Ethics" /><p>{c.footer.about}</p></div>
+          <div><h4>{c.footer.explore}</h4>{navIds.slice(0, 4).map((id) => <a key={id} href={`#${id}`} data-testid={`footer-${id}-link`}>{c.nav[id]}</a>)}</div>
+          <div><h4>{c.footer.connect}</h4><a href="#contact" data-testid="footer-contact-link">{c.footer.contact}</a><a href="#gallery" data-testid="footer-gallery-link">{c.nav.gallery}</a><a href="https://www.schoolofethics.in/" data-testid="footer-website-link">www.schoolofethics.in</a></div>
         </div>
-        <div className="copyright">© 2026 School of Ethics. All rights reserved.</div>
+        <div className="copyright">{c.footer.rights}</div>
       </footer>
     </div>
   );
