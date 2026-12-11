@@ -117,6 +117,7 @@ function App() {
       <main>
         <section className="hero" id="home">
           <div className="hero-copy">
+            <a className="badge" href="#admissions" data-testid="hero-admissions-badge"><i />{c.topbar}</a>
             <p className="kicker">{c.hero.kicker}</p>
             <h1 data-testid="hero-title">{c.hero.title[0]}<i>{c.hero.title[1]}</i>{c.hero.title[2]}</h1>
             <p className="lead">{c.hero.lead}</p>

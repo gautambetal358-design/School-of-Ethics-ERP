@@ -2,7 +2,7 @@ export const content = {
   en: {
     switchLabel: "मराठी",
     themes: { title: "Theme", navy: "Navy & gold", maroon: "Maroon & cream", bright: "Bright & colourful", dark: "Dark & modern" },
-    topbar: "Admissions Open • 2026–27",
+    topbar: "Admissions Open for Academic Year 2027–28",
     nav: { about: "Our School", academics: "Learning", campus: "Campus", admissions: "Admissions", gallery: "School Life", enquire: "Enquire" },
     hero: {
       kicker: "SCHOOL OF ETHICS",
@@ -62,7 +62,7 @@ export const content = {
     },
     quote: { kicker: "OUR PROMISE", text: "“Every child has a unique light. Our role is to create the conditions in which that light can grow.”", by: "School of Ethics" },
     admissions: {
-      kicker: "ADMISSIONS 2026–27",
+      kicker: "ADMISSIONS OPEN • ACADEMIC YEAR 2027–28",
       title: "Find a school where your child can belong and become.",
       text: "Start with an enquiry, arrange a visit and discover the School of Ethics experience.",
       steps: ["Enquiry", "Campus visit", "Interaction", "Enrollment"],
@@ -104,7 +104,7 @@ export const content = {
   mr: {
     switchLabel: "English",
     themes: { title: "थीम", navy: "निळा आणि सोनेरी", maroon: "मरून आणि क्रीम", bright: "रंगीबेरंगी", dark: "गडद आणि आधुनिक" },
-    topbar: "प्रवेश सुरू • २०२६–२७",
+    topbar: "शैक्षणिक वर्ष २०२७–२८ साठी प्रवेश सुरू",
     nav: { about: "आमची शाळा", academics: "शिक्षण", campus: "परिसर", admissions: "प्रवेश", gallery: "शालेय जीवन", enquire: "चौकशी" },
     hero: {
       kicker: "स्कूल ऑफ एथिक्स",
@@ -164,7 +164,7 @@ export const content = {
     },
     quote: { kicker: "आमचे वचन", text: "“प्रत्येक मुलामध्ये एक वेगळा प्रकाश असतो. तो प्रकाश फुलण्यासाठी योग्य वातावरण निर्माण करणे हीच आमची भूमिका आहे.”", by: "स्कूल ऑफ एथिक्स" },
     admissions: {
-      kicker: "प्रवेश २०२६–२७",
+      kicker: "प्रवेश सुरू • शैक्षणिक वर्ष २०२७–२८",
       title: "तुमच्या मुलाला आपलेपणा आणि घडण्याची संधी देणारी शाळा.",
       text: "चौकशीपासून सुरुवात करा, शाळेला भेट द्या आणि स्कूल ऑफ एथिक्सचा अनुभव घ्या.",
       steps: ["चौकशी", "शाळेला भेट", "संवाद", "प्रवेश निश्चिती"],
