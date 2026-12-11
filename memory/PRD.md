@@ -64,3 +64,4 @@ Build a complete modern School of Ethics website with a responsive homepage, Abo
 - Visual edit (Dec 11): fourth admissions step number ("Enrollment") shows "298" at the user's request. Timeline now 358 / 321 / 321 / 298.
 - Visual edit (Dec 11): admission detail list items (all four cards) made bold and brighter.
 - Visual edit (Dec 11): header menu links switched to the serif heading font (Playfair Display / Noto Serif Devanagari), slightly larger. Font was the agent's pick; user did not name one.
+- Visual edit (Dec 11): header menu font reverted to the original DM Sans at the user's request (serif menu rule removed).

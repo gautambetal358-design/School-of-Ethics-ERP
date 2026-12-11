@@ -301,5 +301,3 @@ html { scroll-behavior: smooth !important; }
 .badge i { width: 11px; height: 11px; }
 @media (max-width: 560px) { .badge { font-size: 15px; padding: 12px 20px; } }
 .admitdetails li { font-weight: 700; color: var(--on-primary); }
-.links a:not(.navbtn) { font-family: 'Playfair Display', serif; font-size: 16px; font-weight: 600; }
-.site.mr .links a:not(.navbtn) { font-family: 'Noto Serif Devanagari', serif; font-size: 15px; }
