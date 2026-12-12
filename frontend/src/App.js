@@ -10,7 +10,6 @@ const img = {
   logo: `${ASSETS}97faa00faa8d6c94_logo2.jpg`,
   campus: `${process.env.PUBLIC_URL}/campus.webp`,
   classroom: `${process.env.PUBLIC_URL}/classroom.webp`,
-  primary: `${ASSETS}8c02923e31a7ea23_WhatsApp%20Image%202026-12-08%20at%203.48.50%20PM-2.jpeg`,
   building: `${ASSETS}c74d074fff28c176_WhatsApp%20Image%202026-12-08%20at%203.48.50%20PM-3.jpeg`,
   avenue: `${ASSETS}0018d6f4c340cca6_WhatsApp%20Image%202026-12-08%20at%203.48.50%20PM.jpeg`,
   playground: `${ASSETS}a29395ae1a647773_Cheerful%20Primary%20School%20Playground.png`,
@@ -23,7 +22,6 @@ const PHONE_LINK = "tel:+919404705804";
 const waLink = (text) => `https://wa.me/919404705804?text=${encodeURIComponent(text)}`;
 const STEP_NUMBERS = ["358", "321", "321", "298"];
 const navIds = ["about", "academics", "campus", "admissions", "gallery"];
-const themes = [["navy", "#14264d"], ["maroon", "#6b1420"], ["bright", "#f97316"], ["dark", "#0d0f14"]];
 const stored = (key, allowed, fallback) => (allowed.includes(localStorage.getItem(key)) ? localStorage.getItem(key) : fallback);
 
 function Nav({ c, toggleLang }) {
@@ -40,17 +38,6 @@ function Nav({ c, toggleLang }) {
         </div>
       </div>
     </nav>
-  );
-}
-
-function ThemePicker({ theme, setTheme, labels }) {
-  return (
-    <div className="theme-picker" data-testid="theme-picker">
-      <span>{labels.title}</span>
-      {themes.map(([id, color]) => (
-        <button key={id} className={theme === id ? "active" : ""} style={{ background: color }} title={labels[id]} aria-label={labels[id]} onClick={() => setTheme(id)} data-testid={`theme-${id}-button`} />
-      ))}
-    </div>
   );
 }
 
@@ -93,7 +80,6 @@ function CampusMosaic({ campus }) {
   const tiles = [
     [img.playground, ...campus.features[0], "wide"],
     [img.sportsPlan, ...campus.features[1], "tall"],
-    [img.primary, ...campus.photos[0], ""],
     [img.building, ...campus.photos[1], ""],
     [img.avenue, ...campus.photos[2], ""],
   ];
@@ -108,13 +94,11 @@ function CampusMosaic({ campus }) {
 
 function App() {
   const [lang, setLang] = useState(() => stored("lang", ["en", "mr"], "en"));
-  const [theme, setTheme] = useState(() => stored("theme", themes.map(([id]) => id), "navy"));
   const c = content[lang];
   useEffect(() => { localStorage.setItem("lang", lang); document.documentElement.lang = lang; }, [lang]);
-  useEffect(() => { localStorage.setItem("theme", theme); }, [theme]);
   const toggleLang = () => setLang(lang === "en" ? "mr" : "en");
   return (
-    <div className={`site ${lang}`} data-theme={theme} data-testid="site-root">
+    <div className={`site ${lang}`} data-testid="site-root">
       <header className="top"><div className="wrap topin"><span data-testid="topbar-message">{c.topbar}</span><span><a href={PHONE_LINK} data-testid="topbar-phone-link">{PHONE}</a> &nbsp;•&nbsp; info@schoolofethics.in</span></div></header>
       <Nav c={c} toggleLang={toggleLang} />
       <main>
@@ -252,7 +236,6 @@ function App() {
         <div className="copyright">{c.footer.rights}</div>
       </footer>
       <a className="wa-float" href={waLink(c.admissions.whatsappText)} target="_blank" rel="noreferrer" aria-label={c.admissions.whatsapp} data-testid="whatsapp-float-button"><MessageCircle size={22} /><span>{c.admissions.whatsapp}</span></a>
-      <ThemePicker theme={theme} setTheme={setTheme} labels={c.themes} />
     </div>
   );
 }

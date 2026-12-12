@@ -1,7 +1,6 @@
 export const content = {
   en: {
     switchLabel: "मराठी",
-    themes: { title: "Theme", navy: "Navy & gold", maroon: "Maroon & cream", bright: "Bright & colourful", dark: "Dark & modern" },
     topbar: "Admissions Open for Academic Year 2027–28",
     nav: { about: "Our School", academics: "Learning", campus: "Campus", admissions: "Admissions", gallery: "School Life", enquire: "Enquire" },
     hero: {
@@ -113,7 +112,6 @@ export const content = {
   },
   mr: {
     switchLabel: "English",
-    themes: { title: "थीम", navy: "निळा आणि सोनेरी", maroon: "मरून आणि क्रीम", bright: "रंगीबेरंगी", dark: "गडद आणि आधुनिक" },
     topbar: "शैक्षणिक वर्ष २०२७–२८ साठी प्रवेश सुरू",
     nav: { about: "आमची शाळा", academics: "शिक्षण", campus: "परिसर", admissions: "प्रवेश", gallery: "शालेय जीवन", enquire: "चौकशी" },
     hero: {

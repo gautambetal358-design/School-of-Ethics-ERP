@@ -205,11 +205,6 @@ html { scroll-behavior: smooth !important; }
 .footergrid a:hover { color: var(--on-primary); }
 .copyright { text-align: center; border-top: 1px solid rgba(255, 255, 255, .14); padding: 17px; color: var(--on-primary-muted); font-size: 11px; }
 
-/* ---------- Theme picker ---------- */
-.theme-picker { position: fixed; left: 18px; bottom: 18px; z-index: 60; display: flex; align-items: center; gap: 9px; padding: 9px 14px; background: #fff; color: #222; border-radius: 999px; box-shadow: 0 8px 30px rgba(0, 0, 0, .22); font-size: 11px; font-weight: 700; }
-.theme-picker button { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #c9c9c9; cursor: pointer; padding: 0; transition: transform .2s; }
-.theme-picker button:hover { transform: scale(1.15); }
-.theme-picker button.active { box-shadow: 0 0 0 2px #222; }
 
 /* ---------- Marathi ---------- */
 .site.mr, .site.mr input, .site.mr select, .site.mr textarea, .site.mr button { font-family: 'Noto Sans Devanagari', 'DM Sans', sans-serif; }
@@ -266,7 +261,6 @@ html { scroll-behavior: smooth !important; }
   .gallerygrid { grid-template-columns: 1fr; }
   .gallerygrid .g:first-child { grid-column: auto; }
   .footergrid { grid-template-columns: 1fr; }
-  .theme-picker span { display: none; }
 }
 .steps b, .learning-grid span, .stripin b { font-family: "DM Sans", sans-serif; font-weight: 700; }
 
@@ -301,3 +295,5 @@ html { scroll-behavior: smooth !important; }
 .badge i { width: 11px; height: 11px; }
 @media (max-width: 560px) { .badge { font-size: 15px; padding: 12px 20px; } }
 .admitdetails li { font-weight: 700; color: var(--on-primary); }
+
+@media (min-width: 951px) { .mosaic figure { grid-column: span 3; } .mosaic figure.wide { grid-column: span 4; } .mosaic figure.tall { grid-column: span 2; } }

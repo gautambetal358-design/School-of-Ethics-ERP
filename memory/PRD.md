@@ -81,3 +81,7 @@ Build a complete modern School of Ethics website with a responsive homepage, Abo
 - `backend/sheets_service.py` appends one RAW row per enquiry inside `notify_admissions` (after email); result stored as `sheet_status` added/failed. Env: GOOGLESHEETS_CONNECTION_ID, ENQUIRIES_SHEET_ID; EMERGENT_LLM_KEY is platform-injected.
 - Verified token + read of the sheet from the backend (200). Append not exercised by the agent (no test writes to the user's sheet); user to submit one enquiry. Production needs redeploy.
 - Connector tool `append-values-to-spreadsheet` failed with "Requested entity was not found" for the header write; instead the backend writes the heading row itself together with the first enquiry when the sheet is empty.
+
+## Update — Dec 11, 2026: primary school photo + theme picker removed
+- Primary School photo removed from the campus mosaic (now 4 tiles: playground, sports plan, building, entrance).
+- Theme picker removed; site locked to the navy & gold theme (user did not name a theme; other theme CSS variables remain in App.css under `data-theme` but are unused).
