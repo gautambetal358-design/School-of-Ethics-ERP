@@ -205,7 +205,7 @@
 
 /* Login page */
 .erp-login-page { position: relative; min-height: 100vh; display: grid; place-items: center; padding: 28px 16px; background-size: cover; background-position: center; }
-.erp-login-page::before { content: ""; position: absolute; inset: 0; background: linear-gradient(160deg, rgba(190, 226, 252, .88), rgba(120, 190, 240, .82)); backdrop-filter: blur(3px); }
+.erp-login-page::before { content: ""; position: absolute; inset: 0; background: linear-gradient(160deg, rgba(20, 90, 150, .38), rgba(60, 150, 215, .22)); }
 .erp-login-card { position: relative; width: min(1060px, 100%); border-radius: 22px; overflow: hidden; background: #fff; box-shadow: 0 40px 90px rgba(15, 76, 129, .35); animation: erpIn .45s ease both; }
 .erp-login-head { display: flex; align-items: center; gap: 14px; padding: 12px 26px; background: linear-gradient(90deg, #d9edfd, #bfe0fa); color: #0f4c81; border-bottom: 1px solid #b5d8f5; }
 .erp-login-head img { height: 44px; width: auto; }
@@ -235,3 +235,24 @@
 .erp-letterheads { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } .erp-letterslot { display: grid; gap: 8px; align-content: start; padding: 12px; border: 1px solid var(--line); border-radius: 12px; } .erp-letterslot .none { color: var(--muted); font-size: 13px; } .erp-letterslot .erp-letterhead { max-height: 110px; margin: 0; }
 .erp-btn.green { background: #17803d; }
 @media (max-width: 560px) { .erp-letterheads { grid-template-columns: 1fr; } }
+.erp-adm h3 { font-weight: 800; }
+
+.erp-login-first { display: grid; gap: 2px; width: calc(100% - 28px); margin-top: 10px; padding: 12px 14px; border: 1px dashed #8fc6f2; border-radius: 12px; background: #fff; color: #0f4c81; text-decoration: none; font-size: 13px; transition: background-color .2s, border-color .2s; } .erp-login-first:hover { background: #e3f1fe; border-color: var(--p); } .erp-login-first span { color: var(--muted); font-size: 12px; }
+.erp-setpass { width: 100%; padding: 0 14px; text-align: left; } .erp-setpass form { display: grid; gap: 12px; } .erp-setpass p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.5; } .erp-setpass p.err { color: #c0263f; font-weight: 700; }
+.erp-setpass label { display: grid; gap: 6px; font-size: 13px; font-weight: 700; } .erp-setpass input { height: 42px; padding: 0 12px; border: 1px solid #c2e0fa; border-radius: 10px; font: inherit; font-weight: 500; outline: 0; transition: border-color .2s, box-shadow .2s; } .erp-setpass input:focus { border-color: var(--p); box-shadow: 0 0 0 3px rgba(21, 131, 216, .18); }
+.erp-setpass button { height: 44px; border: 0; border-radius: 10px; background: var(--p); color: #fff; font: inherit; font-weight: 700; cursor: pointer; transition: background-color .2s; } .erp-setpass button:hover:not(:disabled) { background: var(--p2); } .erp-setpass button:disabled { opacity: .6; } .erp-setpass button.link { height: auto; background: none; color: var(--p2); font-size: 12px; }
+.erp-setpass-links { display: flex; justify-content: space-between; margin-top: 16px; font-size: 13px; font-weight: 700; } .erp-setpass-links a { color: var(--p2); text-decoration: none; }
+
+/* Leaving certificate (grid form) and bonafide certificate (framed letter) */
+.erp-receipt h3.erp-lc-title { margin: 10px 0 4px; padding: 0; background: none; color: #111; font-size: 21px; font-weight: 800; letter-spacing: 1px; }
+.erp-lc-sr { margin: 0 0 8px; text-align: right; font-size: 13px; }
+.erp-lc { border: 1.5px solid #111; font-size: 13px; color: #111; } .erp-lc .row { display: flex; border-bottom: 1px solid #111; } .erp-lc .row:last-child { border-bottom: 0; }
+.erp-lc .row > div { flex: 1; min-width: 0; padding: 8px 10px; border-right: 1px solid #111; line-height: 1.5; } .erp-lc .row > div:last-child { border-right: 0; } .erp-lc .row > div.wide { flex: 2; } .erp-lc .row > div.tag { flex: 0 0 110px; }
+.erp-lc b { text-transform: uppercase; } .erp-lc small { display: block; font-size: 11px; }
+.erp-receipt footer.erp-lc-foot { align-items: flex-end; margin-top: 64px; font-size: 13px; color: #111; } .erp-lc-note { margin: 14px 0 0; font-size: 11px; color: #111; }
+.erp-receipt.erp-bonafide { border: 6px solid #6b1f24; border-radius: 0; padding: 30px 34px; color: #111; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.erp-receipt.erp-bonafide h3.erp-lc-title { font-family: Georgia, 'Times New Roman', serif; font-size: 19px; margin: 18px 0 12px; }
+.erp-bona-line { display: flex; justify-content: space-between; margin-bottom: 26px; font-size: 15px; } .erp-bona-text { margin: 0 0 18px; font-size: 15.5px; line-height: 1.95; text-indent: 34px; } .erp-bona-text br + * { text-indent: 0; }
+.erp-bona-facts { display: grid; gap: 6px; margin: 0 0 30px; font-size: 15px; } .erp-receipt.erp-bonafide footer { margin-top: 30px; padding-bottom: 60px; font-size: 16px; color: #111; font-family: Georgia, serif; }
+@media print { .erp-receipt.erp-bonafide { border: 6px solid #6b1f24 !important; } .erp-receipt.erp-lc-paper { padding: 0; } }
+@media (max-width: 560px) { .erp-lc .row { flex-wrap: wrap; } .erp-lc .row > div { flex: 1 1 100%; border-right: 0; border-bottom: 1px dotted #999; } }

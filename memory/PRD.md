@@ -118,3 +118,14 @@ Build a complete modern School of Ethics website with a responsive homepage, Abo
 - Public site: top bar message and hero "Admissions Open 2027–28" badge open an enquiry popup (`EnquiryForm tid="modal-enquiry"`, same `POST /api/enquiries`) with an ERP Login link; ERP Login link added to top bar. Enquiries appear in ERP > Admissions (verified).
 - ERP palette changed from navy/indigo to light blue (sidebar #e2f1ff→#cfe7fb, primary #1583d8).
 - Self-tested by screenshot only (no testing agent run). One TEST_ Modal Parent enquiry was created during the check and its notification email went to the school inbox.
+
+## Update — Dec 18, 2026: logo everywhere, reports export, certificates, sign-in
+- Sign-in: Google removed (`clerk_init sign_in=["email"]`); `/set-password` (`erp/SetPassword.jsx`) = first-time / forgot password by email OTP (Clerk `reset_password_email_code`), linked from the login card. info@schoolofethics.in exists in Clerk without a password (was a Google account) → owner must use Set Password once. Mobile-number login is NOT available on web. No password was seeded by the agent.
+- Login page background: campus avenue photo with a light tint.
+- Logo (`LOGO`, `SchoolHead`, `ReceiptHead` in `erp/ui.jsx`) on sidebar, fee receipt, admission receipt, ID cards, report card, salary slip/voucher, certificates.
+- Fee receipt (`Receipt.jsx`): Office Copy + Student Copy in the admission-receipt format, amount in words.
+- Certificates (`More.jsx`): Leaving = grid form per user's sample (SARAL/PEN, UID, name split, DOB in words…); Bonafide = framed letter per user's sample; NOC/Character/DOB/Migration = Sr. No./Particulars/Details table.
+- Letterheads per type: settings.letterheads {leaving, bonafide, noc, other}; `POST|DELETE /api/erp/settings/letterhead?kind=`; "other" is the fallback.
+- Reports: `backend/erp_reports.py` — `GET /api/erp/reports/catalog`, `GET /api/erp/reports/export?key=&fmt=xlsx|pdf&class_name=&section=&date_from=&date_to=` (11 built-in reports + every register module; fpdf2 + Noto fonts in backend/fonts for Marathi; openpyxl). UI card on Reports page.
+- Tested: iteration_6 (177 backend passed, 1 skipped; frontend flows passed). After that run, added and self-checked by screenshot only: /set-password OTP flow, lighter login background, new Leaving and Bonafide layouts.
+- Open: Marathi popup wording (waiting for user's text); popup labels don't switch language while open (reopen fixes); TEST_ enquiries left in Admissions.

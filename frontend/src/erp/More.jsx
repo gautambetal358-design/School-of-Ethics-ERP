@@ -5,6 +5,7 @@ import { BarChart3, CalendarDays, Download, FileSpreadsheet, FileText, Graduatio
 import { toast } from "sonner";
 import { errorText, money, shortDate, todayIso, useApi, useFileUrl, useLoad } from "@/erp/api";
 import { Card, Empty, Field, Kpi, Loading, PageHead, SchoolHead } from "@/erp/ui";
+import { rupeesInWords } from "@/erp/Receipt";
 
 const child = (s) => (s.gender === "Female" ? "daughter" : s.gender === "Male" ? "son" : "child");
 const cls = (s) => `${s.class_name} - ${s.section}`;
@@ -28,6 +29,70 @@ const CERTS = {
     (s) => `Certified that the school has no objection to ${s.name} migrating to another school or board.`, "other"],
 };
 
+const ORDINALS = ["", "First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth", "Eleventh", "Twelfth", "Thirteenth", "Fourteenth", "Fifteenth", "Sixteenth", "Seventeenth", "Eighteenth", "Nineteenth", "Twentieth",
+  "Twenty First", "Twenty Second", "Twenty Third", "Twenty Fourth", "Twenty Fifth", "Twenty Sixth", "Twenty Seventh", "Twenty Eighth", "Twenty Ninth", "Thirtieth", "Thirty First"];
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const numericDate = (iso) => (iso ? iso.slice(0, 10).split("-").reverse().join("-") : "");
+// "2019-08-17" -> "SEVENTEENTH AUGUST TWO THOUSAND NINETEEN"
+export const dateInWords = (iso) => {
+  const [y, m, d] = (iso || "").slice(0, 10).split("-").map(Number);
+  return y && m && d ? `${ORDINALS[d]} ${MONTHS[m - 1]} ${rupeesInWords(y)}`.toUpperCase() : "";
+};
+const nameParts = (s) => {
+  const parts = s.name.trim().split(/\s+/);
+  const father = parts.length > 2 ? parts.slice(1, -1).join(" ") : (s.father_name || "").replace(/^(mr|shri|shree)\.?\s+/i, "").split(" ")[0];
+  return { first: parts[0], surname: parts.length > 1 ? parts[parts.length - 1] : "", father };
+};
+const Cell = ({ label, value, wide, sub }) => <div className={wide ? "wide" : ""}><span>{label}{label && " : "}</span><b>{value || "———"}</b>{sub && <small>({sub})</small>}</div>;
+
+function LeavingPaper({ s, x, head }) {
+  const n = nameParts(s);
+  return (
+    <section className="erp-receipt erp-cert erp-lc-paper" data-testid="certificate-paper">
+      {head}
+      <h3 className="erp-lc-title">SCHOOL LEAVING CERTIFICATE</h3>
+      <p className="erp-lc-sr">Sr. No. : <b>{x.number || "________"}</b></p>
+      <div className="erp-lc" data-testid="certificate-table">
+        <div className="row"><Cell label="Student SARAL ID / PEN" value={s.pen_no} wide /><Cell label="UID (Aadhaar No.)" value={s.aadhaar_no} /></div>
+        <div className="row"><Cell label="General Register No." value={s.admission_no} wide /><Cell label="Medium" value={(s.medium || "English").toUpperCase()} /></div>
+        <div className="row"><div className="tag"><span>Full Name of Pupil</span></div><Cell label="" value={n.surname.toUpperCase()} sub="Surname" /><Cell label="" value={n.first.toUpperCase()} sub="First Name" /><Cell label="" value={n.father.toUpperCase()} sub="Father's Name" /></div>
+        <div className="row"><Cell label="Mother's Name" value={s.mother_name} /><Cell label="Mother Tongue" value={s.mother_tongue} /><Cell label="Nationality" value={s.nationality} /></div>
+        <div className="row"><Cell label="Religion" value={s.religion} /><Cell label="Caste" value={s.caste} /><Cell label="Sub-Caste" value={x.subcaste || s.caste_category} /></div>
+        <div className="row"><Cell label="Place of Birth (Village/Town)" value={s.birth_place} wide /><Cell label="Taluka" value={x.taluka} /></div>
+        <div className="row"><Cell label="District" value={x.district} /><Cell label="State" value={x.state} /><Cell label="Country" value="India" /></div>
+        <div className="row"><div><span>Date of Birth (Month &amp; Year according to Christian era) : </span><b>{numericDate(s.dob) || "———"}</b><span> (In words) : </span><b>{dateInWords(s.dob) || "———"}</b></div></div>
+        <div className="row"><Cell label="Name of the previous School attended & Std" value={[s.previous_school, s.previous_class].filter(Boolean).join(" & ")} /></div>
+        <div className="row"><Cell label="Date of Admission in Present School" value={numericDate(s.admission_date)} wide /><Cell label="Progress" value={x.progress} /><Cell label="Conduct" value={x.conduct} /></div>
+        <div className="row"><Cell label="Date of Leaving School" value={numericDate(x.leaving)} /></div>
+        <div className="row"><Cell label="Standard in which studying and since when (in words and figure)" value={[cls(s), x.since && `since ${x.since}`].filter(Boolean).join(" ")} /></div>
+        <div className="row"><Cell label="Reason of leaving school" value={x.reason} /></div>
+        <div className="row"><Cell label="Remark" value={x.remarks} /></div>
+        <div className="row"><div><span>Certified that the above information is in accordance with the School General Register No. : </span><b>{s.admission_no}</b></div></div>
+      </div>
+      <footer className="erp-lc-foot"><span>Date : <b>{numericDate(todayIso())}</b></span><span>Class Teacher</span><span>Clerk</span><span>Principal</span></footer>
+      <p className="erp-lc-note"><b>Note :</b> Any unauthorised change in this document will attract legal action against the concerned person.</p>
+    </section>
+  );
+}
+
+function BonafidePaper({ s, x, head }) {
+  const girl = s.gender === "Female", boy = s.gender === "Male";
+  return (
+    <section className="erp-receipt erp-cert erp-bonafide" data-testid="certificate-paper">
+      {head}
+      <h3 className="erp-lc-title">BONAFIDE CERTIFICATE</h3>
+      <div className="erp-bona-line"><b>Certificate No.: {x.number}</b><b>Date: {numericDate(todayIso()).replace(/-/g, "/")}</b></div>
+      <p className="erp-bona-text" data-testid="certificate-text">
+        This is to certify that <b>{girl ? "Miss. " : boy ? "Master. " : ""}{s.name}</b> is a bonafide student of this School studying in <b>{cls(s).toUpperCase()}</b> for the academic year {x.year}. {girl ? "Her" : boy ? "His" : "The"} date of birth according to the School Register is{" "}
+        <b>{s.dob ? `${Number(s.dob.slice(8, 10))} ${MONTHS[Number(s.dob.slice(5, 7)) - 1].toUpperCase()} ${s.dob.slice(0, 4)}` : "________"}. (in words {dateInWords(s.dob) || "________"})</b><br />
+        To the best of my knowledge and belief {girl ? "she" : boy ? "he" : "the student"} bears a good moral character.{x.reason ? ` This certificate is issued for ${x.reason}.` : ""}
+      </p>
+      <p className="erp-bona-facts" data-testid="certificate-table"><b>Caste: {[s.religion, s.caste].filter(Boolean).join("-").toUpperCase() || "———"}</b><b>Place of Birth: {s.birth_place || "———"}</b></p>
+      <footer><span>Coordinator</span><span>Clerk</span><span>Principal</span></footer>
+    </section>
+  );
+}
+
 export function Certificate() {
   const { id } = useParams();
   const { data: s, error } = useLoad(`/students/${id}`);
@@ -36,11 +101,12 @@ export function Certificate() {
   const { data: settings } = useLoad("/settings");
   const [title, rowsOf, lineOf, head] = CERTS[type];
   const letterhead = useFileUrl(settings?.letterheads?.[head] || settings?.letterheads?.other);
-  const [x, setX] = useState({ year: "", reason: "", leaving: todayIso(), progress: "Good", conduct: "Good", remarks: "", number: "" });
+  const [x, setX] = useState({ year: "", reason: "", leaving: todayIso(), progress: "Good", conduct: "Good", remarks: "", number: "", taluka: "", district: "", state: "Maharashtra", subcaste: "", since: "" });
   if (!s || !settings) return <Loading error={error} />;
   const values = { ...x, year: x.year || settings.academic_year };
   const bind = (k) => ({ value: x[k], onChange: (e) => setX({ ...x, [k]: e.target.value }), "data-testid": `cert-${k}-input` });
   const has = (...types) => types.includes(type);
+  const headEl = letterhead ? <img src={letterhead} alt="" className="erp-letterhead" data-testid="certificate-letterhead" /> : <SchoolHead />;
   const issue = async () => {
     try { const c = await api("post", `/students/${id}/certificates`, { kind: title, number: x.number }); setX((old) => ({ ...old, number: c.number })); toast.success(`Recorded on the student's profile (${c.number})`); setTimeout(() => window.print(), 400); } catch (err) { toast.error(errorText(err)); }
   };
@@ -56,9 +122,11 @@ export function Certificate() {
           {type === "leaving" && <input placeholder="Progress" {...bind("progress")} />}
           {has("leaving", "character") && <input placeholder="Conduct" {...bind("conduct")} />}
           {has("leaving", "migration") && <input placeholder="Remarks" {...bind("remarks")} />}
+          {type === "leaving" && <><input placeholder="Studying since (e.g. June 2026)" {...bind("since")} /><input placeholder="Sub-caste" {...bind("subcaste")} /><input placeholder="Taluka" {...bind("taluka")} /><input placeholder="District" {...bind("district")} /><input placeholder="State" {...bind("state")} /></>}
         </div></div>
+      {type === "leaving" ? <LeavingPaper s={s} x={values} head={headEl} /> : type === "bonafide" ? <BonafidePaper s={s} x={values} head={headEl} /> : (
       <section className="erp-receipt erp-cert" data-testid="certificate-paper">
-        {letterhead ? <img src={letterhead} alt="" className="erp-letterhead" data-testid="certificate-letterhead" /> : <SchoolHead />}
+        {headEl}
         <h3>{title.toUpperCase()}</h3>
         <table className="erp-cert-table" data-testid="certificate-table">
           <thead><tr><th>Sr. No.</th><th>Particulars</th><th>Details</th></tr></thead>
@@ -70,7 +138,7 @@ export function Certificate() {
         </table>
         <p className="erp-cert-text small" data-testid="certificate-text">{lineOf(s, values)}</p>
         <footer><span>Class Teacher</span><span>Clerk</span><span>Principal (seal)</span></footer>
-      </section>
+      </section>)}
     </div>
   );
 }

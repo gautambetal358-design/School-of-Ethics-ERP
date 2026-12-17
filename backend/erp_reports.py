@@ -17,7 +17,7 @@ from erp_registers import SPEC, _fields
 
 router = APIRouter(prefix="/api/erp")
 FONTS = Path(__file__).parent / "fonts"
-DATE = Query(default="", pattern=r"^(\d{4}-\d{2}-\d{2})?$")
+_DATE_PATTERN = r"^(\d{4}-\d{2}-\d{2})?$"
 ORDER = {c: i for i, c in enumerate(CLASSES)}
 
 
@@ -244,7 +244,9 @@ def make_pdf(title: str, subtitle: str, head: list[str], rows: list[list]) -> by
 
 
 @router.get("/reports/export")
-async def export_report(key: str, fmt: str = Query(pattern="^(xlsx|pdf)$"), class_name: str = "", section: str = "", date_from: str = DATE, date_to: str = DATE,
+async def export_report(key: str, fmt: str = Query(pattern="^(xlsx|pdf)$"), class_name: str = "", section: str = "",
+                        date_from: str = Query(default="", pattern=_DATE_PATTERN),
+                        date_to: str = Query(default="", pattern=_DATE_PATTERN),
                         _: dict = Depends(require("report:read"))):
     f = {"class_name": class_name if class_name in CLASSES else "", "section": section, "date_from": date_from, "date_to": date_to}
     if key in BUILT_IN:
