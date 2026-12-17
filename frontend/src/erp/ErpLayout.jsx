@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { Show, UserButton } from "@clerk/react";
-import { BookOpen, Settings as SettingsIcon, BarChart3, Briefcase, LayoutGrid, CalendarCheck, ClipboardList, Inbox, Crown, Home, Menu, Search, X, UserCog, Users, Wallet } from "lucide-react";
+import { BookOpen, Settings as SettingsIcon, BarChart3, Briefcase, LayoutGrid, CalendarCheck, ClipboardList, Inbox, Crown, Home, MapPin, Menu, ScanFace, Search, X, UserCog, Users, Wallet } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 import { useLoad } from "@/erp/api";
 import { Loading, LOGO } from "@/erp/ui";
@@ -9,12 +9,14 @@ import { Portal } from "@/erp/Admin";
 import { InstallButton } from "@/erp/Install";
 
 const LINKS = [
+  ["/erp/my-attendance", "Check-In / Out", ScanFace, "selfattendance:mark"],
   ["/erp", "Dashboard", Home, "dashboard:read"],
   ["/erp/administration", "Administration", BookOpen, "admission:read"],
   ["/erp/admissions", "Admissions", Inbox, "admission:read"],
   ["/erp/students", "Students", Users, "student:read"],
   ["/erp/staff", "Teachers & Staff", Briefcase, "staffmember:read"],
   ["/erp/attendance", "Attendance", CalendarCheck, "attendance:read"],
+  ["/erp/staff-attendance", "Staff Attendance", MapPin, "staffattendance:read"],
   ["/erp/exams", "Examinations", ClipboardList, "marks:read"],
   ["/erp/fees", "Fees & Finance", Wallet, "fee:read"],
   ["/erp/reports", "Reports", BarChart3, "report:read"],

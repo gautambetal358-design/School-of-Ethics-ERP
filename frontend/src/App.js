@@ -20,6 +20,7 @@ import Staff from "@/erp/Staff";
 import Register, { Modules } from "@/erp/Register";
 import { AttendanceReport, IdCard, ReportCard } from "@/erp/Extras";
 import { Certificate, Reports, TimetableGrid } from "@/erp/More";
+import { MyAttendance, StaffAttendance } from "@/erp/StaffAttendance";
 import { Administration, AdmissionReceipt, GeneralRegister, IdCards, PrintDoc, Settings } from "@/erp/Admin";
 import "@/erp/erp.css";
 
@@ -79,6 +80,8 @@ export default function App() {
             <Route path="receipts/:id" element={<Receipt />} />
             <Route path="fees" element={<Fees />} />
             <Route path="attendance" element={<Attendance />} />
+            <Route path="my-attendance" element={<MyAttendance />} />
+            <Route path="staff-attendance" element={<StaffAttendance />} />
             <Route path="exams" element={<Exams />} />
             <Route path="users" element={<Users />} />
             <Route path="admissions" element={<Admissions />} />

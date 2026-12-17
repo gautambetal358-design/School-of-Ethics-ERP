@@ -6,7 +6,7 @@ import { errorText, todayIso, useApi, useLoad, classOptions, sectionOptions, fir
 import { Card, Empty, Loading, PageHead } from "@/erp/ui";
 
 export default function Attendance() {
-  const { meta } = useOutletContext();
+  const { meta, can } = useOutletContext();
   const api = useApi();
   const [pick, setPick] = useState({ date: todayIso(), ...firstClass(meta) });
   const { data, error, reload } = useLoad(pick.class_name ? `/attendance?${new URLSearchParams(pick)}` : "");
@@ -27,7 +27,7 @@ export default function Attendance() {
   };
   return (
     <div data-testid="erp-attendance">
-      <PageHead icon={CalendarCheck} title="Attendance" text="Mark daily attendance class by class"><Link className="erp-btn ghost" to="/erp/attendance/report" data-testid="attendance-report-link">Monthly Report</Link></PageHead>
+      <PageHead icon={CalendarCheck} title="Attendance" text="Mark daily attendance class by class">{can("staffattendance:read") && <Link className="erp-btn ghost" to="/erp/staff-attendance" data-testid="attendance-staff-link">Staff Attendance</Link>}<Link className="erp-btn ghost" to="/erp/attendance/report" data-testid="attendance-report-link">Monthly Report</Link></PageHead>
       <div className="erp-filters">
         <input type="date" max={todayIso()} value={pick.date} onChange={set("date")} data-testid="attendance-date-input" />
         <select value={pick.class_name} onChange={set("class_name")} data-testid="attendance-class-select">{classOptions(meta).map((c) => <option key={c}>{c}</option>)}</select>

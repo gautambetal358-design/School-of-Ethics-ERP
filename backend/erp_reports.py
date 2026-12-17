@@ -1,5 +1,6 @@
 """Downloadable reports (Excel and PDF) for the ERP modules. Mounted at /api/erp/reports/..."""
 import io
+from datetime import datetime
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -12,7 +13,7 @@ from openpyxl.utils import get_column_letter
 from starlette.concurrency import run_in_threadpool
 
 import erp
-from erp import CLASSES, fee_context, fee_summary, require, today
+from erp import CLASSES, IST, fee_context, fee_summary, require, today
 from erp_registers import SPEC, _fields
 
 router = APIRouter(prefix="/api/erp")
@@ -125,6 +126,25 @@ async def certificates_report(f):
         for r in rows if r["student_id"] in people and _in_range(r["issued_on"], f)]
 
 
+def _ist(stamp) -> str:
+    return datetime.fromisoformat(stamp["time"]).astimezone(IST).strftime("%I:%M:%S %p") if stamp else ""
+
+
+def _where(stamp) -> str:
+    if not stamp:
+        return ""
+    away = "" if stamp.get("distance_m") is None else f" ({stamp['distance_m']} m from school)"
+    return f"{stamp['lat']:.6f}, {stamp['lng']:.6f}{away}"
+
+
+async def staff_attendance_report(f):
+    day = {"$gte": f["date_from"] or "0000", "$lte": f["date_to"] or "9999"}
+    rows = await erp.db.staff_attendance.find({"date": day}, {"_id": 0}).sort([("date", -1), ("name", 1)]).to_list(20000)
+    return ["Date", "Name", "Employee No.", "Role", "Check-In Time", "Check-In Location", "Check-Out Time", "Check-Out Location"], [
+        [r["date"], r["name"], r.get("employee_no"), r.get("role"), _ist(r.get("in")), _where(r.get("in")), _ist(r.get("out")), _where(r.get("out"))] for r in rows]
+
+
+ADMIN_ONLY = {"staff_attendance"}  # colleagues' locations are for administrators only
 # key: (group, title, builder, which filters apply)
 BUILT_IN = {
     "students": ("Students", "Student List", students_report, "class"),
@@ -138,6 +158,7 @@ BUILT_IN = {
     "attendance": ("Attendance", "Student Attendance Summary", attendance_report, "class,dates"),
     "marks": ("Examinations", "Exam Marks", marks_report, "class"),
     "staff": ("Teachers & Staff", "Teachers & Staff List", staff_report, ""),
+    "staff_attendance": ("Teachers & Staff", "Staff Attendance (time and location)", staff_attendance_report, "dates"),
 }
 _DATE_FIELDS = ("date", "application_date", "issue_date", "from_date", "paid_on", "purchase_date")
 
@@ -158,8 +179,8 @@ async def register_rows(key: str, f: dict):
 
 
 @router.get("/reports/catalog")
-async def catalog(_: dict = Depends(require("report:read"))):
-    out = [{"key": k, "group": g, "title": t, "filters": flt} for k, (g, t, _b, flt) in BUILT_IN.items()]
+async def catalog(member: dict = Depends(require("report:read"))):
+    out = [{"key": k, "group": g, "title": t, "filters": flt} for k, (g, t, _b, flt) in BUILT_IN.items() if k not in ADMIN_ONLY or member["role"] == "admin"]
     return out + [{"key": f"register:{k}", "group": g if g not in ("Student", "Admission", "Finance", "Examination") else {"Student": "Students", "Admission": "Admissions", "Finance": "Fees & Finance", "Examination": "Examinations"}[g],
                    "title": t, "filters": _register_filters(k)} for k, (g, t, _d, _f) in SPEC.items()]
 
@@ -247,7 +268,9 @@ def make_pdf(title: str, subtitle: str, head: list[str], rows: list[list]) -> by
 async def export_report(key: str, fmt: str = Query(pattern="^(xlsx|pdf)$"), class_name: str = "", section: str = "",
                         date_from: str = Query(default="", pattern=_DATE_PATTERN),
                         date_to: str = Query(default="", pattern=_DATE_PATTERN),
-                        _: dict = Depends(require("report:read"))):
+                        member: dict = Depends(require("report:read"))):
+    if key in ADMIN_ONLY and member["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Only an administrator can download this report")
     f = {"class_name": class_name if class_name in CLASSES else "", "section": section, "date_from": date_from, "date_to": date_to}
     if key in BUILT_IN:
         _group, title, builder, _flt = BUILT_IN[key]

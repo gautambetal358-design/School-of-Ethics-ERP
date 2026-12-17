@@ -49,9 +49,9 @@ STAFF_PERMS = {
     "staffmember:read", "admission:read", "admission:write", "reminder:read", "register:read", "register:write", "report:read",
 }
 PERMS = {
-    "admin": STAFF_PERMS | {"student:delete", "feestructure:write", "user:manage", "sample:delete", "file:delete", "staffmember:write", "staffmember:delete", "register:delete", "settings:write", "concession:write"},
-    "staff": STAFF_PERMS,
-    "teacher": {"attendance:read", "attendance:write", "marks:read", "marks:write"},
+    "admin": STAFF_PERMS | {"student:delete", "feestructure:write", "user:manage", "sample:delete", "file:delete", "staffmember:write", "staffmember:delete", "register:delete", "settings:write", "concession:write", "staffattendance:read"},
+    "staff": STAFF_PERMS | {"selfattendance:mark"},
+    "teacher": {"attendance:read", "attendance:write", "marks:read", "marks:write", "selfattendance:mark"},
     "pending": set(),
 }
 ENV = "live" if os.environ.get("CLERK_PUBLISHABLE_KEY", "").startswith("pk_live_") else "preview"

@@ -20,6 +20,7 @@ import erp_more
 import erp_registers
 import erp_extra
 import erp_reports
+import erp_staffatt
 
 
 ROOT_DIR = Path(__file__).parent
@@ -58,6 +59,7 @@ INDEXES: dict[str, list[IndexModel]] = {
     "concessions": [IndexModel([("student_id", ASCENDING)], name="student")],
     "issued_certificates": [IndexModel([("student_id", ASCENDING)], name="student")],
     "counters": [IndexModel([("name", ASCENDING)], name="name", unique=True)],
+    "staff_attendance": [IndexModel([("user_id", ASCENDING), ("date", ASCENDING)], name="user_day", unique=True)],
     "status_checks": [
         IndexModel([("id", ASCENDING)], name="id", unique=True),
         IndexModel([("timestamp", DESCENDING)], name="timestamp_desc"),
@@ -177,6 +179,7 @@ app.include_router(erp_more.router)
 app.include_router(erp_registers.router)
 app.include_router(erp_extra.router)
 app.include_router(erp_reports.router)
+app.include_router(erp_staffatt.router)
 app.include_router(erp_more.cron_router)
 
 app.add_middleware(
