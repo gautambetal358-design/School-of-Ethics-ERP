@@ -167,3 +167,8 @@
 @media print { .erp-side, .erp-top, .erp-bottom, .erp-foot, .no-print, .wa-float { display: none !important; } .erp, .erp-content { background: #fff; padding: 0; } .erp-receipt, .erp-card { border: 0; } }
 
 .erp-table td svg, .erp-link svg { display: inline; vertical-align: -2px; }
+.erp-badge.failed, .erp-badge.closed { background: #ffe3e8; color: #c0263f; } .erp-badge.sending, .erp-badge.contacted, .erp-badge.visited, .erp-badge.on-leave { background: #fff0d9; color: #b86200; } .erp-badge.new { background: #e0edff; color: #2563eb; }
+.erp-chips { display: flex; flex-wrap: wrap; gap: 5px; white-space: normal; max-width: 320px; } .erp-chips span { padding: 3px 9px; border-radius: 999px; background: #ece9ff; color: #4338ca; font-size: 11px; font-weight: 700; }
+.erp-assign { display: grid; grid-template-columns: 1fr 80px 1fr 32px; gap: 8px; margin-bottom: 8px; } .erp-assign select, .erp-assign input { height: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
+.erp-modal form.wide { width: min(760px, 100%); } .erp-modal h3 { margin: 18px 0 10px; font-size: 14px; font-weight: 800; }
+.erp-table td.wrap { white-space: normal; min-width: 220px; max-width: 360px; }

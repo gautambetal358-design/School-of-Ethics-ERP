@@ -70,7 +70,10 @@ export default function StudentProfile() {
       <div className="erp-grid three">
         <Card title="Personal Information" icon={User}>
           <div className="erp-infos"><Info label="Date of Birth" value={s.dob && shortDate(s.dob)} /><Info label="Gender" value={s.gender} /><Info label="Blood Group" value={s.blood_group} /><Info label="Nationality" value={s.nationality} />
-            <Info label="Admission Date" value={shortDate(s.admission_date)} /><Info label="Medium" value={s.medium} /><Info label="Previous School" value={s.previous_school} /><Info label="Medical" value={s.medical_condition} /></div>
+            <Info label="Admission Date" value={shortDate(s.admission_date)} /><Info label="Medium" value={s.medium} /><Info label="Previous School" value={s.previous_school} /><Info label="Medical" value={s.medical_condition} />
+            <Info label="Aadhaar No." value={s.aadhaar_no} /><Info label="APAAR / ABC ID" value={s.apaar_id} /><Info label="PEN No." value={s.pen_no} /><Info label="Religion" value={s.religion} />
+            <Info label="Caste" value={s.caste} /><Info label="Caste Category" value={s.caste_category} /><Info label="Previous Class" value={s.previous_class} /><Info label="Leaving Certificate No." value={s.leaving_certificate_no} />
+            <Info label="Last Exam Passed" value={s.last_exam_passed} /></div>
           <Info label="Address" value={s.address} />
         </Card>
         <Card title="Attendance" icon={CalendarCheck} testid="profile-attendance">
@@ -94,7 +97,11 @@ export default function StudentProfile() {
         </Card>
         <div>
           <Card title="Parent / Guardian Information" icon={Users}>
-            <div className="erp-infos"><Info label="Father's Name" value={s.father_name} /><Info label="Mother's Name" value={s.mother_name} /><Info label="Mobile" value={s.mobile} /><Info label="Emergency Contact" value={s.emergency_contact} /><Info label="Email" value={s.email} /><Info label="Remarks" value={s.remarks} /></div>
+            <div className="erp-infos"><Info label="Father's Name" value={s.father_name} /><Info label="Mother's Name" value={s.mother_name} /><Info label="Father's Occupation" value={s.father_occupation} /><Info label="Mother's Occupation" value={s.mother_occupation} /><Info label="Father's Income" value={s.father_income} /><Info label="Mother's Income" value={s.mother_income} />
+              <Info label="Father's Mobile" value={s.father_mobile} /><Info label="Mother's Mobile" value={s.mother_mobile} /><Info label="Primary Contact" value={s.mobile} /><Info label="Emergency Contact" value={s.emergency_contact} /><Info label="Email" value={s.email} /><Info label="Remarks" value={s.remarks} /></div>
+          </Card>
+          <Card title="Student Bank Account Details" icon={Wallet}>
+            <div className="erp-infos"><Info label="Account Holder" value={s.bank_account_holder} /><Info label="Account Number" value={s.bank_account_no} /><Info label="Bank & Branch" value={s.bank_name} /><Info label="IFSC" value={s.bank_ifsc} /></div>
           </Card>
           <Documents studentId={id} files={files} reload={reload} />
           <Card title="Recent Activities" icon={Zap} className="no-print">

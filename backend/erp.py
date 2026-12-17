@@ -46,9 +46,10 @@ RANK = {r: len(ROLES) - i for i, r in enumerate(ROLES)}
 STAFF_PERMS = {
     "dashboard:read", "student:read", "student:write", "fee:read", "payment:create",
     "attendance:read", "attendance:write", "marks:read", "marks:write", "file:read", "file:write",
+    "staffmember:read", "admission:read", "admission:write", "reminder:read",
 }
 PERMS = {
-    "admin": STAFF_PERMS | {"student:delete", "feestructure:write", "user:manage", "sample:delete", "file:delete"},
+    "admin": STAFF_PERMS | {"student:delete", "feestructure:write", "user:manage", "sample:delete", "file:delete", "staffmember:write", "staffmember:delete"},
     "staff": STAFF_PERMS,
     "pending": set(),
 }
@@ -240,6 +241,26 @@ class StudentIn(BaseModel):
     medical_condition: str = Field(default="", max_length=200)
     remarks: str = Field(default="", max_length=500)
     status: str = "Active"
+    aadhaar_no: str = Field(default="", max_length=20)
+    apaar_id: str = Field(default="", max_length=30)
+    pen_no: str = Field(default="", max_length=30)
+    religion: str = Field(default="", max_length=40)
+    caste: str = Field(default="", max_length=60)
+    caste_category: str = Field(default="", max_length=30)
+    previous_class: str = Field(default="", max_length=30)
+    leaving_certificate_no: str = Field(default="", max_length=40)
+    last_exam_passed: str = Field(default="", max_length=80)
+    father_occupation: str = Field(default="", max_length=80)
+    father_income: str = Field(default="", max_length=30)
+    father_mobile: str = Field(default="", max_length=30)
+    mother_occupation: str = Field(default="", max_length=80)
+    mother_income: str = Field(default="", max_length=30)
+    mother_mobile: str = Field(default="", max_length=30)
+    bank_account_holder: str = Field(default="", max_length=120)
+    bank_account_no: str = Field(default="", max_length=30)
+    bank_name: str = Field(default="", max_length=120)
+    bank_ifsc: str = Field(default="", max_length=15)
+    enquiry_id: str = Field(default="", max_length=60)
 
 
 def _check_student(body: StudentIn) -> dict:
@@ -280,6 +301,7 @@ async def list_students(q: str = "", class_name: str = "", section: str = "", st
 @router.post("/students")
 async def create_student(body: StudentIn, member: dict = Depends(require("student:write"))):
     data = _check_student(body)
+    enquiry_id = data.pop("enquiry_id")
     if not data["admission_no"]:
         data["admission_no"] = f"SOE{datetime.now(IST).year}/{await next_number('admission'):04d}"
     student = {"id": str(uuid.uuid4()), **data, "admission_date": data["admission_date"] or today(),
@@ -289,6 +311,8 @@ async def create_student(body: StudentIn, member: dict = Depends(require("studen
     except DuplicateKeyError:
         raise HTTPException(status_code=409, detail="That admission number is already used")
     await log_activity("student", f"New student admitted: {student['name']} ({student['class_name']} - {student['section']})", student["id"])
+    if enquiry_id:  # came from the admissions pipeline
+        await db.enquiries.update_one({"id": enquiry_id}, {"$set": {"stage": "Admitted", "student_id": student["id"]}})
     return student
 
 
@@ -301,6 +325,7 @@ async def read_student(student_id: str, _: dict = Depends(require("student:read"
 async def update_student(student_id: str, body: StudentIn, _: dict = Depends(require("student:write"))):
     current = await get_student(student_id)
     data = _check_student(body)
+    data.pop("enquiry_id")
     data["admission_no"] = data["admission_no"] or current["admission_no"]
     try:
         await db.students.update_one({"id": student_id}, {"$set": data})

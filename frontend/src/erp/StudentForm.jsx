@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useOutletContext, useParams } from "react-router-dom";
-import { FileText, GraduationCap, Info, RotateCcw, Save, Upload, User, UserPlus, Users } from "lucide-react";
+import { Link, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router-dom";
+import { FileText, GraduationCap, Info, Landmark, RotateCcw, Save, Upload, User, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { errorText, todayIso, useApi } from "@/erp/api";
 import { Card, Field, Loading, PageHead, Photo } from "@/erp/ui";
@@ -9,7 +9,11 @@ const BLANK = {
   name: "", admission_no: "", dob: "", gender: "Male", blood_group: "", nationality: "Indian", class_name: "Class 1", section: "A", roll_no: "",
   admission_date: "", previous_school: "", medium: "English", father_name: "", mother_name: "", mobile: "", email: "", address: "",
   emergency_contact: "", medical_condition: "", remarks: "", status: "Active",
+  aadhaar_no: "", apaar_id: "", pen_no: "", religion: "", caste: "", caste_category: "", previous_class: "", leaving_certificate_no: "", last_exam_passed: "",
+  father_occupation: "", father_income: "", father_mobile: "", mother_occupation: "", mother_income: "", mother_mobile: "",
+  bank_account_holder: "", bank_account_no: "", bank_name: "", bank_ifsc: "", enquiry_id: "",
 };
+const CATEGORIES = ["General", "OBC", "SC", "ST", "VJ/NT", "SBC", "EWS", "Other"];
 const DOCS = [["birth_certificate", "Birth Certificate"], ["transfer_certificate", "Transfer Certificate"], ["identity", "Aadhaar / Identity Document"], ["other", "Other Document"]];
 const MAX_MB = 8;
 
@@ -23,6 +27,12 @@ export default function StudentForm() {
   const [files, setFiles] = useState({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+
+  const enquiryId = useSearchParams()[0].get("enquiry");
+  useEffect(() => {  // coming from the Admissions page: start from the enquiry's details
+    if (id || !enquiryId) return;
+    api("get", `/admissions/${enquiryId}`).then((e) => setForm((f) => ({ ...f, enquiry_id: e.id, mobile: e.phone, class_name: e.suggested_class, remarks: `Website enquiry by ${e.name}` }))).catch((err) => toast.error(errorText(err)));
+  }, [api, id, enquiryId]);
 
   useEffect(() => {
     if (!id) return;
@@ -75,6 +85,12 @@ export default function StudentForm() {
             <Field label="Blood Group"><select {...bind("blood_group")}><option value="">Not known</option>{["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"].map((b) => <option key={b}>{b}</option>)}</select></Field>
             <Field label="Nationality"><input {...bind("nationality")} /></Field>
             <Field label="Status"><select {...bind("status")}>{meta.statuses.map((s) => <option key={s}>{s}</option>)}</select></Field>
+            <Field label="Aadhaar No."><input inputMode="numeric" maxLength={14} {...bind("aadhaar_no")} placeholder="12-digit number" /></Field>
+            <Field label="APAAR ID / ABC ID"><input {...bind("apaar_id")} /></Field>
+            <Field label="PEN No."><input {...bind("pen_no")} placeholder="Permanent Education Number" /></Field>
+            <Field label="Religion"><input {...bind("religion")} /></Field>
+            <Field label="Caste"><input {...bind("caste")} /></Field>
+            <Field label="Caste Category"><select {...bind("caste_category")}><option value="">Select</option>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></Field>
           </div>
           <div className="erp-upload photo">
             <Photo fileId={files.photo ? "" : photoId} name={form.name} size={86} />
@@ -89,6 +105,9 @@ export default function StudentForm() {
               <Field label="Roll Number"><input {...bind("roll_no")} /></Field>
               <Field label="Admission Date" required><input type="date" required {...bind("admission_date")} /></Field>
               <Field label="Previous School"><input {...bind("previous_school")} /></Field>
+              <Field label="Previous Class"><input {...bind("previous_class")} /></Field>
+              <Field label="Leaving Certificate No."><input {...bind("leaving_certificate_no")} /></Field>
+              <Field label="Last Exam Passed"><input {...bind("last_exam_passed")} placeholder="e.g. Class 4, 2026" /></Field>
               <Field label="Medium"><select {...bind("medium")}><option>English</option><option>Marathi</option><option>Semi-English</option><option>Hindi</option></select></Field>
             </div>
           </Card>
@@ -96,7 +115,13 @@ export default function StudentForm() {
             <div className="erp-fields">
               <Field label="Father's Name"><input {...bind("father_name")} /></Field>
               <Field label="Mother's Name"><input {...bind("mother_name")} /></Field>
-              <Field label="Mobile Number" required><input required minLength={5} {...bind("mobile")} placeholder="+91" /></Field>
+              <Field label="Father's Occupation"><input {...bind("father_occupation")} /></Field>
+              <Field label="Mother's Occupation"><input {...bind("mother_occupation")} /></Field>
+              <Field label="Father's Annual Income (₹)"><input {...bind("father_income")} /></Field>
+              <Field label="Mother's Annual Income (₹)"><input {...bind("mother_income")} /></Field>
+              <Field label="Father's Mobile No."><input {...bind("father_mobile")} placeholder="+91" /></Field>
+              <Field label="Mother's Mobile No."><input {...bind("mother_mobile")} placeholder="+91" /></Field>
+              <Field label="Primary Contact Mobile" required><input required minLength={5} {...bind("mobile")} placeholder="+91" /></Field>
               <Field label="Email Address"><input type="email" {...bind("email")} /></Field>
               <Field label="Address" wide><input {...bind("address")} /></Field>
             </div>
@@ -107,6 +132,14 @@ export default function StudentForm() {
             <Field label="Emergency Contact"><input {...bind("emergency_contact")} placeholder="+91" /></Field>
             <Field label="Medical Condition"><input {...bind("medical_condition")} placeholder="None" /></Field>
             <Field label="Remarks" wide><input {...bind("remarks")} /></Field>
+          </div>
+        </Card>
+        <Card title="Student Bank Account Details" icon={Landmark}>
+          <div className="erp-fields">
+            <Field label="Account Holder Name"><input {...bind("bank_account_holder")} /></Field>
+            <Field label="Account Number"><input inputMode="numeric" {...bind("bank_account_no")} /></Field>
+            <Field label="Bank Name & Branch"><input {...bind("bank_name")} /></Field>
+            <Field label="IFSC Code"><input maxLength={11} {...bind("bank_ifsc")} /></Field>
           </div>
         </Card>
         <Card title="Document Uploads" icon={FileText}>
