@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { Show, UserButton } from "@clerk/react";
-import { BookOpen, Settings as SettingsIcon, BarChart3, Briefcase, LayoutGrid, CalendarCheck, ClipboardList, Inbox, Crown, GraduationCap, Home, Search, UserCog, Users, Wallet } from "lucide-react";
+import { BookOpen, Settings as SettingsIcon, BarChart3, Briefcase, LayoutGrid, CalendarCheck, ClipboardList, Inbox, Crown, Home, Search, UserCog, Users, Wallet } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 import { useLoad } from "@/erp/api";
-import { Loading } from "@/erp/ui";
+import { Loading, LOGO } from "@/erp/ui";
 import { Portal } from "@/erp/Admin";
 
 const LINKS = [
@@ -36,7 +36,7 @@ function Shell() {
   return (
     <div className="erp" data-testid="erp-shell">
       <aside className="erp-side">
-        <Link to="/erp" className="erp-brand"><GraduationCap size={30} /><span>School of<br />Ethics</span></Link>
+        <Link to="/erp" className="erp-brand" data-testid="erp-brand-logo"><img src={LOGO} alt="School of Ethics" /></Link>
         <nav>
           {links.map(([to, label, Icon]) => (
             <NavLink key={to} to={to} end={to === "/erp"} data-testid={`erp-nav-${label.toLowerCase().split(" ")[0]}`}><Icon size={18} /><span>{label}</span></NavLink>

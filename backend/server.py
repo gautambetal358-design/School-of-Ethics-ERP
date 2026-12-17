@@ -19,6 +19,7 @@ import erp
 import erp_more
 import erp_registers
 import erp_extra
+import erp_reports
 
 
 ROOT_DIR = Path(__file__).parent
@@ -175,6 +176,7 @@ app.include_router(erp.router)
 app.include_router(erp_more.router)
 app.include_router(erp_registers.router)
 app.include_router(erp_extra.router)
+app.include_router(erp_reports.router)
 app.include_router(erp_more.cron_router)
 
 app.add_middleware(

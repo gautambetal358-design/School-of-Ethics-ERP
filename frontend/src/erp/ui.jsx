@@ -46,3 +46,16 @@ export function Photo({ fileId, name, size = 96 }) {
 
 export const Loading = ({ error }) => <p className={`erp-loading${error ? " error" : ""}`} data-testid="erp-loading">{error || "Loading…"}</p>;
 export const Empty = ({ children }) => <p className="erp-empty">{children}</p>;
+
+export const LOGO = "https://customer-assets-4nw71qhi.emergentagent.net/job_school-of-ethics--5xzac5iv/artifacts/f7d7fa5f2a8dae63_Screenshot%202026-03-12%20at%2011.08.05%E2%80%AFAM.png";
+
+// Heading for printed papers (report card, salary slip, voucher, certificate without a letterhead).
+export const SchoolHead = () => (
+  <header className="erp-schoolhead" data-testid="school-head"><img src={LOGO} alt="School of Ethics" /><div><p>S.R.105/2, Kapasi Road, Kangaon, Th. Hinganghat, Dist. Wardha - 442304</p><p>+91 94047 05804 · info@schoolofethics.in</p></div></header>
+);
+
+// Heading used on the admission receipt and the fee receipt (office + student copy).
+export const ReceiptHead = () => (
+  <header><div className="top"><span>इमेल: school.ethics358@gmail.com</span><span>नोंदणी क्र. : २७०८०४०४६००१ (पूर्व-प्राथ.)</span></div>
+    <img src={LOGO} alt="School of Ethics" /><small>श्री शिव शक्ती एज्युकेशन सोसायटी, नागपूर</small><small>प्लॉट नं. १, सर्व नं.१०५/२, कानगांव, तह.हिंगणघाट, जि.वर्धा-४४२१०१</small></header>
+);

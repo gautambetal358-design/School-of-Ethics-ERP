@@ -4,10 +4,9 @@ import { UserButton } from "@clerk/react";
 import { BookOpen, Download, GraduationCap, IdCard as IdIcon, Inbox, Printer, RefreshCw, Settings as SettingsIcon, Upload, Wallet, X, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { downloadCsv, errorText, money, parseCsv, shortDate, timeAgo, useApi, useFileUrl, useLoad } from "@/erp/api";
-import { Badge, Card, Empty, Field, Kpi, Loading, PageHead } from "@/erp/ui";
+import { Badge, Card, Empty, Field, Kpi, Loading, PageHead, ReceiptHead, SchoolHead } from "@/erp/ui";
 import { CardFace } from "@/erp/Extras";
 
-const LOGO = "https://customer-assets-4nw71qhi.emergentagent.net/job_school-of-ethics--5xzac5iv/artifacts/97faa00faa8d6c94_logo2.jpg";
 const TEMPLATE = ["name", "class_name", "section", "roll_no", "mobile", "father_name", "mother_name", "dob", "gender", "admission_no", "email", "address"];
 const PrintBtn = ({ label = "Print" }) => <button className="erp-btn no-print" onClick={() => window.print()} data-testid="print-button"><Printer size={16} /> {label}</button>;
 
@@ -131,8 +130,7 @@ function ReceiptCopy({ s, year, label }) {
   return (
     <section className="erp-adm">
       <div className="erp-adm-tag">[{label}]</div>
-      <header><div className="top"><span>इमेल: school.ethics358@gmail.com</span><span>नोंदणी क्र. : २७०८०४०४६००१ (पूर्व-प्राथ.)</span></div>
-        <img src={LOGO} alt="School of Ethics" /><small>श्री शिव शक्ती एज्युकेशन सोसायटी, नागपूर</small><small>प्लॉट नं. १, सर्व नं.१०५/२, कानगांव, तह.हिंगणघाट, जि.वर्धा-४४२१०१</small></header>
+      <ReceiptHead />
       <h3>Admission Confirmation Receipt</h3>
       <div className="erp-adm-line"><b>Registration No : {s.admission_no}</b><b>Mobile No. : {s.mobile}</b><b>Admission Date : {shortDate(s.admission_date)}</b></div>
       <div className="erp-adm-body"><p>Dear <b>{s.name}</b></p><p>Your admission has been confirmed in class <b>{s.class_name}</b> in division <b>{s.section}</b> for academic year <b>{year}</b> under quota <b>{s.admission_quota || "Regular"}</b>.</p></div>
@@ -170,7 +168,7 @@ export function PrintDoc() {
     <div data-testid="erp-print-doc">
       <div className="erp-inline no-print" style={{ marginBottom: 16 }}><Link className="erp-btn ghost" to={`/erp/r/${key}`}>← Back</Link><PrintBtn label={slip ? "Print Salary Slip" : "Print Voucher"} /></div>
       <section className="erp-receipt" data-testid="print-doc-paper">
-        <header><GraduationCap size={40} /><div><h2>School of Ethics</h2><p>S.R.105/2, Kapasi Road, Kangaon, Th. Hinganghat, Dist. Wardha - 442304</p></div></header>
+        <SchoolHead />
         <h3>{slip ? "SALARY SLIP" : "CASH / PAYMENT VOUCHER"}</h3>
         <div className="erp-receipt-meta">{meta.map(([a, b]) => <div key={a}><span>{a}</span><b>{b}</b></div>)}</div>
         <table><thead><tr><th>Particulars</th><th>Amount (₹)</th></tr></thead><tbody>{lines.map(([a, b]) => <tr key={a}><td>{a}</td><td>{money(b)}</td></tr>)}<tr className="total"><td>{slip ? "Net Pay" : "Total Paid"}</td><td data-testid="print-doc-total">{money(slip ? r.net_pay : r.amount)}</td></tr></tbody></table>
@@ -181,26 +179,40 @@ export function PrintDoc() {
 }
 
 // ---------- Settings ----------
+const LETTERHEADS = [["leaving", "Leaving Certificate"], ["bonafide", "Bonafide Certificate"], ["noc", "No Objection Certificate (NOC)"], ["other", "Other Certificates"]];
+function LetterheadSlot({ kind, label, fileId, editable, reload }) {
+  const api = useApi();
+  const url = useFileUrl(fileId);
+  const upload = async (e) => {
+    const body = new FormData();
+    body.append("file", e.target.files[0]);
+    e.target.value = "";
+    try { await api("post", `/settings/letterhead?kind=${kind}`, body); toast.success(`${label} letterhead uploaded`); reload(); } catch (err) { toast.error(errorText(err)); }
+  };
+  const remove = async () => { try { await api("delete", `/settings/letterhead?kind=${kind}`); reload(); } catch (err) { toast.error(errorText(err)); } };
+  return (
+    <div className="erp-letterslot" data-testid={`letterhead-slot-${kind}`}>
+      <b>{label}</b>
+      {url ? <img src={url} alt={`${label} letterhead`} className="erp-letterhead" data-testid={`letterhead-preview-${kind}`} /> : <span className="none">No letterhead uploaded</span>}
+      {editable && <div className="erp-inline"><label className="erp-btn ghost" style={{ position: "relative", overflow: "hidden" }}><Upload size={15} /> {fileId ? "Replace" : "Upload"}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={upload} style={{ position: "absolute", inset: 0, opacity: 0 }} data-testid={`letterhead-input-${kind}`} /></label>
+        {fileId && <button type="button" className="erp-btn ghost" onClick={remove} data-testid={`letterhead-remove-${kind}`}>Remove</button>}</div>}
+    </div>
+  );
+}
+
 export function Settings() {
   const { can } = useOutletContext();
   const api = useApi();
   const { data, error, reload } = useLoad("/settings");
   const [form, setForm] = useState(null);
-  const letterhead = useFileUrl(data?.letterhead_file_id);
   if (!data) return <Loading error={error} />;
   const f = form || data;
   const editable = can("settings:write");
   const bind = (k) => ({ value: f[k], disabled: !editable, onChange: (e) => setForm({ ...f, [k]: e.target.value }), "data-testid": `settings-${k.replace("_", "-")}-input` });
   const save = async (e) => { e.preventDefault(); try { await api("put", "/settings", { upi_id: f.upi_id, upi_name: f.upi_name, academic_year: f.academic_year }); toast.success("Settings saved"); setForm(null); reload(); } catch (err) { toast.error(errorText(err)); } };
-  const upload = async (e) => {
-    const body = new FormData();
-    body.append("file", e.target.files[0]);
-    e.target.value = "";
-    try { await api("post", "/settings/letterhead", body); toast.success("Letterhead uploaded"); reload(); } catch (err) { toast.error(errorText(err)); }
-  };
   return (
     <div data-testid="erp-settings">
-      <PageHead icon={SettingsIcon} title="Settings" text="Academic year, UPI details and certificate letterhead" />
+      <PageHead icon={SettingsIcon} title="Settings" text="Academic year, UPI details and certificate letterheads" />
       {!editable && <p className="erp-note">Only an administrator can change settings.</p>}
       <div className="erp-grid two">
         <Card title="School & Payment"><form onSubmit={save}><div className="erp-fields">
@@ -210,11 +222,9 @@ export function Settings() {
           <p className="erp-note" style={{ marginTop: 12 }}>The UPI ID is shown as a scan-and-pay QR code on the Collect Fee screen. The ERP cannot see your bank account, so staff must check the money has arrived before recording the payment.</p>
           {editable && <div className="erp-formactions"><button className="erp-btn" data-testid="settings-save-button">Save Settings</button></div>}</form>
         </Card>
-        <Card title="Certificate Letterhead" testid="settings-letterhead">
-          <p className="erp-note">Upload an image of your letterhead (JPG or PNG, full page width). It is printed at the top of every certificate in place of the plain school heading.</p>
-          {letterhead ? <img src={letterhead} alt="Letterhead" className="erp-letterhead" data-testid="letterhead-preview" /> : <Empty>No letterhead uploaded.</Empty>}
-          {editable && <div className="erp-inline"><label className="erp-btn ghost" style={{ position: "relative", overflow: "hidden" }}><Upload size={15} /> Upload Letterhead<input type="file" accept="image/jpeg,image/png,image/webp" onChange={upload} style={{ position: "absolute", inset: 0, opacity: 0 }} data-testid="letterhead-input" /></label>
-            {data.letterhead_file_id && <button className="erp-btn ghost" onClick={async () => { await api("delete", "/settings/letterhead"); reload(); }} data-testid="letterhead-remove">Remove</button>}</div>}
+        <Card title="Certificate Letterheads" testid="settings-letterhead">
+          <p className="erp-note">Upload an image of each letterhead (JPG or PNG, full page width). It is printed at the top of that certificate in place of the plain school heading. A certificate without its own letterhead uses the “Other Certificates” one.</p>
+          <div className="erp-letterheads">{LETTERHEADS.map(([kind, label]) => <LetterheadSlot key={kind} kind={kind} label={label} fileId={data.letterheads[kind]} editable={editable} reload={reload} />)}</div>
         </Card>
       </div>
     </div>

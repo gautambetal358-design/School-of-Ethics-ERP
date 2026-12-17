@@ -15,13 +15,19 @@ from erp import (CLASSES, IST, PAYMENT_MODES, SECTIONS, STATUSES, StudentIn, _ch
 from storage import APP_NAME, MIME_TYPES, put_object
 
 router = APIRouter(prefix="/api/erp")
+LETTERHEAD_KINDS = ["leaving", "bonafide", "noc", "other"]
 DEFAULT_SETTINGS = {"upi_id": "", "upi_name": "School of Ethics", "academic_year": "2026-2027", "letterhead_file_id": ""}
 
 
 # ---------- Settings + letterhead ----------
 async def get_settings() -> dict:
     doc = await erp.db.meta.find_one({"name": "erp_settings"}, {"_id": 0, "name": 0}) or {}
-    return {**DEFAULT_SETTINGS, **doc}
+    out = {**DEFAULT_SETTINGS, **doc}
+    # One letterhead per certificate type; "other" covers every certificate without its own.
+    saved = {"other": doc.get("letterhead_file_id", ""), **(doc.get("letterheads") or {})}
+    out["letterheads"] = {kind: saved.get(kind, "") for kind in LETTERHEAD_KINDS}
+    out["letterhead_file_id"] = out["letterheads"]["other"]
+    return out
 
 
 class SettingsIn(BaseModel):
@@ -42,7 +48,9 @@ async def save_settings(body: SettingsIn, _: dict = Depends(require("settings:wr
 
 
 @router.post("/settings/letterhead")
-async def upload_letterhead(file: UploadFile = File(...), member: dict = Depends(require("settings:write"))):
+async def upload_letterhead(kind: str = "other", file: UploadFile = File(...), member: dict = Depends(require("settings:write"))):
+    if kind not in LETTERHEAD_KINDS:
+        raise HTTPException(status_code=422, detail="Unknown certificate type")
     data = await file.read()
     ext = file.filename.rsplit(".", 1)[-1].lower() if "." in (file.filename or "") else ""
     if ext not in ("jpg", "jpeg", "png", "webp"):
@@ -56,13 +64,15 @@ async def upload_letterhead(file: UploadFile = File(...), member: dict = Depends
     record = {"id": str(uuid.uuid4()), "student_id": "", "kind": "letterhead", "storage_path": result["path"], "original_filename": file.filename,
               "content_type": MIME_TYPES[ext], "size": result["size"], "is_deleted": False, "uploaded_by": member["user_id"], "created_at": now_iso()}
     await erp.db.files.insert_one(record.copy())
-    await erp.db.meta.update_one({"name": "erp_settings"}, {"$set": {"letterhead_file_id": record["id"]}}, upsert=True)
+    await erp.db.meta.update_one({"name": "erp_settings"}, {"$set": {f"letterheads.{kind}": record["id"]}}, upsert=True)
     return await get_settings()
 
 
 @router.delete("/settings/letterhead")
-async def remove_letterhead(_: dict = Depends(require("settings:write"))):
-    await erp.db.meta.update_one({"name": "erp_settings"}, {"$set": {"letterhead_file_id": ""}}, upsert=True)
+async def remove_letterhead(kind: str = "other", _: dict = Depends(require("settings:write"))):
+    if kind not in LETTERHEAD_KINDS:
+        raise HTTPException(status_code=422, detail="Unknown certificate type")
+    await erp.db.meta.update_one({"name": "erp_settings"}, {"$set": {f"letterheads.{kind}": ""}}, upsert=True)
     return await get_settings()
 
 

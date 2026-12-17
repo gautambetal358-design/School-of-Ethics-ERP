@@ -225,3 +225,13 @@
 .erp-login-art small { margin-top: 18px; font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: #cfe7fb; line-height: 1.7; }
 @media (max-width: 860px) { .erp-login-body { grid-template-columns: 1fr; } .erp-login-art { min-height: 220px; padding: 22px; order: -1; } .erp-login-art h2 { font-size: 38px; } .erp-login-art small { display: none; } .erp-login-head { padding: 10px 14px; } .erp-login-head span { display: none; } }
 .erp-login-head img, .erp-login-logo { mix-blend-mode: multiply; }
+/* Logo, printed headings, fee receipt, certificate tables, letterheads */
+.erp-brand img { width: 100%; max-width: 190px; height: auto; mix-blend-mode: multiply; }
+.erp-receipt header.erp-schoolhead { flex-direction: column; align-items: center; gap: 4px; text-align: center; } .erp-schoolhead img { height: 78px; width: auto; }
+.erp-idcard header { justify-content: center; flex-direction: column; gap: 2px; background: #e3f1fe; color: #0f4c81; text-align: center; padding: 10px 12px; } .erp-idcard header img { height: 46px; width: auto; mix-blend-mode: multiply; }
+.erp-adm header img { height: 70px; width: auto; }
+.erp-adm-table { width: 100%; border-collapse: collapse; } .erp-adm-table th, .erp-adm-table td { padding: 6px 10px; border: 1px solid #222; text-align: left; } .erp-adm-table th:first-child, .erp-adm-table td:first-child { width: 40px; border-left: 0; } .erp-adm-table th:last-child, .erp-adm-table td:last-child { width: 110px; text-align: right; border-right: 0; } .erp-adm-table tr:first-child th { border-top: 0; } .erp-adm-table tr.total td { font-weight: 800; border-bottom: 0; } .erp-adm-table tr.total td:first-child { width: auto; }
+.erp-receipt table.erp-cert-table th, .erp-receipt table.erp-cert-table td { border: 1px solid #333; padding: 8px 12px; font-size: 14px; } .erp-receipt.erp-cert table.erp-cert-table td:first-child, .erp-receipt table.erp-cert-table th:first-child { width: 70px; text-align: center; color: inherit; } .erp-receipt.erp-cert table.erp-cert-table td:nth-child(2) { width: 38%; color: #333; } .erp-receipt table.erp-cert-table th:last-child { text-align: left; }
+.erp-letterheads { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } .erp-letterslot { display: grid; gap: 8px; align-content: start; padding: 12px; border: 1px solid var(--line); border-radius: 12px; } .erp-letterslot .none { color: var(--muted); font-size: 13px; } .erp-letterslot .erp-letterhead { max-height: 110px; margin: 0; }
+.erp-btn.green { background: #17803d; }
+@media (max-width: 560px) { .erp-letterheads { grid-template-columns: 1fr; } }

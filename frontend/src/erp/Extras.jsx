@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link, useOutletContext, useParams } from "react-router-dom";
-import { CalendarCheck, Download, GraduationCap, Printer } from "lucide-react";
+import { CalendarCheck, Download, Printer } from "lucide-react";
 import { downloadCsv, shortDate, todayIso, useLoad } from "@/erp/api";
-import { Card, Empty, Loading, PageHead, Photo } from "@/erp/ui";
+import { Card, Empty, Loading, LOGO, PageHead, Photo, SchoolHead } from "@/erp/ui";
 
 const grade = (pct) => (pct >= 90 ? "A+" : pct >= 80 ? "A" : pct >= 70 ? "B+" : pct >= 60 ? "B" : pct >= 50 ? "C" : pct >= 35 ? "D" : "E");
 const PrintBar = ({ back, label }) => (
@@ -11,7 +11,7 @@ const PrintBar = ({ back, label }) => (
 
 export const CardFace = ({ s }) => (
   <section className="erp-idcard" data-testid="id-card-paper">
-        <header><GraduationCap size={26} /><div><b>School of Ethics</b><span>Kapasi Road, Kangaon, Hinganghat</span></div></header>
+        <header><img src={LOGO} alt="School of Ethics" /><span>Kapasi Road, Kangaon, Hinganghat</span></header>
         <Photo fileId={s.photo_file_id} name={s.name} size={104} />
         <h2>{s.name}</h2><p>{s.class_name} - {s.section} · Roll No. {s.roll_no || "—"}</p>
         <dl><dt>Admission No.</dt><dd>{s.admission_no}</dd><dt>Date of Birth</dt><dd>{s.dob ? shortDate(s.dob) : "—"}</dd><dt>Blood Group</dt><dd>{s.blood_group || "—"}</dd><dt>Parent</dt><dd>{s.father_name || s.mother_name || "—"}</dd><dt>Contact</dt><dd>{s.mobile}</dd><dt>Address</dt><dd>{s.address || "—"}</dd></dl>
@@ -41,7 +41,7 @@ export function ReportCard() {
     <div data-testid="erp-report-card">
       <PrintBar back={`/erp/students/${id}`} label="Report Card" />
       <section className="erp-receipt" data-testid="report-card-paper">
-        <header><GraduationCap size={40} /><div><h2>School of Ethics</h2><p>S.R.105/2, Kapasi Road, Kangaon, Th. Hinganghat, Dist. Wardha - 442304</p></div></header>
+        <SchoolHead />
         <h3>REPORT CARD</h3>
         <div className="erp-receipt-meta"><div><span>Student</span><b>{s.name}</b></div><div><span>Admission No.</span><b>{s.admission_no}</b></div><div><span>Class</span><b>{s.class_name} - {s.section}</b></div><div><span>Roll No.</span><b>{s.roll_no || "—"}</b></div>
           <div><span>Attendance</span><b>{attendance.percent === null ? "—" : `${attendance.percent}% (${attendance.present} of ${attendance.present + attendance.absent} days)`}</b></div><div><span>Date</span><b>{shortDate(todayIso())}</b></div></div>

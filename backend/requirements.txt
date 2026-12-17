@@ -19,11 +19,14 @@ distro==1.9.0
 dnspython==2.9.2
 email-validator==2.4.0
 emergentintegrations==0.2.2
+et_xmlfile==2.0.0
 execnet==2.1.2
 fastapi==0.141.1
 fastuuid==0.14.0
 filelock==4.4.2
 flake8==7.5.0
+fonttools==4.69.1
+fpdf2==2.9.0
 frozenlist==1.8.0
 fsspec==2026.9.0
 google-ai-generativelanguage==0.6.15
@@ -68,6 +71,7 @@ mypy_extensions==1.2.0
 numpy==2.4.6
 oauthlib==4.0.1
 openai==1.99.9
+openpyxl==3.1.5
 packaging==26.4
 pandas==3.1.2
 passlib==1.9.6
@@ -118,6 +122,7 @@ typer==0.29.3
 typing-inspection==0.4.5
 typing_extensions==4.16.0
 tzdata==2026.6
+uharfbuzz==0.57.0
 uritemplate==4.2.0
 urllib3==2.8.0
 uvicorn==0.25.0

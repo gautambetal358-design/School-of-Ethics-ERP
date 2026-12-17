@@ -1,22 +1,32 @@
 import { useState } from "react";
 import { Link, useOutletContext, useParams } from "react-router-dom";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { BarChart3, CalendarDays, FileText, GraduationCap, Printer } from "lucide-react";
+import { BarChart3, CalendarDays, Download, FileSpreadsheet, FileText, GraduationCap, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { errorText, money, shortDate, todayIso, useApi, useFileUrl, useLoad } from "@/erp/api";
-import { Card, Empty, Kpi, Loading, PageHead } from "@/erp/ui";
+import { Card, Empty, Field, Kpi, Loading, PageHead, SchoolHead } from "@/erp/ui";
 
 const child = (s) => (s.gender === "Female" ? "daughter" : s.gender === "Male" ? "son" : "child");
+const cls = (s) => `${s.class_name} - ${s.section}`;
+const dob = (s) => (s.dob ? shortDate(s.dob) : "");
+const WHO = (s) => [["Student's Full Name", s.name], ["Father's Name", s.father_name], ["Mother's Name", s.mother_name], ["Admission / Register No.", s.admission_no]];
+// Each certificate: [title, rows of the table, the line printed under the table, which letterhead it uses].
 const CERTS = {
-  bonafide: ["Bonafide Certificate", (s, x) => `This is to certify that ${s.name}, ${child(s)} of ${s.father_name || "________"}, is a bonafide student of this school, studying in ${s.class_name} - ${s.section} during the academic year ${x.year}. As per the school record, the date of birth is ${s.dob ? shortDate(s.dob) : "________"} and the admission number is ${s.admission_no}.`],
-  character: ["Character Certificate", (s, x) => `This is to certify that ${s.name}, ${child(s)} of ${s.father_name || "________"}, has been a student of this school in ${s.class_name} - ${s.section} during the academic year ${x.year}. To the best of my knowledge, the student bears a good moral character and conduct.`],
-  dob: ["Date of Birth Certificate", (s) => `This is to certify that, according to the admission register of this school, the date of birth of ${s.name}, ${child(s)} of ${s.father_name || "________"} and ${s.mother_name || "________"}, admission number ${s.admission_no}, is ${s.dob ? shortDate(s.dob) : "________"}.`],
-  noc: ["No Objection Certificate", (s, x) => `This is to certify that ${s.name}, ${child(s)} of ${s.father_name || "________"}, is a student of ${s.class_name} - ${s.section} in this school. The school has no objection to the student ${x.reason || "seeking admission to another institution"}.`],
-  migration: ["Migration Certificate", (s, x) => `This is to certify that ${s.name}, ${child(s)} of ${s.father_name || "________"}, admission number ${s.admission_no}, studied in this school up to ${s.class_name} in the academic year ${x.year}. The school has no objection to the student migrating to another school or board.`],
+  leaving: ["School Leaving Certificate", (s, x) => [...WHO(s), ["Nationality", s.nationality], ["Mother Tongue", s.mother_tongue], ["Religion", s.religion], ["Caste / Category", [s.caste, s.caste_category].filter(Boolean).join(" / ")],
+    ["Place of Birth", s.birth_place], ["Date of Birth", dob(s)], ["Aadhaar No.", s.aadhaar_no], ["PEN No.", s.pen_no], ["Previous School", s.previous_school], ["Date of Admission", shortDate(s.admission_date)], ["Class in which studying", cls(s)],
+    ["Progress", x.progress], ["Conduct", x.conduct], ["Date of Leaving", x.leaving ? shortDate(x.leaving) : ""], ["Reason for Leaving", x.reason], ["Remarks", x.remarks]],
+  () => "Certified that the above information is in accordance with the school register.", "leaving"],
+  bonafide: ["Bonafide Certificate", (s, x) => [...WHO(s), ["Class and Division", cls(s)], ["Academic Year", x.year], ["Date of Birth", dob(s)], ["Place of Birth", s.birth_place], ["Caste / Category", [s.caste, s.caste_category].filter(Boolean).join(" / ")], ["Purpose", x.reason]],
+    (s, x) => `Certified that ${s.name}, ${child(s)} of ${s.father_name || "________"}, is a bonafide student of this school for the academic year ${x.year}, as per the school register.`, "bonafide"],
+  noc: ["No Objection Certificate", (s, x) => [...WHO(s), ["Class and Division", cls(s)], ["Academic Year", x.year], ["Date of Birth", dob(s)], ["No Objection For", x.reason || "Seeking admission to another institution"]],
+    (s) => `Certified that the school has no objection to ${s.name}, ${child(s)} of ${s.father_name || "________"}, for the purpose stated above.`, "noc"],
+  character: ["Character Certificate", (s, x) => [...WHO(s), ["Class and Division", cls(s)], ["Academic Year", x.year], ["Date of Birth", dob(s)], ["Conduct and Character", x.conduct]],
+    (s) => `Certified that, to the best of my knowledge, ${s.name} bears a good moral character and conduct.`, "other"],
+  dob: ["Date of Birth Certificate", (s) => [...WHO(s), ["Class and Division", cls(s)], ["Date of Birth", dob(s)], ["Place of Birth", s.birth_place], ["Aadhaar No.", s.aadhaar_no]],
+    () => "Certified that the date of birth given above is as recorded in the admission register of this school.", "other"],
+  migration: ["Migration Certificate", (s, x) => [...WHO(s), ["Last Class Studied", cls(s)], ["Academic Year", x.year], ["Date of Birth", dob(s)], ["Date of Leaving", x.leaving ? shortDate(x.leaving) : ""], ["Remarks", x.remarks]],
+    (s) => `Certified that the school has no objection to ${s.name} migrating to another school or board.`, "other"],
 };
-const LEAVING = (s, x) => [["Admission No.", s.admission_no], ["Student's Full Name", s.name], ["Father's Name", s.father_name], ["Mother's Name", s.mother_name], ["Nationality", s.nationality], ["Religion", s.religion], ["Caste / Category", [s.caste, s.caste_category].filter(Boolean).join(" / ")],
-  ["Date of Birth", s.dob && shortDate(s.dob)], ["Aadhaar No.", s.aadhaar_no], ["PEN No.", s.pen_no], ["Previous School", s.previous_school], ["Date of Admission", shortDate(s.admission_date)], ["Class in which studying", `${s.class_name} - ${s.section}`],
-  ["Progress", x.progress], ["Conduct", x.conduct], ["Date of Leaving", x.leaving ? shortDate(x.leaving) : ""], ["Reason for Leaving", x.reason], ["Remarks", x.remarks]];
 
 export function Certificate() {
   const { id } = useParams();
@@ -24,11 +34,13 @@ export function Certificate() {
   const [type, setType] = useState("bonafide");
   const api = useApi();
   const { data: settings } = useLoad("/settings");
-  const letterhead = useFileUrl(settings?.letterhead_file_id);
-  const [x, setX] = useState({ year: "2026-27", reason: "", leaving: todayIso(), progress: "Good", conduct: "Good", remarks: "", number: "" });
-  if (!s) return <Loading error={error} />;
+  const [title, rowsOf, lineOf, head] = CERTS[type];
+  const letterhead = useFileUrl(settings?.letterheads?.[head] || settings?.letterheads?.other);
+  const [x, setX] = useState({ year: "", reason: "", leaving: todayIso(), progress: "Good", conduct: "Good", remarks: "", number: "" });
+  if (!s || !settings) return <Loading error={error} />;
+  const values = { ...x, year: x.year || settings.academic_year };
   const bind = (k) => ({ value: x[k], onChange: (e) => setX({ ...x, [k]: e.target.value }), "data-testid": `cert-${k}-input` });
-  const title = type === "leaving" ? "School Leaving Certificate" : CERTS[type][0];
+  const has = (...types) => types.includes(type);
   const issue = async () => {
     try { const c = await api("post", `/students/${id}/certificates`, { kind: title, number: x.number }); setX((old) => ({ ...old, number: c.number })); toast.success(`Recorded on the student's profile (${c.number})`); setTimeout(() => window.print(), 400); } catch (err) { toast.error(errorText(err)); }
   };
@@ -37,17 +49,26 @@ export function Certificate() {
       <p className="erp-crumbs no-print"><Link to="/erp/students">Students</Link> › <Link to={`/erp/students/${id}`}>{s.name}</Link> › Certificates</p>
       <div className="no-print"><PageHead icon={FileText} title="Certificates" text="Pick a certificate, check the details, then print"><button className="erp-btn ghost" onClick={() => window.print()} data-testid="cert-print-button"><Printer size={16} /> Print only</button><button className="erp-btn" onClick={issue} data-testid="cert-issue-button"><Printer size={16} /> Record as Issued &amp; Print</button></PageHead>
         <div className="erp-filters">
-          <select value={type} onChange={(e) => setType(e.target.value)} data-testid="cert-type-select"><option value="leaving">Leaving Certificate</option>{Object.entries(CERTS).map(([k, [name]]) => <option key={k} value={k}>{name}</option>)}</select>
-          <input placeholder="Certificate No." {...bind("number")} /><input placeholder="Academic year" {...bind("year")} />
-          {(type === "leaving" || type === "noc") && <input placeholder={type === "noc" ? "No objection to… (purpose)" : "Reason for leaving"} {...bind("reason")} />}
-          {type === "leaving" && <><input type="date" {...bind("leaving")} /><input placeholder="Progress" {...bind("progress")} /><input placeholder="Conduct" {...bind("conduct")} /><input placeholder="Remarks" {...bind("remarks")} /></>}
+          <select value={type} onChange={(e) => setType(e.target.value)} data-testid="cert-type-select">{Object.entries(CERTS).map(([k, [name]]) => <option key={k} value={k}>{name}</option>)}</select>
+          <input placeholder="Certificate No." {...bind("number")} /><input placeholder={`Academic year (${settings.academic_year})`} {...bind("year")} />
+          {has("leaving", "noc", "bonafide") && <input placeholder={type === "leaving" ? "Reason for leaving" : type === "noc" ? "No objection for… (purpose)" : "Purpose (optional)"} {...bind("reason")} />}
+          {has("leaving", "migration") && <input type="date" {...bind("leaving")} />}
+          {type === "leaving" && <input placeholder="Progress" {...bind("progress")} />}
+          {has("leaving", "character") && <input placeholder="Conduct" {...bind("conduct")} />}
+          {has("leaving", "migration") && <input placeholder="Remarks" {...bind("remarks")} />}
         </div></div>
       <section className="erp-receipt erp-cert" data-testid="certificate-paper">
-        {letterhead ? <img src={letterhead} alt="" className="erp-letterhead" data-testid="certificate-letterhead" /> : <header><GraduationCap size={40} /><div><h2>School of Ethics</h2><p>S.R.105/2, Kapasi Road, Kangaon, Th. Hinganghat, Dist. Wardha - 442304 · +91 94047 05804</p></div></header>}
+        {letterhead ? <img src={letterhead} alt="" className="erp-letterhead" data-testid="certificate-letterhead" /> : <SchoolHead />}
         <h3>{title.toUpperCase()}</h3>
-        <div className="erp-receipt-meta"><div><span>Certificate No.</span><b>{x.number || "________"}</b></div><div><span>Date</span><b>{shortDate(todayIso())}</b></div></div>
-        {type === "leaving" ? <table><tbody>{LEAVING(s, x).map(([label, value], i) => <tr key={label}><td>{i + 1}. {label}</td><td>{value || "—"}</td></tr>)}</tbody></table> : <p className="erp-cert-text" data-testid="certificate-text">{CERTS[type][1](s, x)}</p>}
-        <p className="erp-cert-text small">Certified that the above information is in accordance with the school register.</p>
+        <table className="erp-cert-table" data-testid="certificate-table">
+          <thead><tr><th>Sr. No.</th><th>Particulars</th><th>Details</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Certificate No.</td><td>{x.number || "________"}</td></tr>
+            <tr><td>2</td><td>Date of Issue</td><td>{shortDate(todayIso())}</td></tr>
+            {rowsOf(s, values).map(([label, value], i) => <tr key={label}><td>{i + 3}</td><td>{label}</td><td>{value || "—"}</td></tr>)}
+          </tbody>
+        </table>
+        <p className="erp-cert-text small" data-testid="certificate-text">{lineOf(s, values)}</p>
         <footer><span>Class Teacher</span><span>Clerk</span><span>Principal (seal)</span></footer>
       </section>
     </div>
@@ -77,6 +98,47 @@ export function TimetableGrid() {
   );
 }
 
+function ReportDownloads() {
+  const { meta } = useOutletContext();
+  const api = useApi();
+  const { data: catalog } = useLoad("/reports/catalog");
+  const [pick, setPick] = useState({ key: "students", class_name: "", section: "", date_from: "", date_to: "" });
+  const [busy, setBusy] = useState("");
+  if (!catalog) return null;
+  const report = catalog.find((r) => r.key === pick.key);
+  const groups = [...new Set(catalog.map((r) => r.group))];
+  const uses = (name) => report.filters.split(",").includes(name);
+  const set = (k) => (e) => setPick({ ...pick, [k]: e.target.value });
+  const download = async (fmt) => {
+    setBusy(fmt);
+    try {
+      const query = new URLSearchParams({ key: pick.key, fmt, ...(uses("class") ? { class_name: pick.class_name, section: pick.section } : {}), ...(uses("dates") ? { date_from: pick.date_from, date_to: pick.date_to } : {}) });
+      const blob = await api("get", `/reports/export?${query}`, undefined, { responseType: "blob" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = `${report.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${todayIso()}.${fmt}`;
+      link.click();
+      URL.revokeObjectURL(link.href);
+      toast.success(`${report.title} downloaded`);
+    } catch { toast.error("Could not create the report. Please try again."); } finally { setBusy(""); }
+  };
+  return (
+    <Card title="Download Reports – PDF and Excel" icon={Download} className="no-print" testid="report-downloads">
+      <p className="erp-note" style={{ marginTop: 0 }}>Choose a module report, narrow it by class or dates where offered, then download it as a PDF or an Excel sheet.</p>
+      <div className="erp-fields five">
+        <Field label="Report"><select value={pick.key} onChange={set("key")} data-testid="report-key-select">{groups.map((g) => <optgroup key={g} label={g}>{catalog.filter((r) => r.group === g).map((r) => <option key={r.key} value={r.key}>{r.title}</option>)}</optgroup>)}</select></Field>
+        {uses("class") && <><Field label="Class"><select value={pick.class_name} onChange={set("class_name")} data-testid="report-class-filter"><option value="">All Classes</option>{meta.classes.map((c) => <option key={c}>{c}</option>)}</select></Field>
+          <Field label="Section"><select value={pick.section} onChange={set("section")} data-testid="report-section-filter"><option value="">All Sections</option>{meta.sections.map((c) => <option key={c}>{c}</option>)}</select></Field></>}
+        {uses("dates") && <><Field label="From Date"><input type="date" value={pick.date_from} onChange={set("date_from")} data-testid="report-from-input" /></Field><Field label="To Date"><input type="date" value={pick.date_to} onChange={set("date_to")} data-testid="report-to-input" /></Field></>}
+      </div>
+      <div className="erp-formactions" style={{ justifyContent: "flex-start" }}>
+        <button className="erp-btn" disabled={!!busy} onClick={() => download("pdf")} data-testid="report-download-pdf"><FileText size={16} /> {busy === "pdf" ? "Preparing…" : "Download PDF"}</button>
+        <button className="erp-btn green" disabled={!!busy} onClick={() => download("xlsx")} data-testid="report-download-excel"><FileSpreadsheet size={16} /> {busy === "xlsx" ? "Preparing…" : "Download Excel"}</button>
+      </div>
+    </Card>
+  );
+}
+
 export function Reports() {
   const { data, error } = useLoad("/reports");
   if (!data) return <Loading error={error} />;
@@ -84,6 +146,7 @@ export function Reports() {
   return (
     <div data-testid="erp-reports">
       <PageHead icon={BarChart3} title="Reports & Analytics" text="Financial, academic, attendance and operational summary"><button className="erp-btn ghost no-print" onClick={() => window.print()}><Printer size={16} /> Print</button></PageHead>
+      <ReportDownloads />
       <div className="erp-kpis four">
         <Kpi icon={BarChart3} label="Fees Collected" value={money(f.collected)} tone="teal" testid="report-collected" /><Kpi icon={BarChart3} label="Expenses" value={money(f.expenses)} tone="orange" testid="report-expenses" />
         <Kpi icon={BarChart3} label="Net" value={money(f.collected - f.expenses)} tone="blue" testid="report-net" /><Kpi icon={BarChart3} label="Fees Outstanding" value={money(f.outstanding)} tone="pink" testid="report-outstanding" />
