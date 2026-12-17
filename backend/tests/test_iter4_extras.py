@@ -44,13 +44,15 @@ class TestTeacherRole:
         r = requests.get(f"{API}/attendance",
                          params={"class_name": "Class 1", "section": "A", "date": "2026-12-01"},
                          headers=teacher, timeout=20)
-        assert r.status_code == 200
+        # Teacher without a matching staff record cannot read any class's attendance.
+        assert r.status_code == 403
+        assert "not assigned" in r.json().get("detail", "").lower()
 
     def test_attendance_write_allowed(self, teacher):
         r = requests.put(f"{API}/attendance",
                          json={"class_name": "Class 1", "section": "A", "date": "2026-12-01", "records": []},
                          headers=teacher, timeout=20)
-        assert r.status_code == 200
+        assert r.status_code == 403
 
     def test_marks_options_allowed(self, teacher):
         r = requests.get(f"{API}/marks/options", headers=teacher, timeout=20)
@@ -92,7 +94,8 @@ class TestTeacherRole:
         r = requests.get(f"{API}/attendance/report",
                          params={"class_name": "Class 1", "section": "A", "month": "2026-12"},
                          headers=teacher, timeout=20)
-        assert r.status_code == 200
+        # No matching staff record => cannot access attendance report for a class.
+        assert r.status_code == 403
 
 
 # ------- Timetable clash -------

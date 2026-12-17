@@ -4,7 +4,12 @@ import os
 import requests
 
 
-BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "").rstrip("/")
+BASE_URL = os.environ.get("REACT_APP_BACKEND_URL")
+if not BASE_URL:
+    for _line in open("/app/frontend/.env"):
+        if _line.startswith("REACT_APP_BACKEND_URL="):
+            BASE_URL = _line.split("=", 1)[1].strip().strip('"')
+BASE_URL = (BASE_URL or "").rstrip("/")
 
 
 def test_root_api_message():
