@@ -7,7 +7,7 @@ import { downloadCsv, errorText, useApi, useLoad } from "@/erp/api";
 import { ActivitiesCard, QuickActions } from "@/erp/Admin";
 import { Badge, Card, Empty, Kpi, Loading, PageHead, Photo } from "@/erp/ui";
 
-const COLORS = ["#5b4be0", "#3b82f6", "#22b8a7", "#f59e42", "#ec4899", "#8b5cf6", "#06b6d4", "#84cc16"];
+const COLORS = ["#1583d8", "#3b82f6", "#22b8a7", "#f59e42", "#ec4899", "#38bdf8", "#06b6d4", "#84cc16"];
 
 export default function Students() {
   const { meta, can } = useOutletContext();

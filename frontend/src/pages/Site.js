@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
-import { LogIn, MessageCircle, Phone } from "lucide-react";
+import { LogIn, MessageCircle, Phone, X } from "lucide-react";
 import "@/App.css";
 import { content } from "@/content";
 
@@ -43,7 +43,7 @@ function Nav({ c, toggleLang }) {
   );
 }
 
-function EnquiryForm({ f }) {
+function EnquiryForm({ f, tid = "enquiry" }) {
   const [status, setStatus] = useState(null);
   const [sending, setSending] = useState(false);
   const submit = async (event) => {
@@ -61,19 +61,19 @@ function EnquiryForm({ f }) {
     }
   };
   return (
-    <form onSubmit={submit} data-testid="enquiry-form">
+    <form onSubmit={submit} data-testid={`${tid}-form`}>
       <h3>{f.title}</h3>
-      <label>{f.name}<input name="name" required minLength={2} placeholder={f.namePlaceholder} data-testid="enquiry-name-input" /></label>
-      <label>{f.phone}<input name="phone" required minLength={5} placeholder="+91" data-testid="enquiry-phone-input" /></label>
+      <label>{f.name}<input name="name" required minLength={2} placeholder={f.namePlaceholder} data-testid={`${tid}-name-input`} /></label>
+      <label>{f.phone}<input name="phone" required minLength={5} placeholder="+91" data-testid={`${tid}-phone-input`} /></label>
       <label>{f.classLabel}
-        <select name="programme" data-testid="enquiry-programme-select">
+        <select name="programme" data-testid={`${tid}-programme-select`}>
           {f.classes.map((item) => <option key={item}>{item}</option>)}
         </select>
       </label>
-      <label>{f.message}<textarea name="message" rows="4" placeholder={f.messagePlaceholder} data-testid="enquiry-message-input" /></label>
-      <button className="btn gold" type="submit" disabled={sending} data-testid="enquiry-submit-button">{sending ? f.sending : f.submit}</button>
-      {status === "ok" && <p className="ok" data-testid="enquiry-success">{f.success}</p>}
-      {status === "err" && <p className="err" data-testid="enquiry-error">{f.error}</p>}
+      <label>{f.message}<textarea name="message" rows="4" placeholder={f.messagePlaceholder} data-testid={`${tid}-message-input`} /></label>
+      <button className="btn gold" type="submit" disabled={sending} data-testid={`${tid}-submit-button`}>{sending ? f.sending : f.submit}</button>
+      {status === "ok" && <p className="ok" data-testid={`${tid}-success`}>{f.success}</p>}
+      {status === "err" && <p className="err" data-testid={`${tid}-error`}>{f.error}</p>}
     </form>
   );
 }
@@ -98,15 +98,16 @@ export default function Site() {
   const [lang, setLang] = useState(() => stored("lang", ["en", "mr"], "en"));
   const c = content[lang];
   useEffect(() => { localStorage.setItem("lang", lang); document.documentElement.lang = lang; }, [lang]);
+  const [enquiryOpen, setEnquiryOpen] = useState(false);
   const toggleLang = () => setLang(lang === "en" ? "mr" : "en");
   return (
     <div className={`site ${lang}`} data-testid="site-root">
-      <header className="top"><div className="wrap topin"><span data-testid="topbar-message">{c.topbar}</span><span><a href={PHONE_LINK} data-testid="topbar-phone-link">{PHONE}</a> &nbsp;•&nbsp; info@schoolofethics.in</span></div></header>
+      <header className="top"><div className="wrap topin"><button type="button" className="toplink" onClick={() => setEnquiryOpen(true)} data-testid="topbar-message">{c.topbar} →</button><span><Link to="/erp" className="toplogin" data-testid="topbar-erp-login"><LogIn size={12} /> {c.nav.erp}</Link> &nbsp;•&nbsp; <a href={PHONE_LINK} data-testid="topbar-phone-link">{PHONE}</a> &nbsp;•&nbsp; info@schoolofethics.in</span></div></header>
       <Nav c={c} toggleLang={toggleLang} />
       <main>
         <section className="hero" id="home">
           <div className="hero-copy">
-            <a className="badge" href="#admissions" data-testid="hero-admissions-badge"><i />{c.topbar}</a>
+            <button type="button" className="badge" onClick={() => setEnquiryOpen(true)} data-testid="hero-admissions-badge"><i />{c.topbar}</button>
             <p className="kicker">{c.hero.kicker}</p>
             <h1 data-testid="hero-title">{c.hero.title[0]}<i>{c.hero.title[1]}</i>{c.hero.title[2]}</h1>
             <p className="lead">{c.hero.lead}</p>
@@ -237,6 +238,16 @@ export default function Site() {
         </div>
         <div className="copyright">{c.footer.rights}</div>
       </footer>
+      {enquiryOpen && (
+        <div className="enq-overlay" onClick={() => setEnquiryOpen(false)} data-testid="admission-enquiry-modal">
+          <div className="contact enq-box" role="dialog" aria-modal="true" aria-label={c.topbar} onClick={(e) => e.stopPropagation()}>
+            <button type="button" className="enq-close" onClick={() => setEnquiryOpen(false)} aria-label="Close" data-testid="admission-enquiry-close"><X size={18} /></button>
+            <p className="kicker">{c.topbar}</p>
+            <EnquiryForm f={c.form} tid="modal-enquiry" />
+            <Link to="/erp" className="enq-login" data-testid="admission-enquiry-erp-login"><LogIn size={14} /> {c.nav.erp}</Link>
+          </div>
+        </div>
+      )}
       <a className="wa-float" href={waLink(c.admissions.whatsappText)} target="_blank" rel="noreferrer" aria-label={c.admissions.whatsapp} data-testid="whatsapp-float-button"><MessageCircle size={22} /><span>{c.admissions.whatsapp}</span></a>
     </div>
   );

@@ -59,18 +59,18 @@ function AdminDashboard() {
         <Card title="Student Enrollment" icon={GraduationCap} testid="chart-enrollment">
           {data.enrollment.length ? <ResponsiveContainer width="100%" height={230}>
             <BarChart data={data.enrollment.map((e) => ({ ...e, label: shortClass(e.class_name) }))}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e8e8f5" />
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#dcebf8" />
               <XAxis dataKey="label" tick={{ fontSize: 11 }} interval={0} angle={-35} textAnchor="end" height={50} /><YAxis allowDecimals={false} tick={{ fontSize: 11 }} width={28} />
-              <Tooltip /><Bar dataKey="count" name="Students" fill="#5b4be0" radius={[6, 6, 0, 0]} />
+              <Tooltip /><Bar dataKey="count" name="Students" fill="#1583d8" radius={[6, 6, 0, 0]} />
             </BarChart>
           </ResponsiveContainer> : <Empty>No students yet.</Empty>}
         </Card>
         <Card title="Attendance Trend" icon={BarChart3} testid="chart-attendance">
           {data.attendance_trend.length ? <ResponsiveContainer width="100%" height={230}>
             <LineChart data={data.attendance_trend.map((t) => ({ ...t, label: t.date.slice(5).split("-").reverse().join("/") }))}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e8e8f5" />
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#dcebf8" />
               <XAxis dataKey="label" tick={{ fontSize: 11 }} /><YAxis domain={[0, 100]} tick={{ fontSize: 11 }} width={34} unit="%" />
-              <Tooltip /><Line type="monotone" dataKey="percent" name="Present" stroke="#5b4be0" strokeWidth={3} dot={{ r: 4 }} />
+              <Tooltip /><Line type="monotone" dataKey="percent" name="Present" stroke="#1583d8" strokeWidth={3} dot={{ r: 4 }} />
             </LineChart>
           </ResponsiveContainer> : <Empty>No attendance marked yet.</Empty>}
         </Card>

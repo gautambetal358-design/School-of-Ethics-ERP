@@ -79,7 +79,7 @@ export function Administration() {
   return (
     <div data-testid="erp-administration">
       <PageHead icon={BookOpen} title="Administration" text="Admissions, general register, ID cards & certificates" />
-      <div className="erp-modgrid">{tiles.map(([to, title, text, Icon]) => <Link key={title} to={to} className="erp-modcard" data-testid={`admin-tile-${title.toLowerCase().split(" ")[0]}`}><Icon size={22} color="#5b4be0" /><b>{title}</b><span>{text}</span></Link>)}</div>
+      <div className="erp-modgrid">{tiles.map(([to, title, text, Icon]) => <Link key={title} to={to} className="erp-modcard" data-testid={`admin-tile-${title.toLowerCase().split(" ")[0]}`}><Icon size={22} color="#1583d8" /><b>{title}</b><span>{text}</span></Link>)}</div>
     </div>
   );
 }

@@ -7,7 +7,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { errorText, money, shortDate, todayIso, useApi, useLoad } from "@/erp/api";
 import { Badge, Card, Empty, Field, Kpi, Loading, PageHead, Photo } from "@/erp/ui";
 
-const COLORS = ["#3b82f6", "#8b5cf6", "#22b8a7", "#f59e42", "#ec4899", "#06b6d4"];
+const COLORS = ["#3b82f6", "#38bdf8", "#22b8a7", "#f59e42", "#ec4899", "#06b6d4"];
 
 function CollectFee({ student, fees, onClose }) {
   const { meta } = useOutletContext();

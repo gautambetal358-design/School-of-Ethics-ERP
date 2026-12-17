@@ -89,8 +89,8 @@ export function Reports() {
         <Kpi icon={BarChart3} label="Net" value={money(f.collected - f.expenses)} tone="blue" testid="report-net" /><Kpi icon={BarChart3} label="Fees Outstanding" value={money(f.outstanding)} tone="pink" testid="report-outstanding" />
       </div>
       <Card title="Financial Report – by month" icon={BarChart3} testid="report-finance">
-        {f.months.length ? <ResponsiveContainer width="100%" height={260}><BarChart data={f.months}><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e8e8f5" /><XAxis dataKey="month" tick={{ fontSize: 11 }} /><YAxis tick={{ fontSize: 11 }} width={70} /><Tooltip formatter={(v) => money(v)} /><Legend />
-          <Bar dataKey="collected" name="Fees collected" fill="#5b4be0" radius={[5, 5, 0, 0]} /><Bar dataKey="expenses" name="Expenses" fill="#f59e42" radius={[5, 5, 0, 0]} /></BarChart></ResponsiveContainer> : <Empty>No payments or expenses yet.</Empty>}
+        {f.months.length ? <ResponsiveContainer width="100%" height={260}><BarChart data={f.months}><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#dcebf8" /><XAxis dataKey="month" tick={{ fontSize: 11 }} /><YAxis tick={{ fontSize: 11 }} width={70} /><Tooltip formatter={(v) => money(v)} /><Legend />
+          <Bar dataKey="collected" name="Fees collected" fill="#1583d8" radius={[5, 5, 0, 0]} /><Bar dataKey="expenses" name="Expenses" fill="#f59e42" radius={[5, 5, 0, 0]} /></BarChart></ResponsiveContainer> : <Empty>No payments or expenses yet.</Empty>}
       </Card>
       <div className="erp-grid two">
         <Card title="Academic Report – class average by exam" icon={GraduationCap} className="flush" testid="report-academic">

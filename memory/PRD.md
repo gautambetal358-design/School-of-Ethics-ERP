@@ -112,3 +112,9 @@ Build a complete modern School of Ethics website with a responsive homepage, Abo
 - Admission receipt letterhead text (Marathi society name, registration no. २७०८०४०४६००१, address, school.ethics358@gmail.com) transcribed from the user's image — user to verify.
 - Tested: iteration_5 — backend 128 passed / 1 skipped; frontend smoke of key screens. Print layouts and import/bulk/QR dialogs not visually checked by the agent.
 - NOT built: UPI payment auto-verification (staff record manually), card/net-banking gateway, online tests, SMS, biometric, tracking, parent self-linking (office must put parent email on the student record).
+
+## Update — Dec 17, 2026 (late): login page, enquiry popup, light-blue ERP
+- `/sign-in`, `/sign-up`: split login card (`AuthPage` in App.js, `.erp-login-*` in erp.css) with the user's wide School of Ethics logo, campus avenue photo and "Welcome." panel; Clerk form rendered flat via `flatForm` appearance.
+- Public site: top bar message and hero "Admissions Open 2027–28" badge open an enquiry popup (`EnquiryForm tid="modal-enquiry"`, same `POST /api/enquiries`) with an ERP Login link; ERP Login link added to top bar. Enquiries appear in ERP > Admissions (verified).
+- ERP palette changed from navy/indigo to light blue (sidebar #e2f1ff→#cfe7fb, primary #1583d8).
+- Self-tested by screenshot only (no testing agent run). One TEST_ Modal Parent enquiry was created during the check and its notification email went to the school inbox.

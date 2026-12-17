@@ -92,7 +92,7 @@ export default function Staff() {
           <tbody>{rows.map((p) => (
             <tr key={p.id} data-testid={`staff-row-${p.employee_no}`}>
               <td><span className="erp-person"><Photo name={p.name} size={38} /><span><b>{p.name}</b><small>{p.employee_no} · {p.category}</small></span></span></td>
-              <td>{p.designation || "—"}{p.class_teacher_of && <small style={{ display: "block", color: "#6b6f8a" }}>Class teacher: {p.class_teacher_of}</small>}</td>
+              <td>{p.designation || "—"}{p.class_teacher_of && <small style={{ display: "block", color: "#5d7389" }}>Class teacher: {p.class_teacher_of}</small>}</td>
               <td><div className="erp-chips">{p.subjects.length ? p.subjects.map((s) => <span key={s}>{s}</span>) : "—"}</div></td>
               <td><div className="erp-chips">{p.assignments.length ? p.assignments.map((a, i) => <span key={i}>{a.class_name}-{a.section}: {a.subject}</span>) : "—"}</div></td>
               <td><Phone size={13} /> {p.mobile}</td><td><Badge>{p.status}</Badge></td>

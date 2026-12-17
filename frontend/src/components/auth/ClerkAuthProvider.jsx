@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { ClerkProvider } from "@clerk/react";
 
 // Brand Clerk here once: it styles sign-in, sign-up and the user menu.
-const appearance = { variables: { colorPrimary: "#5b4be0", borderRadius: "10px", fontFamily: "'Plus Jakarta Sans', sans-serif" } };
+const appearance = { variables: { colorPrimary: "#1583d8", borderRadius: "10px", fontFamily: "'Plus Jakarta Sans', sans-serif" } };
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 

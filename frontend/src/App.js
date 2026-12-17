@@ -24,12 +24,35 @@ import "@/erp/erp.css";
 // Clerk loads only for the ERP and sign-in pages, so the public website never waits on it.
 const WithAuth = () => <ClerkAuthProvider><Outlet /></ClerkAuthProvider>;
 
+const ASSETS = "https://customer-assets-4nw71qhi.emergentagent.net/job_school-of-ethics--5xzac5iv/artifacts/";
+const LOGIN_LOGO = `${ASSETS}f7d7fa5f2a8dae63_Screenshot%202026-03-12%20at%2011.08.05%E2%80%AFAM.png`;
+const LOGIN_PHOTO = `${ASSETS}0018d6f4c340cca6_WhatsApp%20Image%202026-12-08%20at%203.48.50%20PM.jpeg`;
+// Lets the Clerk form sit flat inside the login card instead of as a second card.
+const flatForm = { elements: { rootBox: { width: "100%" }, cardBox: { width: "100%", maxWidth: "100%", boxShadow: "none", border: "none", background: "transparent" }, card: { boxShadow: "none", background: "transparent", padding: "8px 14px 14px" }, header: { display: "none" }, footer: { background: "transparent" } } };
+
 const AuthPage = ({ children }) => (
-  <div className="erp-auth" data-testid="erp-auth-page">
-    <Link to="/" className="erp-auth-back" data-testid="auth-back-to-website">← School of Ethics website</Link>
-    <h1>School of Ethics ERP</h1>
-    <p>Sign in with your school account to continue.</p>
-    {children}
+  <div className="erp-login-page" style={{ backgroundImage: `url("${LOGIN_PHOTO}")` }} data-testid="erp-auth-page">
+    <div className="erp-login-card">
+      <header className="erp-login-head">
+        <img src={LOGIN_LOGO} alt="" />
+        <div><b>SCHOOL OF ETHICS ERP</b><span>Kangaon, Hinganghat, Maharashtra</span></div>
+        <Link to="/" data-testid="auth-back-to-website">← Website</Link>
+      </header>
+      <div className="erp-login-body">
+        <section className="erp-login-form">
+          <img className="erp-login-logo" src={LOGIN_LOGO} alt="School of Ethics" data-testid="login-logo" />
+          <h1>Login to ERP</h1>
+          <p>Official school account only</p>
+          {children}
+        </section>
+        <section className="erp-login-art" style={{ backgroundImage: `url("${LOGIN_PHOTO}")` }}>
+          <h2 data-testid="login-welcome">Welcome.</h2>
+          <h3>School of Ethics</h3>
+          <p>Kangaon, Maharashtra · Generation Making</p>
+          <small>Administration · Admissions · Fees · Academics · Exams · Staff · Communication</small>
+        </section>
+      </div>
+    </div>
   </div>
 );
 
@@ -39,8 +62,8 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Site />} />
         <Route element={<WithAuth />}>
-          <Route path="/sign-in/*" element={<AuthPage><SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" withSignUp fallbackRedirectUrl="/erp" /></AuthPage>} />
-          <Route path="/sign-up/*" element={<AuthPage><SignUp routing="path" path="/sign-up" signInUrl="/sign-in" fallbackRedirectUrl="/erp" /></AuthPage>} />
+          <Route path="/sign-in/*" element={<AuthPage><SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" withSignUp fallbackRedirectUrl="/erp" appearance={flatForm} /></AuthPage>} />
+          <Route path="/sign-up/*" element={<AuthPage><SignUp routing="path" path="/sign-up" signInUrl="/sign-in" fallbackRedirectUrl="/erp" appearance={flatForm} /></AuthPage>} />
           <Route path="/erp" element={<ErpLayout />}>
             <Route index element={<Dashboard />} />
             <Route path="students" element={<Students />} />

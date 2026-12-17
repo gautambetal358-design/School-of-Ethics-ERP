@@ -301,3 +301,15 @@ html { scroll-behavior: smooth !important; }
 .erp-login { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: var(--radius); background: var(--accent); color: var(--on-accent) !important; font-size: 13px; font-weight: 700; white-space: nowrap; transition: filter .25s; }
 .erp-login:hover { filter: brightness(1.1); }
 @media (max-width: 560px) { .erp-login { padding: 9px 10px; font-size: 12px; } .logo { width: 120px; } .lang-toggle { padding: 9px 10px; } }
+
+.toplink { border: 0; background: none; padding: 0; color: var(--accent-on-primary); font: inherit; font-weight: 700; letter-spacing: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.toplogin { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; color: var(--accent-on-primary); }
+button.badge { border: 0; cursor: pointer; font-family: inherit; }
+.enq-overlay { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 16px; background: rgba(10, 20, 45, .62); backdrop-filter: blur(6px); overflow-y: auto; animation: enqFade .25s ease both; }
+.enq-box { position: relative; width: min(520px, 100%); margin: auto; animation: rise .35s ease both; }
+.enq-box .kicker { position: absolute; top: 18px; left: 36px; right: 56px; margin: 0; letter-spacing: 1.5px; }
+.enq-box form { padding-top: 52px; }
+.enq-box .enq-close { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; margin: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--alt); color: var(--head); cursor: pointer; }
+.enq-login { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 14px; background: var(--primary); color: var(--on-primary) !important; font-size: 13px; font-weight: 700; border-radius: 0 0 var(--radius) var(--radius); }
+@keyframes enqFade { from { opacity: 0; } to { opacity: 1; } }
+@media (max-width: 560px) { .enq-box form { padding: 52px 20px 24px; } .enq-box .kicker { left: 20px; } }

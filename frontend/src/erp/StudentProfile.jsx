@@ -84,7 +84,7 @@ export default function StudentProfile() {
         <Card title="Attendance" icon={CalendarCheck} testid="profile-attendance">
           <div className="erp-stats"><div><b>{attendance.percent === null ? "—" : `${attendance.percent}%`}</b><span>Overall</span></div><div><b>{attendance.present}</b><span>Present days</span></div><div><b>{attendance.absent}</b><span>Absent days</span></div></div>
           {attendance.monthly.length ? <ResponsiveContainer width="100%" height={150}><BarChart data={attendance.monthly}><XAxis dataKey="month" tick={{ fontSize: 11 }} /><YAxis allowDecimals={false} width={24} tick={{ fontSize: 11 }} /><Tooltip />
-            <Bar dataKey="present" name="Present" stackId="a" fill="#5b4be0" /><Bar dataKey="absent" name="Absent" stackId="a" fill="#f59e42" radius={[5, 5, 0, 0]} /></BarChart></ResponsiveContainer> : <Empty>No attendance marked yet.</Empty>}
+            <Bar dataKey="present" name="Present" stackId="a" fill="#1583d8" /><Bar dataKey="absent" name="Absent" stackId="a" fill="#f59e42" radius={[5, 5, 0, 0]} /></BarChart></ResponsiveContainer> : <Empty>No attendance marked yet.</Empty>}
         </Card>
         <Card title="Fees & Finance" icon={Wallet} testid="profile-fees" action={<Link className="erp-link no-print" to={`/erp/students/${id}/fees`} data-testid="profile-fee-details-link">View Details →</Link>}>
           <div className="erp-stats"><div><b>{money(fees.paid)}</b><span>Total paid</span></div><div><b>{money(fees.outstanding)}</b><span>Outstanding</span></div><div className={fees.overdue ? "warn" : ""}><b>{money(fees.overdue)}</b><span>Overdue</span></div></div>
