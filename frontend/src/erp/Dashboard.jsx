@@ -1,4 +1,4 @@
-import { useOutletContext } from "react-router-dom";
+import { Link, Navigate, useOutletContext } from "react-router-dom";
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AlertCircle, BarChart3, CheckCircle2, Coins, GraduationCap, Inbox, Star, UserCog, Users, Wallet, Zap } from "lucide-react";
 import { toast } from "sonner";
@@ -23,7 +23,18 @@ function SampleBanner({ onRemoved }) {
   );
 }
 
+function Notifications() {
+  const { data } = useLoad("/notifications");
+  if (!data?.length) return null;
+  return <div className="erp-notifs" data-testid="dashboard-notifications">{data.map((n) => <Link key={n.link} to={n.link} data-testid={`notification-${n.link.split("/").pop()}`}><b>{n.count}</b> {n.text}</Link>)}</div>;
+}
+
 export default function Dashboard() {
+  const { can } = useOutletContext();
+  return can("dashboard:read") ? <AdminDashboard /> : <Navigate to="/erp/attendance" replace />;
+}
+
+function AdminDashboard() {
   const { me, meta } = useOutletContext();
   const { data, error, reload } = useLoad("/dashboard");
   if (!data) return <Loading error={error} />;
@@ -32,6 +43,7 @@ export default function Dashboard() {
   return (
     <div data-testid="erp-dashboard">
       <div className="erp-greet"><h1 data-testid="erp-page-title">{greeting()}, {me.name?.split(" ")[0] || "Admin"}!</h1><p>Here’s what’s happening at your school today.</p></div>
+      <Notifications />
       {meta.has_sample && <SampleBanner onRemoved={() => window.location.reload()} />}
       <div className="erp-kpis">
         <Kpi icon={Users} label="Total Students" value={data.total_students} tone="purple solid" testid="kpi-total-students" />

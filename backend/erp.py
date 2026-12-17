@@ -39,18 +39,19 @@ def now_iso() -> str:
 
 
 # ---------- Roles (highest first; keep `admin`) ----------
-ROLES = ["admin", "staff", "pending"]
+ROLES = ["admin", "staff", "teacher", "pending"]
 DEFAULT_ROLE = "pending"  # a new sign-up sees nothing until an admin makes them staff
 RETIRED_ROLES: dict[str, str] = {}
 RANK = {r: len(ROLES) - i for i, r in enumerate(ROLES)}
 STAFF_PERMS = {
     "dashboard:read", "student:read", "student:write", "fee:read", "payment:create",
     "attendance:read", "attendance:write", "marks:read", "marks:write", "file:read", "file:write",
-    "staffmember:read", "admission:read", "admission:write", "reminder:read", "register:read", "register:write",
+    "staffmember:read", "admission:read", "admission:write", "reminder:read", "register:read", "register:write", "report:read",
 }
 PERMS = {
     "admin": STAFF_PERMS | {"student:delete", "feestructure:write", "user:manage", "sample:delete", "file:delete", "staffmember:write", "staffmember:delete", "register:delete"},
     "staff": STAFF_PERMS,
+    "teacher": {"attendance:read", "attendance:write", "marks:read", "marks:write"},
     "pending": set(),
 }
 ENV = "live" if os.environ.get("CLERK_PUBLISHABLE_KEY", "").startswith("pk_live_") else "preview"
@@ -183,7 +184,7 @@ async def fee_context() -> tuple[dict, dict]:
 
 # ---------- Meta + dashboard ----------
 @router.get("/meta")
-async def meta(_: dict = Depends(require("student:read"))):
+async def meta(_: dict = Depends(require("attendance:read"))):
     return {"classes": CLASSES, "sections": SECTIONS, "statuses": STATUSES, "payment_modes": PAYMENT_MODES,
             "doc_kinds": DOC_KINDS, "has_sample": await db.students.count_documents({"is_sample": True}) > 0}
 

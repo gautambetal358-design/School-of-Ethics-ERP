@@ -69,6 +69,7 @@ export default function Register() {
     <div data-testid="erp-register">
       <p className="erp-crumbs"><Link to="/erp/modules">More Modules</Link> › {reg.group} › {reg.title}</p>
       <PageHead icon={LayoutGrid} title={reg.title} text={reg.description}>
+        {key === "timetable" && <Link className="erp-btn ghost" to="/erp/timetable" data-testid="timetable-grid-link">Weekly grid view</Link>}
         <button className="erp-btn ghost" onClick={() => downloadCsv(`${key}.csv`, [reg.fields.map((f) => f.label), ...rows.map((r) => reg.fields.map((f) => r[f.name]))])} data-testid="register-export-button"><Download size={16} /> Export</button>
         <button className="erp-btn" onClick={() => setDialog({})} data-testid="register-add-button"><Plus size={16} /> Add</button>
       </PageHead>

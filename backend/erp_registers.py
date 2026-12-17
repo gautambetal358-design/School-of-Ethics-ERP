@@ -4,14 +4,22 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException
 
 import erp
-from erp import CLASSES, PAYMENT_MODES, SECTIONS, now_iso, require
+from erp import CLASSES, PAYMENT_MODES, PERMS, SECTIONS, fee_context, fee_summary, now_iso, require
 
 router = APIRouter(prefix="/api/erp")
 DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
 CLS, SEC = "select:" + "|".join(CLASSES), "select:" + "|".join(SECTIONS)
 
 # key: (group, title, description, ["name*|Label|type"]) — types: text, number, money, date, time, textarea, select:a|b
+ADMIN_ONLY = {"institution", "academic_years"}
 SPEC = {
+    "applications": ("Admission", "Applications & Verification", "Admission applications with document check and approval", ["applicant_name*|Student Name|text", f"class_name*|Class Applied|{CLS}", "parent_name|Parent / Guardian|text", "mobile*|Mobile|text", "application_date*|Application Date|date", "documents*|Documents|select:Pending|Verified|Incomplete", "status*|Status|select:Submitted|Under Review|Approved|Rejected", "remarks|Remarks|textarea"]),
+    "transfers": ("Student", "Transfers", "Students transferred out, with leaving certificate number", ["student_name*|Student|text", "admission_no|Admission No.|text", "from_class|Class|text", "to_school|Transferred To|text", "date*|Date|date", "tc_no|Leaving Certificate No.|text", "reason|Reason|textarea"]),
+    "curriculum": ("Academics", "Curriculum", "Topics planned per class, subject and term", [f"class_name*|Class|{CLS}", "subject*|Subject|text", "term|Term|text", "topics*|Topics|textarea"]),
+    "staff_attendance": ("Attendance", "Staff Attendance", "Daily attendance of teachers and staff", ["date*|Date|date", "staff_name*|Staff Member|text", "status*|Status|select:Present|Absent|Half Day|On Leave", "in_time|In|time", "out_time|Out|time"]),
+    "purchase_orders": ("Inventory", "Purchase Orders", "Purchase requests with approval status", ["date*|Date|date", "supplier*|Supplier|text", "item*|Item|text", "quantity|Quantity|number", "amount*|Amount|money", "requested_by|Requested By|text", "status*|Status|select:Pending|Approved|Rejected|Received"]),
+    "institution": ("Settings", "Institution Details", "School name, address and registration details (administrator only)", ["name*|School Name|text", "address|Address|text", "phone|Phone|text", "email|Email|text", "principal|Principal|text", "udise|UDISE No.|text", "affiliation|Board / Affiliation|text"]),
+    "academic_years": ("Settings", "Academic Years", "Academic years and which one is current (administrator only)", ["name*|Academic Year|text", "start_date|Starts|date", "end_date|Ends|date", "status*|Status|select:Current|Upcoming|Closed"]),
     "departments": ("Academics", "Departments", "Academic departments and their heads", ["name*|Department Name|text", "head|Head of Department|text", "notes|Notes|textarea"]),
     "subjects": ("Academics", "Subjects", "Subjects taught, with code and classes", ["name*|Subject Name|text", "code|Subject Code|text", "department|Department|text", "classes|Classes Taught|text"]),
     "courses": ("Academics", "Courses", "Courses or streams offered", ["name*|Course Name|text", "code|Code|text", "duration|Duration|text", "description|Description|textarea"]),
@@ -71,7 +79,24 @@ def _clean(key: str, body: dict) -> dict:
         if f["required"] and value == "":
             raise HTTPException(status_code=422, detail=f"{f['label']} is required")
         data[f["name"]] = value
+    if key == "payroll":  # net pay is always worked out, never typed
+        data["net_pay"] = (data["basic"] or 0) + (data["allowances"] or 0) - (data["deductions"] or 0)
     return data
+
+
+def _allowed(key: str, member: dict) -> None:
+    if key in ADMIN_ONLY and "user:manage" not in PERMS[member["role"]]:
+        raise HTTPException(status_code=403, detail="Only an administrator can change this")
+
+
+async def _timetable_clash(data: dict, record_id: str = "") -> None:
+    async for r in erp.db.registers.find({"module": "timetable", "is_deleted": False, "day": data["day"], "period": data["period"], "id": {"$ne": record_id}}, {"_id": 0}):
+        if r["class_name"] == data["class_name"] and r["section"] == data["section"]:
+            raise HTTPException(status_code=409, detail=f"{r['class_name']} - {r['section']} already has {r['subject']} in this period")
+        if data["teacher"] and r.get("teacher", "").lower() == data["teacher"].lower():
+            raise HTTPException(status_code=409, detail=f"{r['teacher']} is already teaching {r['class_name']} - {r['section']} in this period")
+        if data["room"] and r.get("room", "").lower() == data["room"].lower():
+            raise HTTPException(status_code=409, detail=f"Room {r['room']} is already used by {r['class_name']} - {r['section']} in this period")
 
 
 @router.get("/registers")
@@ -91,14 +116,22 @@ async def read_register(key: str, _: dict = Depends(require("register:read"))):
 
 @router.post("/registers/{key}")
 async def add_record(key: str, body: dict, member: dict = Depends(require("register:write"))):
-    row = {"id": str(uuid.uuid4()), "module": key, **_clean(key, body), "is_deleted": False, "created_by": member["user_id"], "created_at": now_iso()}
+    data = _clean(key, body)
+    _allowed(key, member)
+    if key == "timetable":
+        await _timetable_clash(data)
+    row = {"id": str(uuid.uuid4()), "module": key, **data, "is_deleted": False, "created_by": member["user_id"], "created_at": now_iso()}
     await erp.db.registers.insert_one(row.copy())
     return row
 
 
 @router.put("/registers/{key}/{record_id}")
-async def update_record(key: str, record_id: str, body: dict, _: dict = Depends(require("register:write"))):
-    done = await erp.db.registers.update_one({"id": record_id, "module": key, "is_deleted": False}, {"$set": _clean(key, body)})
+async def update_record(key: str, record_id: str, body: dict, member: dict = Depends(require("register:write"))):
+    data = _clean(key, body)
+    _allowed(key, member)
+    if key == "timetable":
+        await _timetable_clash(data, record_id)
+    done = await erp.db.registers.update_one({"id": record_id, "module": key, "is_deleted": False}, {"$set": data})
     if not done.matched_count:
         raise HTTPException(status_code=404, detail="Record not found")
     return {"id": record_id}
@@ -126,3 +159,55 @@ async def attendance_report(class_name: str, section: str, month: str, _: dict =
         total = t["P"] + t["A"]
         rows.append({**s, "present": t["P"], "absent": t["A"], "percent": round(t["P"] * 100 / total, 1) if total else None})
     return {"rows": rows}
+
+
+async def _module_rows(key: str, query: dict | None = None) -> list[dict]:
+    return await erp.db.registers.find({"module": key, "is_deleted": False, **(query or {})}, {"_id": 0}).to_list(5000)
+
+
+@router.get("/notifications")
+async def notifications(_: dict = Depends(require("dashboard:read"))):
+    db = erp.db
+    structures, paid = await fee_context()
+    students = await db.students.find({"status": {"$ne": "Inactive"}}, {"_id": 0, "id": 1, "class_name": 1}).to_list(10000)
+    overdue = sum(1 for s in students if fee_summary(structures.get(s["class_name"], []), paid.get(s["id"], 0))["overdue"] > 0)
+    items = [
+        (await db.enquiries.count_documents({"stage": {"$in": [None, "New"]}}), "new website enquiries to follow up", "/erp/admissions"),
+        (overdue, "students with overdue fees", "/erp/fees"),
+        (len(await _module_rows("leave_requests", {"status": "Pending"})), "leave requests waiting for approval", "/erp/r/leave_requests"),
+        (len(await _module_rows("applications", {"status": {"$in": ["Submitted", "Under Review"]}})), "admission applications to review", "/erp/r/applications"),
+        (len(await _module_rows("purchase_orders", {"status": "Pending"})), "purchase orders waiting for approval", "/erp/r/purchase_orders"),
+        (await db.users.count_documents({"role": "pending", "env": {"$in": [erp.ENV, None]}}), "people waiting for ERP access", "/erp/users"),
+    ]
+    return [{"count": n, "text": text, "link": link} for n, text, link in items if n]
+
+
+@router.get("/reports")
+async def reports(_: dict = Depends(require("report:read"))):
+    db = erp.db
+    months: dict = {}
+    async for p in db.payments.find({}, {"_id": 0, "date": 1, "amount": 1}):
+        months.setdefault(p["date"][:7], {"collected": 0, "expenses": 0})["collected"] += p["amount"]
+    for e in await _module_rows("expenses"):
+        months.setdefault(e["date"][:7], {"collected": 0, "expenses": 0})["expenses"] += e["amount"] or 0
+    structures, paid = await fee_context()
+    students = await db.students.find({"status": {"$ne": "Inactive"}}, {"_id": 0, "id": 1, "class_name": 1}).to_list(10000)
+    class_of = {s["id"]: s["class_name"] for s in students}
+    outstanding = sum(fee_summary(structures.get(s["class_name"], []), paid.get(s["id"], 0))["outstanding"] for s in students)
+    results: dict = {}
+    async for m in db.marks.find({}, {"_id": 0, "student_id": 1, "exam": 1, "marks": 1, "max_marks": 1}):
+        if m["student_id"] in class_of:
+            r = results.setdefault((class_of[m["student_id"]], m["exam"]), {"got": 0, "max": 0, "students": set()})
+            r["got"] += m["marks"]; r["max"] += m["max_marks"]; r["students"].add(m["student_id"])
+    att = {r["_id"]: r async for r in db.attendance.aggregate([{"$group": {"_id": "$class_name", "p": {"$sum": {"$cond": [{"$eq": ["$status", "P"]}, 1, 0]}}, "n": {"$sum": 1}}}])}
+    counts = {r["_id"]: r["n"] async for r in db.registers.aggregate([{"$match": {"is_deleted": False}}, {"$group": {"_id": "$module", "n": {"$sum": 1}}}])}
+    return {
+        "finance": {"months": [{"month": k, **months[k], "net": months[k]["collected"] - months[k]["expenses"]} for k in sorted(months)], "outstanding": outstanding,
+                    "collected": sum(m["collected"] for m in months.values()), "expenses": sum(m["expenses"] for m in months.values())},
+        "academic": [{"class_name": c, "exam": e, "students": len(r["students"]), "average": round(r["got"] * 100 / r["max"], 1)} for (c, e), r in sorted(results.items(), key=lambda x: (CLASSES.index(x[0][0]), x[0][1]))],
+        "attendance": [{"class_name": c, "percent": round(att[c]["p"] * 100 / att[c]["n"], 1), "days_marked": att[c]["n"]} for c in CLASSES if c in att],
+        "operational": [{"label": label, "count": n} for label, n in [
+            ("Students", len(students)), ("Teachers & staff", await db.staff_members.count_documents({"is_deleted": {"$ne": True}})), ("Website enquiries", await db.enquiries.count_documents({})),
+            ("Library books", counts.get("books", 0)), ("Books issued", len(await _module_rows("book_issues", {"status": "Issued"}))), ("Vehicles", counts.get("vehicles", 0)),
+            ("Hostel rooms", counts.get("hostel_rooms", 0)), ("Assets & stock items", counts.get("assets", 0)), ("Notices", counts.get("notices", 0))]],
+    }

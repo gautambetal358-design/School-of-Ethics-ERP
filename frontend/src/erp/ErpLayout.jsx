@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { Show, UserButton } from "@clerk/react";
-import { Briefcase, LayoutGrid, CalendarCheck, ClipboardList, Inbox, Crown, GraduationCap, Home, Search, UserCog, Users, Wallet } from "lucide-react";
+import { BarChart3, Briefcase, LayoutGrid, CalendarCheck, ClipboardList, Inbox, Crown, GraduationCap, Home, Search, UserCog, Users, Wallet } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 import { useLoad } from "@/erp/api";
 import { Loading } from "@/erp/ui";
@@ -14,6 +14,7 @@ const LINKS = [
   ["/erp/attendance", "Attendance", CalendarCheck, "attendance:read"],
   ["/erp/exams", "Examinations", ClipboardList, "marks:read"],
   ["/erp/fees", "Fees & Finance", Wallet, "fee:read"],
+  ["/erp/reports", "Reports", BarChart3, "report:read"],
   ["/erp/modules", "More Modules", LayoutGrid, "register:read"],
   ["/erp/users", "Users", UserCog, "user:manage"],
 ];
@@ -46,11 +47,11 @@ function Shell() {
             <NavLink key={to} to={to} end={to === "/erp"} data-testid={`erp-nav-${label.toLowerCase().split(" ")[0]}`}><Icon size={18} /><span>{label}</span></NavLink>
           ))}
         </nav>
-        <div className="erp-role" data-testid="erp-role-badge"><Crown size={18} /><div><b>{me.name || me.email}</b><span>{me.role === "admin" ? "Administrator" : "Office staff"}</span></div></div>
+        <div className="erp-role" data-testid="erp-role-badge"><Crown size={18} /><div><b>{me.name || me.email}</b><span>{{ admin: "Administrator", staff: "Office staff", teacher: "Teacher" }[me.role]}</span></div></div>
       </aside>
       <div className="erp-main">
         <header className="erp-top">
-          <form onSubmit={search} className="erp-search"><Search size={18} /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search students by name, roll or admission no…" data-testid="erp-global-search" /></form>
+          <form onSubmit={search} className="erp-search" style={can("student:read") ? undefined : { visibility: "hidden" }}><Search size={18} /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search students by name, roll or admission no…" data-testid="erp-global-search" /></form>
           <Link to="/" className="erp-site-link" data-testid="erp-view-website">View website</Link>
           <UserButton />
         </header>
@@ -58,7 +59,7 @@ function Shell() {
         <footer className="erp-foot">© 2026 School of Ethics. All rights reserved.</footer>
       </div>
       <nav className="erp-bottom">
-        {links.filter(([to]) => !["/erp/exams", "/erp/users", "/erp/staff", "/erp/attendance"].includes(to)).map(([to, label, Icon]) => <NavLink key={to} to={to} end={to === "/erp"}><Icon size={20} /><span>{label.split(" ")[0]}</span></NavLink>)}
+        {links.filter(([to]) => links.length <= 5 || !["/erp/exams", "/erp/attendance"].includes(to)).filter(([to]) => !["/erp/users", "/erp/staff", "/erp/reports", "/erp/admissions"].includes(to)).map(([to, label, Icon]) => <NavLink key={to} to={to} end={to === "/erp"}><Icon size={20} /><span>{label.split(" ")[0]}</span></NavLink>)}
       </nav>
       <Toaster position="top-right" richColors />
     </div>
