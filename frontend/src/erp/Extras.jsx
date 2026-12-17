@@ -1,0 +1,74 @@
+import { useState } from "react";
+import { Link, useOutletContext, useParams } from "react-router-dom";
+import { CalendarCheck, Download, GraduationCap, Printer } from "lucide-react";
+import { downloadCsv, shortDate, todayIso, useLoad } from "@/erp/api";
+import { Card, Empty, Loading, PageHead, Photo } from "@/erp/ui";
+
+const grade = (pct) => (pct >= 90 ? "A+" : pct >= 80 ? "A" : pct >= 70 ? "B+" : pct >= 60 ? "B" : pct >= 50 ? "C" : pct >= 35 ? "D" : "E");
+const PrintBar = ({ back, label }) => (
+  <div className="erp-inline no-print" style={{ marginBottom: 16 }}><Link className="erp-btn ghost" to={back}>← Back to profile</Link><button className="erp-btn" onClick={() => window.print()} data-testid="print-button"><Printer size={16} /> Print {label}</button></div>
+);
+
+export function IdCard() {
+  const { id } = useParams();
+  const { data: s, error } = useLoad(`/students/${id}`);
+  if (!s) return <Loading error={error} />;
+  return (
+    <div data-testid="erp-id-card">
+      <PrintBar back={`/erp/students/${id}`} label="ID Card" />
+      <section className="erp-idcard" data-testid="id-card-paper">
+        <header><GraduationCap size={26} /><div><b>School of Ethics</b><span>Kapasi Road, Kangaon, Hinganghat</span></div></header>
+        <Photo fileId={s.photo_file_id} name={s.name} size={104} />
+        <h2>{s.name}</h2><p>{s.class_name} - {s.section} · Roll No. {s.roll_no || "—"}</p>
+        <dl><dt>Admission No.</dt><dd>{s.admission_no}</dd><dt>Date of Birth</dt><dd>{s.dob ? shortDate(s.dob) : "—"}</dd><dt>Blood Group</dt><dd>{s.blood_group || "—"}</dd><dt>Parent</dt><dd>{s.father_name || s.mother_name || "—"}</dd><dt>Contact</dt><dd>{s.mobile}</dd><dt>Address</dt><dd>{s.address || "—"}</dd></dl>
+        <footer>STUDENT IDENTITY CARD · +91 94047 05804</footer>
+      </section>
+    </div>
+  );
+}
+
+export function ReportCard() {
+  const { id } = useParams();
+  const { data, error } = useLoad(`/students/${id}/profile`);
+  if (!data) return <Loading error={error} />;
+  const { student: s, marks, attendance } = data;
+  const exams = marks.reduce((acc, m) => { (acc[m.exam] = acc[m.exam] || []).push(m); return acc; }, {});
+  return (
+    <div data-testid="erp-report-card">
+      <PrintBar back={`/erp/students/${id}`} label="Report Card" />
+      <section className="erp-receipt" data-testid="report-card-paper">
+        <header><GraduationCap size={40} /><div><h2>School of Ethics</h2><p>S.R.105/2, Kapasi Road, Kangaon, Th. Hinganghat, Dist. Wardha - 442304</p></div></header>
+        <h3>REPORT CARD</h3>
+        <div className="erp-receipt-meta"><div><span>Student</span><b>{s.name}</b></div><div><span>Admission No.</span><b>{s.admission_no}</b></div><div><span>Class</span><b>{s.class_name} - {s.section}</b></div><div><span>Roll No.</span><b>{s.roll_no || "—"}</b></div>
+          <div><span>Attendance</span><b>{attendance.percent === null ? "—" : `${attendance.percent}% (${attendance.present} of ${attendance.present + attendance.absent} days)`}</b></div><div><span>Date</span><b>{shortDate(todayIso())}</b></div></div>
+        {Object.keys(exams).length ? Object.entries(exams).map(([exam, rows]) => {
+          const got = rows.reduce((t, m) => t + m.marks, 0), max = rows.reduce((t, m) => t + m.max_marks, 0), pct = Math.round((got * 100) / max);
+          return <table key={exam}><thead><tr><th>{exam} — Subject</th><th>Marks</th></tr></thead><tbody>{rows.map((m) => <tr key={m.id}><td>{m.subject} ({grade((m.marks * 100) / m.max_marks)})</td><td>{m.marks} / {m.max_marks}</td></tr>)}<tr className="total"><td>Total — {pct}% · Grade {grade(pct)}</td><td>{got} / {max}</td></tr></tbody></table>;
+        }) : <Empty>No marks entered yet.</Empty>}
+        <footer><span>Class Teacher</span><span>Principal</span></footer>
+      </section>
+    </div>
+  );
+}
+
+export function AttendanceReport() {
+  const { meta } = useOutletContext();
+  const [pick, setPick] = useState({ class_name: "Class 1", section: "A", month: todayIso().slice(0, 7) });
+  const { data, error } = useLoad(`/attendance/report?${new URLSearchParams(pick)}`);
+  const set = (k) => (e) => setPick({ ...pick, [k]: e.target.value });
+  return (
+    <div data-testid="erp-attendance-report">
+      <p className="erp-crumbs"><Link to="/erp/attendance">Attendance</Link> › Monthly Report</p>
+      <PageHead icon={CalendarCheck} title="Monthly Attendance Report" text="Present and absent days per student">
+        {data && <button className="erp-btn ghost" onClick={() => downloadCsv(`attendance-${pick.month}.csv`, [["Roll No", "Student", "Present", "Absent", "%"], ...data.rows.map((r) => [r.roll_no, r.name, r.present, r.absent, r.percent ?? ""])])} data-testid="attendance-report-export"><Download size={16} /> Export</button>}
+      </PageHead>
+      <div className="erp-filters"><input type="month" value={pick.month} onChange={set("month")} data-testid="report-month-input" />
+        <select value={pick.class_name} onChange={set("class_name")} data-testid="report-class-select">{meta.classes.map((c) => <option key={c}>{c}</option>)}</select>
+        <select value={pick.section} onChange={set("section")} data-testid="report-section-select">{meta.sections.map((s) => <option key={s}>{s}</option>)}</select></div>
+      {!data ? <Loading error={error} /> : <Card className="flush" testid="attendance-report-card">
+        {data.rows.length ? <div className="erp-table-wrap"><table className="erp-table" data-testid="attendance-report-table"><thead><tr><th>Roll No.</th><th>Student</th><th>Present</th><th>Absent</th><th>Attendance</th></tr></thead>
+          <tbody>{data.rows.map((r) => <tr key={r.id}><td>{r.roll_no || "—"}</td><td>{r.name}</td><td>{r.present}</td><td>{r.absent}</td><td>{r.percent === null ? "Not marked" : `${r.percent}%`}</td></tr>)}</tbody></table></div> : <Empty>No students in this class and section.</Empty>}
+      </Card>}
+    </div>
+  );
+}

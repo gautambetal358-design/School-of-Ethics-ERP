@@ -17,6 +17,7 @@ from sheets_service import append_enquiry_row
 from clerk_auth import clerk_router
 import erp
 import erp_more
+import erp_registers
 
 
 ROOT_DIR = Path(__file__).parent
@@ -51,6 +52,7 @@ INDEXES: dict[str, list[IndexModel]] = {
     "activities": [IndexModel([("created_at", DESCENDING)], name="created_desc"), IndexModel([("student_id", ASCENDING)], name="student")],
     "staff_members": [IndexModel([("id", ASCENDING)], name="id", unique=True)],
     "fee_reminders": [IndexModel([("created_at", DESCENDING)], name="created_desc")],
+    "registers": [IndexModel([("module", ASCENDING), ("created_at", DESCENDING)], name="module_created"), IndexModel([("id", ASCENDING)], name="id", unique=True)],
     "counters": [IndexModel([("name", ASCENDING)], name="name", unique=True)],
     "status_checks": [
         IndexModel([("id", ASCENDING)], name="id", unique=True),
@@ -168,6 +170,7 @@ app.include_router(clerk_router)  # /api/clerk/config and /api/__clerk/*
 erp.db = db
 app.include_router(erp.router)
 app.include_router(erp_more.router)
+app.include_router(erp_registers.router)
 app.include_router(erp_more.cron_router)
 
 app.add_middleware(

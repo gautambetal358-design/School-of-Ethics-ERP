@@ -46,10 +46,10 @@ RANK = {r: len(ROLES) - i for i, r in enumerate(ROLES)}
 STAFF_PERMS = {
     "dashboard:read", "student:read", "student:write", "fee:read", "payment:create",
     "attendance:read", "attendance:write", "marks:read", "marks:write", "file:read", "file:write",
-    "staffmember:read", "admission:read", "admission:write", "reminder:read",
+    "staffmember:read", "admission:read", "admission:write", "reminder:read", "register:read", "register:write",
 }
 PERMS = {
-    "admin": STAFF_PERMS | {"student:delete", "feestructure:write", "user:manage", "sample:delete", "file:delete", "staffmember:write", "staffmember:delete"},
+    "admin": STAFF_PERMS | {"student:delete", "feestructure:write", "user:manage", "sample:delete", "file:delete", "staffmember:write", "staffmember:delete", "register:delete"},
     "staff": STAFF_PERMS,
     "pending": set(),
 }

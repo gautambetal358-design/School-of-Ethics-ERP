@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useOutletContext } from "react-router-dom";
+import { Link, useOutletContext } from "react-router-dom";
 import { CalendarCheck, CheckCheck, Save } from "lucide-react";
 import { toast } from "sonner";
 import { errorText, todayIso, useApi, useLoad } from "@/erp/api";
@@ -24,7 +24,7 @@ export default function Attendance() {
   };
   return (
     <div data-testid="erp-attendance">
-      <PageHead icon={CalendarCheck} title="Attendance" text="Mark daily attendance class by class" />
+      <PageHead icon={CalendarCheck} title="Attendance" text="Mark daily attendance class by class"><Link className="erp-btn ghost" to="/erp/attendance/report" data-testid="attendance-report-link">Monthly Report</Link></PageHead>
       <div className="erp-filters">
         <input type="date" max={todayIso()} value={pick.date} onChange={set("date")} data-testid="attendance-date-input" />
         <select value={pick.class_name} onChange={set("class_name")} data-testid="attendance-class-select">{meta.classes.map((c) => <option key={c}>{c}</option>)}</select>

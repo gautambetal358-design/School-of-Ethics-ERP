@@ -172,3 +172,14 @@
 .erp-assign { display: grid; grid-template-columns: 1fr 80px 1fr 32px; gap: 8px; margin-bottom: 8px; } .erp-assign select, .erp-assign input { height: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
 .erp-modal form.wide { width: min(760px, 100%); } .erp-modal h3 { margin: 18px 0 10px; font-size: 14px; font-weight: 800; }
 .erp-table td.wrap { white-space: normal; min-width: 220px; max-width: 360px; }
+.erp-modgroup h2 { margin: 22px 0 10px; font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.erp-modgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.erp-modcard { display: block; padding: 18px; border-radius: 14px; background: #fff; border: 1px solid var(--line); transition: transform .2s, box-shadow .2s, border-color .2s; }
+.erp-modcard:hover { transform: translateY(-3px); border-color: #bdb7f5; box-shadow: 0 12px 26px rgba(40, 40, 110, .1); }
+.erp-modcard b { display: block; font-size: 15px; } .erp-modcard span { display: block; margin: 4px 0 10px; font-size: 12px; color: var(--muted); } .erp-modcard small { font-weight: 700; color: var(--p); }
+.erp-filters input[type=month] { height: 42px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.erp-idcard { width: 320px; margin: 0 auto; padding-bottom: 0; border-radius: 16px; overflow: hidden; background: #fff; border: 1px solid var(--line); text-align: center; box-shadow: 0 16px 40px rgba(40, 40, 110, .14); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.erp-idcard header { display: flex; align-items: center; gap: 10px; padding: 14px 16px; margin-bottom: 18px; background: linear-gradient(135deg, #5b4be0, #2f2a8f); color: #fff; text-align: left; } .erp-idcard header b { display: block; font-size: 16px; } .erp-idcard header span { font-size: 10px; opacity: .85; }
+.erp-idcard .erp-photo { margin: 0 auto; border: 4px solid #ece9ff; } .erp-idcard h2 { margin: 12px 0 2px; font-size: 19px; font-weight: 800; } .erp-idcard p { margin: 0 0 12px; font-size: 12px; color: var(--p); font-weight: 700; }
+.erp-idcard dl { display: grid; grid-template-columns: 96px 1fr; gap: 5px 8px; margin: 0; padding: 0 18px 16px; text-align: left; font-size: 12px; } .erp-idcard dt { color: var(--muted); } .erp-idcard dd { margin: 0; font-weight: 700; }
+.erp-idcard footer { padding: 8px; background: #1f1d5c; color: #fff; font-size: 10px; letter-spacing: .06em; }

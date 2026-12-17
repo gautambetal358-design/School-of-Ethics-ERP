@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { Show, UserButton } from "@clerk/react";
-import { Briefcase, CalendarCheck, ClipboardList, Inbox, Crown, GraduationCap, Home, Search, UserCog, Users, Wallet } from "lucide-react";
+import { Briefcase, LayoutGrid, CalendarCheck, ClipboardList, Inbox, Crown, GraduationCap, Home, Search, UserCog, Users, Wallet } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 import { useLoad } from "@/erp/api";
 import { Loading } from "@/erp/ui";
@@ -14,6 +14,7 @@ const LINKS = [
   ["/erp/attendance", "Attendance", CalendarCheck, "attendance:read"],
   ["/erp/exams", "Examinations", ClipboardList, "marks:read"],
   ["/erp/fees", "Fees & Finance", Wallet, "fee:read"],
+  ["/erp/modules", "More Modules", LayoutGrid, "register:read"],
   ["/erp/users", "Users", UserCog, "user:manage"],
 ];
 
@@ -57,7 +58,7 @@ function Shell() {
         <footer className="erp-foot">© 2026 School of Ethics. All rights reserved.</footer>
       </div>
       <nav className="erp-bottom">
-        {links.filter(([to]) => !["/erp/exams", "/erp/users", "/erp/staff"].includes(to)).map(([to, label, Icon]) => <NavLink key={to} to={to} end={to === "/erp"}><Icon size={20} /><span>{label.split(" ")[0]}</span></NavLink>)}
+        {links.filter(([to]) => !["/erp/exams", "/erp/users", "/erp/staff", "/erp/attendance"].includes(to)).map(([to, label, Icon]) => <NavLink key={to} to={to} end={to === "/erp"}><Icon size={20} /><span>{label.split(" ")[0]}</span></NavLink>)}
       </nav>
       <Toaster position="top-right" richColors />
     </div>

@@ -65,6 +65,8 @@ export default function StudentProfile() {
         <div className="erp-pagehead-actions no-print">
           <Link className="erp-btn" to={`/erp/students/${id}/edit`} data-testid="profile-edit-button"><Pencil size={15} /> Edit Profile</Link>
           <button className="erp-btn ghost" onClick={() => window.print()} data-testid="profile-print-button"><Printer size={15} /> Print</button>
+          <Link className="erp-btn ghost" to={`/erp/students/${id}/id-card`} data-testid="profile-id-card-button">ID Card</Link>
+          <Link className="erp-btn ghost" to={`/erp/students/${id}/report-card`} data-testid="profile-report-card-button">Report Card</Link>
         </div>
       </section>
       <div className="erp-grid three">
