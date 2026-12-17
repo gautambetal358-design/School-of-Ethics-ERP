@@ -85,3 +85,12 @@ Build a complete modern School of Ethics website with a responsive homepage, Abo
 ## Update — Dec 11, 2026: primary school photo + theme picker removed
 - Primary School photo removed from the campus mosaic (now 4 tiles: playground, sports plan, building, entrance).
 - Theme picker removed; site locked to the navy & gold theme (user did not name a theme; other theme CSS variables remain in App.css under `data-theme` but are unused).
+
+## Update — Dec 17, 2026: School ERP (behind "ERP Login")
+- Public site moved to `frontend/src/pages/Site.js`; `App.js` is now the router: `/` site, `/sign-in`, `/sign-up`, `/erp/*`. Clerk loads only on auth/ERP routes.
+- Sign-in: Emergent-managed Clerk (email + password, Google). `backend/clerk_auth.py` (verbatim recipe). Roles in `backend/erp.py`: admin, staff, pending (default; no access). ADMIN_EMAIL=info@schoolofethics.in. One `require(action)` check, PERMS matrix; staff cannot delete, edit fee structure, manage users, remove sample data.
+- ERP (`/api/erp/*`, `frontend/src/erp/`): Dashboard (8 KPIs, enrollment/attendance/fee charts, activities, website enquiries), Students (search, filters, CSV export, view/edit/delete), Add/Edit Student (photo + documents via Emergent object storage, `backend/storage.py`), Student Profile (print), Student Fee Details + Collect Fee (records Cash/UPI/Card/Bank Transfer only, no online payment) + printable Receipt, Fees & Finance (defaulters report, WhatsApp notice link, recent payments, class-wise fee structure), Attendance marking, Exam marks entry, Users (admin).
+- Sample data: 36 students `SAMPLE/001..036` + fee structures for all classes (made-up amounts, academic year 2026-27), payments, attendance, marks; seeded once per database (`meta.erp_sample_seeded`); admin can remove from the dashboard banner.
+- Not built from the mockups (no dead links shown): Admissions, Teachers & Staff, Academics, Timetable, Library, Transport, Hostel, LMS, Communication, Inventory, Reports, Settings, events, approvals, import/bulk update/ID cards, online UPI QR payment.
+- Tested: testing agent iteration_3 — backend 36/36 (`backend/tests/test_erp_backend.py`), frontend critical flows pass. Real Clerk form sign-up not automatable (bot protection); user must verify by signing up.
+- Preview leftovers: 2 `TEST_Alpha Updated` students with payments (set Inactive). Live needs redeploy; Live users/roles are separate from preview.
