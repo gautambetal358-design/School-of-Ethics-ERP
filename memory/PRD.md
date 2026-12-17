@@ -136,3 +136,8 @@ Build a complete modern School of Ethics website with a responsive homepage, Abo
 - `erp/Install.jsx` InstallButton (Android/Chrome prompt; iPhone shows Add to Home Screen steps) on login card, ERP top bar, parent portal and mobile menu.
 - Mobile bottom nav: first 4 links + "Menu" sheet listing every page the role may open (previously Users, Staff, Reports, Admissions, Settings, Administration were unreachable on phones).
 - Self-tested at 390px (service worker registered, manifest served, menu navigation). Real install on a phone not tested by agent. Production was deployed around the same time; a redeploy is needed for the PWA files if they were not included.
+
+## Update — Dec 18, 2026 (night): parent home + quick attendance
+- `/api/erp/portal` children now include `today` {date,status} and `latest_result` {exam,got,max,subjects,percent}; portal shows three home cards (Fees Due, Today's Attendance, Latest Result) above the details.
+- Attendance: "Mark all present" is the main button; tapping a student's name toggles present/absent; sticky summary bar ("N present · M absent") with Save, sits above the phone bottom nav.
+- Self-tested by API + 390px screenshots only (no testing agent). Marathi popup wording still waiting for the user's text.

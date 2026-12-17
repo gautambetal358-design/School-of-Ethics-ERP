@@ -87,7 +87,16 @@ async def portal(member: dict = Depends(current_member)):
     children = []
     for s in students:
         p = await profile_data(s)
-        children.append({"student": {k: s.get(k, "") for k in ("id", "name", "admission_no", "roll_no", "class_name", "section", "status")},
+        today_row = await erp.db.attendance.find_one({"student_id": s["id"], "date": today()}, {"_id": 0, "status": 1})
+        exams: dict = {}
+        for m in p["marks"]:  # latest result = the exam whose marks were entered most recently
+            e = exams.setdefault(m["exam"], {"exam": m["exam"], "got": 0, "max": 0, "subjects": 0, "updated_at": ""})
+            e["got"] += m["marks"]; e["max"] += m["max_marks"]; e["subjects"] += 1
+            e["updated_at"] = max(e["updated_at"], m.get("updated_at") or "")
+        latest = max(exams.values(), key=lambda e: e["updated_at"]) if exams else None
+        if latest:
+            latest["percent"] = round(latest["got"] * 100 / latest["max"], 1) if latest["max"] else None
+        children.append({"today": {"date": today(), "status": today_row["status"] if today_row else None}, "latest_result": latest, "student": {k: s.get(k, "") for k in ("id", "name", "admission_no", "roll_no", "class_name", "section", "status")},
                          "fees": p["fees"], "payments": p["payments"], "attendance": p["attendance"], "marks": p["marks"]})
     return {"children": children}
 
