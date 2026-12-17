@@ -18,6 +18,7 @@ from clerk_auth import clerk_router
 import erp
 import erp_more
 import erp_registers
+import erp_extra
 
 
 ROOT_DIR = Path(__file__).parent
@@ -53,6 +54,8 @@ INDEXES: dict[str, list[IndexModel]] = {
     "staff_members": [IndexModel([("id", ASCENDING)], name="id", unique=True)],
     "fee_reminders": [IndexModel([("created_at", DESCENDING)], name="created_desc")],
     "registers": [IndexModel([("module", ASCENDING), ("created_at", DESCENDING)], name="module_created"), IndexModel([("id", ASCENDING)], name="id", unique=True)],
+    "concessions": [IndexModel([("student_id", ASCENDING)], name="student")],
+    "issued_certificates": [IndexModel([("student_id", ASCENDING)], name="student")],
     "counters": [IndexModel([("name", ASCENDING)], name="name", unique=True)],
     "status_checks": [
         IndexModel([("id", ASCENDING)], name="id", unique=True),
@@ -171,6 +174,7 @@ erp.db = db
 app.include_router(erp.router)
 app.include_router(erp_more.router)
 app.include_router(erp_registers.router)
+app.include_router(erp_extra.router)
 app.include_router(erp_more.cron_router)
 
 app.add_middleware(

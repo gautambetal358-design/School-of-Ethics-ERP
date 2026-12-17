@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Link, useOutletContext, useParams } from "react-router-dom";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { CalendarCheck, ClipboardList, FileText, Pencil, Printer, Trash2, Upload, User, Users, Wallet, Zap } from "lucide-react";
+import { Mail, MapPin, Phone, CalendarCheck, ClipboardList, FileText, Pencil, Printer, Trash2, Upload, User, Users, Wallet, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { errorText, money, shortDate, timeAgo, useApi, useLoad } from "@/erp/api";
 import { Badge, Card, Empty, Loading, Photo } from "@/erp/ui";
@@ -52,22 +52,24 @@ export default function StudentProfile() {
   const { id } = useParams();
   const { data, error, reload } = useLoad(`/students/${id}/profile`);
   if (!data) return <Loading error={error} />;
-  const { student: s, fees, payments, attendance, marks, files, activities } = data;
+  const { student: s, fees, payments, attendance, marks, files, activities, certificates } = data;
   const exams = marks.reduce((acc, m) => { (acc[m.exam] = acc[m.exam] || []).push(m); return acc; }, {});
   return (
     <div data-testid="erp-student-profile">
       <p className="erp-crumbs no-print"><Link to="/erp/students">Students</Link> › Student Profile</p>
       <section className="erp-card erp-profilehead">
         <Photo fileId={s.photo_file_id} name={s.name} size={110} />
-        <div><h1 data-testid="profile-student-name">{s.name} <Badge>{s.status}</Badge></h1>
-          <p>Admission No. <b>{s.admission_no}</b> · Roll No. <b>{s.roll_no || "—"}</b> · <b>{s.class_name} - {s.section}</b></p>
-          <p>{s.mobile}{s.email && ` · ${s.email}`}</p></div>
+        <Badge>{s.status}</Badge>
+        <div><h1 data-testid="profile-student-name">{s.name}</h1>
+          <p>Roll No. : <b>{s.roll_no || "—"}</b> &nbsp;|&nbsp; Class : <b>{s.class_name} - {s.section}</b> &nbsp;|&nbsp; Adm. No. : <b>{s.admission_no}</b></p></div>
+        <div className="erp-contact" data-testid="profile-contact"><span><Phone size={16} /> {s.mobile}</span><span><Mail size={16} /> {s.email || "No email"}</span><span><MapPin size={16} /> {s.address || "No address"}</span></div>
         <div className="erp-pagehead-actions no-print">
           <Link className="erp-btn" to={`/erp/students/${id}/edit`} data-testid="profile-edit-button"><Pencil size={15} /> Edit Profile</Link>
           <button className="erp-btn ghost" onClick={() => window.print()} data-testid="profile-print-button"><Printer size={15} /> Print</button>
           <Link className="erp-btn ghost" to={`/erp/students/${id}/id-card`} data-testid="profile-id-card-button">ID Card</Link>
           <Link className="erp-btn ghost" to={`/erp/students/${id}/report-card`} data-testid="profile-report-card-button">Report Card</Link>
           <Link className="erp-btn ghost" to={`/erp/students/${id}/certificates`} data-testid="profile-certificates-button">Certificates</Link>
+          <Link className="erp-btn ghost" to={`/erp/students/${id}/admission-receipt`} data-testid="profile-admission-receipt-button">Admission Receipt</Link>
         </div>
       </section>
       <div className="erp-grid three">
@@ -76,7 +78,7 @@ export default function StudentProfile() {
             <Info label="Admission Date" value={shortDate(s.admission_date)} /><Info label="Medium" value={s.medium} /><Info label="Previous School" value={s.previous_school} /><Info label="Medical" value={s.medical_condition} />
             <Info label="Aadhaar No." value={s.aadhaar_no} /><Info label="APAAR / ABC ID" value={s.apaar_id} /><Info label="PEN No." value={s.pen_no} /><Info label="Religion" value={s.religion} />
             <Info label="Caste" value={s.caste} /><Info label="Caste Category" value={s.caste_category} /><Info label="Previous Class" value={s.previous_class} /><Info label="Leaving Certificate No." value={s.leaving_certificate_no} />
-            <Info label="Last Exam Passed" value={s.last_exam_passed} /></div>
+            <Info label="Last Exam Passed" value={s.last_exam_passed} /><Info label="Birth Place" value={s.birth_place} /><Info label="Mother Tongue" value={s.mother_tongue} /><Info label="Admission Quota" value={s.admission_quota} /></div>
           <Info label="Address" value={s.address} />
         </Card>
         <Card title="Attendance" icon={CalendarCheck} testid="profile-attendance">
@@ -107,6 +109,9 @@ export default function StudentProfile() {
             <div className="erp-infos"><Info label="Account Holder" value={s.bank_account_holder} /><Info label="Account Number" value={s.bank_account_no} /><Info label="Bank & Branch" value={s.bank_name} /><Info label="IFSC" value={s.bank_ifsc} /></div>
           </Card>
           <Documents studentId={id} files={files} reload={reload} />
+          <Card title="Certificates Issued" icon={FileText} testid="profile-certificates-issued">
+            {certificates.length ? <ul className="erp-list">{certificates.map((c) => <li key={c.id}><i className="dot exam" /><div><b>{c.kind}</b><span>No. {c.number} · {shortDate(c.issued_on)} · by {c.issued_by || "—"}</span></div></li>)}</ul> : <Empty>No certificate issued yet. Use the Certificates button above.</Empty>}
+          </Card>
           <Card title="Recent Activities" icon={Zap} className="no-print">
             {activities.length ? <ul className="erp-list">{activities.map((a) => <li key={a.id}><i className={`dot ${a.kind}`} /><div><b>{a.text}</b><span>{timeAgo(a.created_at)}</span></div></li>)}</ul> : <Empty>Nothing yet.</Empty>}
           </Card>

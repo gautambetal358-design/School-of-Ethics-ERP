@@ -11,7 +11,7 @@ const BLANK = {
   emergency_contact: "", medical_condition: "", remarks: "", status: "Active",
   aadhaar_no: "", apaar_id: "", pen_no: "", religion: "", caste: "", caste_category: "", previous_class: "", leaving_certificate_no: "", last_exam_passed: "",
   father_occupation: "", father_income: "", father_mobile: "", mother_occupation: "", mother_income: "", mother_mobile: "",
-  bank_account_holder: "", bank_account_no: "", bank_name: "", bank_ifsc: "", enquiry_id: "",
+  bank_account_holder: "", bank_account_no: "", bank_name: "", bank_ifsc: "", birth_place: "", mother_tongue: "", admission_quota: "Regular", enquiry_id: "",
 };
 const CATEGORIES = ["General", "OBC", "SC", "ST", "VJ/NT", "SBC", "EWS", "Other"];
 const DOCS = [["birth_certificate", "Birth Certificate"], ["transfer_certificate", "Transfer Certificate"], ["identity", "Aadhaar / Identity Document"], ["other", "Other Document"]];
@@ -84,6 +84,8 @@ export default function StudentForm() {
             <Field label="Gender" required><select {...bind("gender")}><option>Male</option><option>Female</option><option>Other</option></select></Field>
             <Field label="Blood Group"><select {...bind("blood_group")}><option value="">Not known</option>{["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"].map((b) => <option key={b}>{b}</option>)}</select></Field>
             <Field label="Nationality"><input {...bind("nationality")} /></Field>
+            <Field label="Birth Place"><input {...bind("birth_place")} /></Field>
+            <Field label="Mother Tongue"><input {...bind("mother_tongue")} /></Field>
             <Field label="Status"><select {...bind("status")}>{meta.statuses.map((s) => <option key={s}>{s}</option>)}</select></Field>
             <Field label="Aadhaar No."><input inputMode="numeric" maxLength={14} {...bind("aadhaar_no")} placeholder="12-digit number" /></Field>
             <Field label="APAAR ID / ABC ID"><input {...bind("apaar_id")} /></Field>
@@ -104,6 +106,7 @@ export default function StudentForm() {
               <Field label="Section" required><select {...bind("section")}>{meta.sections.map((s) => <option key={s}>{s}</option>)}</select></Field>
               <Field label="Roll Number"><input {...bind("roll_no")} /></Field>
               <Field label="Admission Date" required><input type="date" required {...bind("admission_date")} /></Field>
+              <Field label="Admission Quota"><input {...bind("admission_quota")} placeholder="Regular, RTE, Management…" /></Field>
               <Field label="Previous School"><input {...bind("previous_school")} /></Field>
               <Field label="Previous Class"><input {...bind("previous_class")} /></Field>
               <Field label="Leaving Certificate No."><input {...bind("leaving_certificate_no")} /></Field>

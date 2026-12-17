@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { Show, UserButton } from "@clerk/react";
-import { BarChart3, Briefcase, LayoutGrid, CalendarCheck, ClipboardList, Inbox, Crown, GraduationCap, Home, Search, UserCog, Users, Wallet } from "lucide-react";
+import { BookOpen, Settings as SettingsIcon, BarChart3, Briefcase, LayoutGrid, CalendarCheck, ClipboardList, Inbox, Crown, GraduationCap, Home, Search, UserCog, Users, Wallet } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 import { useLoad } from "@/erp/api";
 import { Loading } from "@/erp/ui";
+import { Portal } from "@/erp/Admin";
 
 const LINKS = [
   ["/erp", "Dashboard", Home, "dashboard:read"],
+  ["/erp/administration", "Administration", BookOpen, "admission:read"],
   ["/erp/admissions", "Admissions", Inbox, "admission:read"],
   ["/erp/students", "Students", Users, "student:read"],
   ["/erp/staff", "Teachers & Staff", Briefcase, "staffmember:read"],
@@ -17,15 +19,8 @@ const LINKS = [
   ["/erp/reports", "Reports", BarChart3, "report:read"],
   ["/erp/modules", "More Modules", LayoutGrid, "register:read"],
   ["/erp/users", "Users", UserCog, "user:manage"],
+  ["/erp/settings", "Settings", SettingsIcon, "student:read"],
 ];
-
-const Pending = ({ me }) => (
-  <div className="erp-auth" data-testid="erp-pending-screen">
-    <h1>Waiting for approval</h1>
-    <p>You are signed in as <b>{me.email}</b>, but this account has not been given ERP access yet. Ask the school administrator to approve it on the Users page, then refresh this page.</p>
-    <div className="erp-pending-actions"><UserButton /><Link to="/" data-testid="pending-back-to-website">Back to website</Link></div>
-  </div>
-);
 
 function Shell() {
   const navigate = useNavigate();
@@ -33,7 +28,7 @@ function Shell() {
   const { data: me, error } = useLoad("/me");
   const { data: meta } = useLoad(me && me.role !== "pending" ? "/meta" : "");
   if (!me) return <Loading error={error} />;
-  if (me.role === "pending") return <Pending me={me} />;
+  if (me.role === "pending") return <Portal me={me} />;
   if (!meta) return <Loading />;
   const links = LINKS.filter(([, , , perm]) => me.perms.includes(perm));
   const can = (perm) => me.perms.includes(perm);
@@ -59,7 +54,7 @@ function Shell() {
         <footer className="erp-foot">© 2026 School of Ethics. All rights reserved.</footer>
       </div>
       <nav className="erp-bottom">
-        {links.filter(([to]) => links.length <= 5 || !["/erp/exams", "/erp/attendance"].includes(to)).filter(([to]) => !["/erp/users", "/erp/staff", "/erp/reports", "/erp/admissions"].includes(to)).map(([to, label, Icon]) => <NavLink key={to} to={to} end={to === "/erp"}><Icon size={20} /><span>{label.split(" ")[0]}</span></NavLink>)}
+        {links.filter(([to]) => links.length <= 5 || !["/erp/exams", "/erp/attendance"].includes(to)).filter(([to]) => !["/erp/users", "/erp/staff", "/erp/reports", "/erp/admissions", "/erp/settings", "/erp/administration"].includes(to)).map(([to, label, Icon]) => <NavLink key={to} to={to} end={to === "/erp"}><Icon size={20} /><span>{label.split(" ")[0]}</span></NavLink>)}
       </nav>
       <Toaster position="top-right" richColors />
     </div>

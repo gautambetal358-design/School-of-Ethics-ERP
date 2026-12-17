@@ -25,7 +25,7 @@ IST = ZoneInfo("Asia/Kolkata")
 CLASSES = ["Nursery", "Jr. KG", "Sr. KG"] + [f"Class {n}" for n in range(1, 13)]
 SECTIONS = ["A", "B", "C"]
 STATUSES = ["Active", "On Hold", "Inactive"]
-PAYMENT_MODES = ["Cash", "UPI", "Card", "Bank Transfer"]
+PAYMENT_MODES = ["Cash", "UPI", "Card", "Net Banking", "Bank Transfer"]
 DOC_KINDS = ["photo", "birth_certificate", "transfer_certificate", "identity", "other"]
 MAX_BYTES = 8 * 1024 * 1024
 
@@ -49,7 +49,7 @@ STAFF_PERMS = {
     "staffmember:read", "admission:read", "admission:write", "reminder:read", "register:read", "register:write", "report:read",
 }
 PERMS = {
-    "admin": STAFF_PERMS | {"student:delete", "feestructure:write", "user:manage", "sample:delete", "file:delete", "staffmember:write", "staffmember:delete", "register:delete"},
+    "admin": STAFF_PERMS | {"student:delete", "feestructure:write", "user:manage", "sample:delete", "file:delete", "staffmember:write", "staffmember:delete", "register:delete", "settings:write", "concession:write"},
     "staff": STAFF_PERMS,
     "teacher": {"attendance:read", "attendance:write", "marks:read", "marks:write"},
     "pending": set(),
@@ -72,7 +72,45 @@ def _clerk_profile(user_id: str) -> dict:  # one Clerk lookup on first sign-in, 
     emails = body["email_addresses"]
     is_admin = any(e["email_address"].lower() in admins and (e.get("verification") or {}).get("status") == "verified" for e in emails)
     name = " ".join(p for p in [body.get("first_name"), body.get("last_name")] if p)
-    return {"is_admin": is_admin, "email": emails[0]["email_address"] if emails else "", "name": name}
+    verified = [e["email_address"].lower() for e in emails if (e.get("verification") or {}).get("status") == "verified"]
+    return {"is_admin": is_admin, "email": emails[0]["email_address"] if emails else "", "name": name, "verified": verified}
+
+
+async def verified_emails(member: dict) -> list[str]:
+    if "verified_emails" not in member:  # accounts created before this field existed
+        profile = await run_in_threadpool(_clerk_profile, member["user_id"])
+        await db.users.update_one({"user_id": member["user_id"]}, {"$set": {"verified_emails": profile["verified"]}})
+        return profile["verified"]
+    return member["verified_emails"]
+
+
+async def class_scope(member: dict):
+    """None = every class. A teacher gets only the classes on their staff record (matched by verified email)."""
+    if member["role"] != "teacher":
+        return None
+    emails, scope = await verified_emails(member), set()
+    async for p in db.staff_members.find({"is_deleted": {"$ne": True}, "email": {"$nin": ["", None]}}, {"_id": 0, "email": 1, "assignments": 1, "class_teacher_of": 1}):
+        if p["email"].strip().lower() in emails:
+            scope |= {(a["class_name"], a["section"]) for a in p.get("assignments", [])}
+            if " - " in p.get("class_teacher_of", ""):
+                scope.add(tuple(p["class_teacher_of"].rsplit(" - ", 1)))
+    return scope
+
+
+async def check_scope(member: dict, class_name: str, section: str) -> None:
+    scope = await class_scope(member)
+    if scope is not None and (class_name, section) not in scope:
+        raise HTTPException(status_code=403, detail="This class is not assigned to you")
+
+
+async def my_classes(member: dict):
+    scope = await class_scope(member)
+    return None if scope is None else [{"class_name": c, "section": s} for c, s in sorted(scope, key=lambda x: (CLASSES.index(x[0]), x[1]))]
+
+
+async def concession_of(student_id: str) -> float:
+    rows = await db.concessions.aggregate([{"$match": {"student_id": student_id, "is_deleted": False}}, {"$group": {"_id": None, "t": {"$sum": "$amount"}}}]).to_list(1)
+    return rows[0]["t"] if rows else 0
 
 
 async def current_member(user: dict = Depends(require_user)) -> dict:
@@ -85,7 +123,7 @@ async def current_member(user: dict = Depends(require_user)) -> dict:
         try:
             member = await db.users.find_one_and_update(
                 {"user_id": uid},
-                {"$setOnInsert": {"user_id": uid, "role": role, "email": profile["email"], "name": profile["name"], "created_at": now_iso()}},
+                {"$setOnInsert": {"user_id": uid, "role": role, "email": profile["email"], "name": profile["name"], "verified_emails": profile["verified"], "created_at": now_iso()}},
                 upsert=True, projection={"_id": 0}, return_document=ReturnDocument.AFTER)
         except DuplicateKeyError:
             member = await db.users.find_one({"user_id": uid}, {"_id": 0})
@@ -154,10 +192,10 @@ async def get_student(student_id: str) -> dict:
     return student
 
 
-def fee_summary(heads: list[dict], paid: float) -> dict:
+def fee_summary(heads: list[dict], paid: float, concession: float = 0) -> dict:
     """Spreads what was paid across the fee heads in due-date order."""
     total = sum(h["amount"] for h in heads)
-    left, dues, overdue, overdue_since, next_due = paid, [], 0.0, None, None
+    left, dues, overdue, overdue_since, next_due = paid + concession, [], 0.0, None, None
     for h in sorted(heads, key=lambda h: h["due_date"]):
         covered = min(left, h["amount"])
         left -= covered
@@ -172,29 +210,30 @@ def fee_summary(heads: list[dict], paid: float) -> dict:
             status = "Upcoming"
             next_due = next_due or h["due_date"]
         dues.append({**h, "balance": balance, "status": status})
-    return {"total": total, "paid": paid, "outstanding": max(total - paid, 0), "overdue": overdue,
+    return {"total": total, "paid": paid, "concession": concession, "outstanding": max(total - paid - concession, 0), "overdue": overdue,
             "overdue_since": overdue_since, "next_due": overdue_since or next_due, "dues": dues}
 
 
-async def fee_context() -> tuple[dict, dict]:
+async def fee_context() -> tuple[dict, dict, dict]:
     structures = {s["class_name"]: s["heads"] async for s in db.fee_structures.find({}, {"_id": 0})}
     paid = {p["_id"]: p["total"] async for p in db.payments.aggregate([{"$group": {"_id": "$student_id", "total": {"$sum": "$amount"}}}])}
-    return structures, paid
+    conc = {c["_id"]: c["total"] async for c in db.concessions.aggregate([{"$match": {"is_deleted": False}}, {"$group": {"_id": "$student_id", "total": {"$sum": "$amount"}}}])}
+    return structures, paid, conc
 
 
 # ---------- Meta + dashboard ----------
 @router.get("/meta")
-async def meta(_: dict = Depends(require("attendance:read"))):
+async def meta(member: dict = Depends(require("attendance:read"))):
     return {"classes": CLASSES, "sections": SECTIONS, "statuses": STATUSES, "payment_modes": PAYMENT_MODES,
-            "doc_kinds": DOC_KINDS, "has_sample": await db.students.count_documents({"is_sample": True}) > 0}
+            "doc_kinds": DOC_KINDS, "my_classes": await my_classes(member), "has_sample": await db.students.count_documents({"is_sample": True}) > 0}
 
 
 @router.get("/dashboard")
 async def dashboard(_: dict = Depends(require("dashboard:read"))):
     students = await db.students.find({"status": {"$ne": "Inactive"}}, {"_id": 0, "id": 1, "class_name": 1, "admission_date": 1}).to_list(10000)
-    structures, paid = await fee_context()
+    structures, paid, conc = await fee_context()
     collected = sum(paid.values())
-    outstanding = sum(fee_summary(structures.get(s["class_name"], []), paid.get(s["id"], 0))["outstanding"] for s in students)
+    outstanding = sum(fee_summary(structures.get(s["class_name"], []), paid.get(s["id"], 0), conc.get(s["id"], 0))["outstanding"] for s in students)
     marked = {r["_id"]: r["n"] async for r in db.attendance.aggregate([{"$match": {"date": today()}}, {"$group": {"_id": "$status", "n": {"$sum": 1}}}])}
     present, absent = marked.get("P", 0), marked.get("A", 0)
     month_ago = (datetime.now(IST).date() - timedelta(days=30)).isoformat()
@@ -261,6 +300,9 @@ class StudentIn(BaseModel):
     bank_account_no: str = Field(default="", max_length=30)
     bank_name: str = Field(default="", max_length=120)
     bank_ifsc: str = Field(default="", max_length=15)
+    birth_place: str = Field(default="", max_length=80)
+    mother_tongue: str = Field(default="", max_length=40)
+    admission_quota: str = Field(default="Regular", max_length=40)
     enquiry_id: str = Field(default="", max_length=60)
 
 
@@ -351,10 +393,14 @@ async def delete_student(student_id: str, _: dict = Depends(require("student:del
 
 @router.get("/students/{student_id}/profile")
 async def student_profile(student_id: str, _: dict = Depends(require("student:read"))):
-    student = await get_student(student_id)
+    return await profile_data(await get_student(student_id))
+
+
+async def profile_data(student: dict) -> dict:
+    student_id = student["id"]
     structure = await db.fee_structures.find_one({"class_name": student["class_name"]}, {"_id": 0})
     payments = await db.payments.find({"student_id": student_id}, {"_id": 0}).sort("date", -1).to_list(500)
-    fees = fee_summary(structure["heads"] if structure else [], sum(p["amount"] for p in payments))
+    fees = fee_summary(structure["heads"] if structure else [], sum(p["amount"] for p in payments), await concession_of(student_id))
     rows = await db.attendance.find({"student_id": student_id}, {"_id": 0, "date": 1, "status": 1}).to_list(2000)
     months: dict = {}
     for r in rows:
@@ -363,6 +409,7 @@ async def student_profile(student_id: str, _: dict = Depends(require("student:re
     present = sum(1 for r in rows if r["status"] == "P")
     return {
         "student": student, "fees": fees, "payments": payments,
+        "certificates": await db.issued_certificates.find({"student_id": student_id}, {"_id": 0}).sort("created_at", -1).to_list(100),
         "attendance": {"present": present, "absent": len(rows) - present,
                        "percent": round(present * 100 / len(rows), 1) if rows else None,
                        "monthly": [months[k] for k in sorted(months)][-6:]},
@@ -471,7 +518,7 @@ async def record_payment(body: PaymentIn, member: dict = Depends(require("paymen
         raise HTTPException(status_code=422, detail="Unknown payment mode")
     structure = await db.fee_structures.find_one({"class_name": student["class_name"]}, {"_id": 0})
     already = await db.payments.aggregate([{"$match": {"student_id": student["id"]}}, {"$group": {"_id": None, "t": {"$sum": "$amount"}}}]).to_list(1)
-    outstanding = fee_summary(structure["heads"] if structure else [], already[0]["t"] if already else 0)["outstanding"]
+    outstanding = fee_summary(structure["heads"] if structure else [], already[0]["t"] if already else 0, await concession_of(student["id"]))["outstanding"]
     if body.amount > outstanding:
         raise HTTPException(status_code=409, detail=f"Amount is more than the outstanding balance of ₹{outstanding:,.0f}")
     payment = {"id": str(uuid.uuid4()), "receipt_no": f"RCP-{await next_number('receipt'):04d}", "student_id": student["id"],
@@ -490,17 +537,17 @@ async def read_receipt(payment_id: str, _: dict = Depends(require("fee:read"))):
     student = await db.students.find_one({"id": payment["student_id"]}, {"_id": 0}) or {}
     structure = await db.fee_structures.find_one({"class_name": student.get("class_name")}, {"_id": 0})
     paid = sum([p["amount"] async for p in db.payments.find({"student_id": payment["student_id"]}, {"amount": 1})])
-    return {"payment": payment, "student": student, "fees": fee_summary(structure["heads"] if structure else [], paid)}
+    return {"payment": payment, "student": student, "fees": fee_summary(structure["heads"] if structure else [], paid, await concession_of(payment["student_id"]))}
 
 
 @router.get("/fees/overview")
 async def fees_overview(class_name: str = "", _: dict = Depends(require("fee:read"))):
     query = {"status": {"$ne": "Inactive"}, **({"class_name": class_name} if class_name else {})}
     students = await db.students.find(query, {"_id": 0}).to_list(10000)
-    structures, paid = await fee_context()
+    structures, paid, conc = await fee_context()
     rows, outstanding = [], 0.0
     for s in students:
-        f = fee_summary(structures.get(s["class_name"], []), paid.get(s["id"], 0))
+        f = fee_summary(structures.get(s["class_name"], []), paid.get(s["id"], 0), conc.get(s["id"], 0))
         outstanding += f["outstanding"]
         if f["overdue"] > 0:
             days = (date.fromisoformat(today()) - date.fromisoformat(f["overdue_since"])).days
@@ -535,7 +582,8 @@ class AttendanceIn(BaseModel):
 
 @router.get("/attendance")
 async def read_attendance(class_name: str, section: str, date: str = Query(pattern=r"^\d{4}-\d{2}-\d{2}$"),
-                          _: dict = Depends(require("attendance:read"))):
+                          member: dict = Depends(require("attendance:read"))):
+    await check_scope(member, class_name, section)
     students = await db.students.find({"class_name": class_name, "section": section, "status": "Active"},
                                       {"_id": 0, "id": 1, "name": 1, "roll_no": 1}).sort("roll_no", 1).to_list(500)
     marked = {r["student_id"]: r["status"] async for r in db.attendance.find({"date": date, "student_id": {"$in": [s["id"] for s in students]}}, {"_id": 0})}
@@ -543,7 +591,8 @@ async def read_attendance(class_name: str, section: str, date: str = Query(patte
 
 
 @router.put("/attendance")
-async def save_attendance(body: AttendanceIn, _: dict = Depends(require("attendance:write"))):
+async def save_attendance(body: AttendanceIn, member: dict = Depends(require("attendance:write"))):
+    await check_scope(member, body.class_name, body.section)
     if body.date > today():
         raise HTTPException(status_code=422, detail="Attendance cannot be marked for a future date")
     allowed = {s["id"] async for s in db.students.find({"class_name": body.class_name, "section": body.section, "status": "Active"}, {"id": 1})}
@@ -578,7 +627,8 @@ async def marks_options(_: dict = Depends(require("marks:read"))):
 
 
 @router.get("/marks")
-async def read_marks(class_name: str, section: str, exam: str, subject: str, _: dict = Depends(require("marks:read"))):
+async def read_marks(class_name: str, section: str, exam: str, subject: str, member: dict = Depends(require("marks:read"))):
+    await check_scope(member, class_name, section)
     students = await db.students.find({"class_name": class_name, "section": section, "status": "Active"},
                                       {"_id": 0, "id": 1, "name": 1, "roll_no": 1}).sort("roll_no", 1).to_list(500)
     found = {m["student_id"]: m async for m in db.marks.find({"exam": exam, "subject": subject, "student_id": {"$in": [s["id"] for s in students]}}, {"_id": 0})}
@@ -588,7 +638,8 @@ async def read_marks(class_name: str, section: str, exam: str, subject: str, _: 
 
 
 @router.put("/marks")
-async def save_marks(body: MarksIn, _: dict = Depends(require("marks:write"))):
+async def save_marks(body: MarksIn, member: dict = Depends(require("marks:write"))):
+    await check_scope(member, body.class_name, body.section)
     if any(e.marks > body.max_marks for e in body.entries):
         raise HTTPException(status_code=422, detail="Marks cannot be more than the maximum marks")
     allowed = {s["id"] async for s in db.students.find({"class_name": body.class_name, "section": body.section}, {"id": 1})}

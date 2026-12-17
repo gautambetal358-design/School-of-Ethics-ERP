@@ -156,11 +156,11 @@ async def send_fee_reminders() -> dict:
     """One email per student per fee head, REMINDER_DAYS before its due date. Safe to run more than once a day."""
     db = erp.db
     target = (datetime.now(IST).date() + timedelta(days=REMINDER_DAYS)).isoformat()
-    structures, paid = await fee_context()
+    structures, paid, conc = await fee_context()
     students = await db.students.find({"status": {"$ne": "Inactive"}, "email": {"$nin": ["", None]}}, {"_id": 0}).to_list(10000)
     sent = failed = 0
     for s in students:
-        for due in fee_summary(structures.get(s["class_name"], []), paid.get(s["id"], 0))["dues"]:
+        for due in fee_summary(structures.get(s["class_name"], []), paid.get(s["id"], 0), conc.get(s["id"], 0))["dues"]:
             if due["balance"] <= 0 or due["due_date"] != target:
                 continue
             key = f"{s['id']}|{due['name']}|{due['due_date']}"

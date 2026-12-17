@@ -4,6 +4,7 @@ import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { BarChart3, CheckCircle2, Download, Eye, GraduationCap, PauseCircle, Pencil, Phone, Search, Trash2, UserPlus, Users, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { downloadCsv, errorText, useApi, useLoad } from "@/erp/api";
+import { ActivitiesCard, QuickActions } from "@/erp/Admin";
 import { Badge, Card, Empty, Kpi, Loading, PageHead, Photo } from "@/erp/ui";
 
 const COLORS = ["#5b4be0", "#3b82f6", "#22b8a7", "#f59e42", "#ec4899", "#8b5cf6", "#06b6d4", "#84cc16"];
@@ -64,6 +65,7 @@ export default function Students() {
             </tr>))}</tbody>
         </table></div> : <Empty>No students match these filters.</Empty>}
       </Card>
+      <div className="erp-grid two"><ActivitiesCard /><QuickActions students={data.students} onExport={exportList} reload={reload} query={new URLSearchParams(filters.filter(([k]) => k !== "q" && k !== "status")).toString()} /></div>
       <Card title="Class-wise Student Distribution" icon={BarChart3} testid="students-distribution">
         {data.distribution.length ? <div className="erp-dist">
           <div className="erp-donut"><ResponsiveContainer width="100%" height={210}><PieChart><Pie data={data.distribution} dataKey="count" nameKey="class_name" innerRadius={62} outerRadius={92} paddingAngle={2}>{data.distribution.map((d, i) => <Cell key={d.class_name} fill={COLORS[i % COLORS.length]} />)}</Pie><Tooltip /></PieChart></ResponsiveContainer><div className="erp-donut-center"><b>{data.stats.total}</b><span>Total</span></div></div>

@@ -63,3 +63,26 @@ export function downloadCsv(filename, rows) {
   link.click();
   URL.revokeObjectURL(link.href);
 }
+
+export function parseCsv(text) {
+  const rows = [];
+  let row = [], cell = "", quoted = false;
+  const endRow = () => { row.push(cell); cell = ""; if (row.some((c) => c.trim())) rows.push(row); row = []; };
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) { if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (ch === '"') quoted = false; else cell += ch; }
+    else if (ch === '"') quoted = true;
+    else if (ch === ",") { row.push(cell); cell = ""; }
+    else if (ch === "\n" || ch === "\r") { if (ch === "\r" && text[i + 1] === "\n") i++; endRow(); }
+    else cell += ch;
+  }
+  endRow();
+  const [head = [], ...body] = rows;
+  const keys = head.map((h) => h.replace(/^\ufeff/, "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "_"));
+  return body.map((r) => Object.fromEntries(keys.map((k, i) => [k, r[i] ?? ""])));
+}
+
+// Teachers only see the classes assigned to them; everyone else sees all classes.
+export const classOptions = (meta) => (meta.my_classes ? [...new Set(meta.my_classes.map((c) => c.class_name))] : meta.classes);
+export const sectionOptions = (meta, className) => (meta.my_classes ? meta.my_classes.filter((c) => c.class_name === className).map((c) => c.section) : meta.sections);
+export const firstClass = (meta) => (meta.my_classes ? meta.my_classes[0] || { class_name: "", section: "" } : { class_name: "Class 1", section: "A" });

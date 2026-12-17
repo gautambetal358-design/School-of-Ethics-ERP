@@ -9,6 +9,16 @@ const PrintBar = ({ back, label }) => (
   <div className="erp-inline no-print" style={{ marginBottom: 16 }}><Link className="erp-btn ghost" to={back}>← Back to profile</Link><button className="erp-btn" onClick={() => window.print()} data-testid="print-button"><Printer size={16} /> Print {label}</button></div>
 );
 
+export const CardFace = ({ s }) => (
+  <section className="erp-idcard" data-testid="id-card-paper">
+        <header><GraduationCap size={26} /><div><b>School of Ethics</b><span>Kapasi Road, Kangaon, Hinganghat</span></div></header>
+        <Photo fileId={s.photo_file_id} name={s.name} size={104} />
+        <h2>{s.name}</h2><p>{s.class_name} - {s.section} · Roll No. {s.roll_no || "—"}</p>
+        <dl><dt>Admission No.</dt><dd>{s.admission_no}</dd><dt>Date of Birth</dt><dd>{s.dob ? shortDate(s.dob) : "—"}</dd><dt>Blood Group</dt><dd>{s.blood_group || "—"}</dd><dt>Parent</dt><dd>{s.father_name || s.mother_name || "—"}</dd><dt>Contact</dt><dd>{s.mobile}</dd><dt>Address</dt><dd>{s.address || "—"}</dd></dl>
+        <footer>STUDENT IDENTITY CARD · +91 94047 05804</footer>
+      </section>
+);
+
 export function IdCard() {
   const { id } = useParams();
   const { data: s, error } = useLoad(`/students/${id}`);
@@ -16,13 +26,7 @@ export function IdCard() {
   return (
     <div data-testid="erp-id-card">
       <PrintBar back={`/erp/students/${id}`} label="ID Card" />
-      <section className="erp-idcard" data-testid="id-card-paper">
-        <header><GraduationCap size={26} /><div><b>School of Ethics</b><span>Kapasi Road, Kangaon, Hinganghat</span></div></header>
-        <Photo fileId={s.photo_file_id} name={s.name} size={104} />
-        <h2>{s.name}</h2><p>{s.class_name} - {s.section} · Roll No. {s.roll_no || "—"}</p>
-        <dl><dt>Admission No.</dt><dd>{s.admission_no}</dd><dt>Date of Birth</dt><dd>{s.dob ? shortDate(s.dob) : "—"}</dd><dt>Blood Group</dt><dd>{s.blood_group || "—"}</dd><dt>Parent</dt><dd>{s.father_name || s.mother_name || "—"}</dd><dt>Contact</dt><dd>{s.mobile}</dd><dt>Address</dt><dd>{s.address || "—"}</dd></dl>
-        <footer>STUDENT IDENTITY CARD · +91 94047 05804</footer>
-      </section>
+      <CardFace s={s} />
     </div>
   );
 }

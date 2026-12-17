@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useOutletContext, useParams } from "react-router-dom";
-import { Download, LayoutGrid, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { Printer, Download, LayoutGrid, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { downloadCsv, errorText, money, shortDate, useApi, useLoad } from "@/erp/api";
 import { Badge, Card, Empty, Field, Loading, PageHead } from "@/erp/ui";
@@ -78,7 +78,7 @@ export default function Register() {
         {rows.length ? <div className="erp-table-wrap"><table className="erp-table" data-testid="register-table">
           <thead><tr>{reg.fields.map((f) => <th key={f.name}>{f.label}</th>)}<th>Actions</th></tr></thead>
           <tbody>{rows.map((r) => <tr key={r.id}>{reg.fields.map((f) => <td key={f.name} className={f.type === "textarea" ? "wrap" : ""}>{show(f, r[f.name])}</td>)}
-            <td className="erp-actions"><button title="Edit" onClick={() => setDialog(r)} data-testid={`record-edit-${r.id}`}><Pencil size={16} /></button>{can("register:delete") && <button title="Delete" className="danger" onClick={() => remove(r)} data-testid={`record-delete-${r.id}`}><Trash2 size={16} /></button>}</td></tr>)}</tbody>
+            <td className="erp-actions">{(key === "expenses" || key === "payroll") && <Link title={key === "payroll" ? "Salary slip" : "Cash voucher"} to={`/erp/print/${key}/${r.id}`} className="erp-icon" data-testid={`record-print-${r.id}`}><Printer size={16} /></Link>}<button title="Edit" onClick={() => setDialog(r)} data-testid={`record-edit-${r.id}`}><Pencil size={16} /></button>{can("register:delete") && <button title="Delete" className="danger" onClick={() => remove(r)} data-testid={`record-delete-${r.id}`}><Trash2 size={16} /></button>}</td></tr>)}</tbody>
         </table></div> : <Empty>{reg.rows.length ? "Nothing matches this search." : "No records yet. Use “Add” to create the first one."}</Empty>}
         {totals.length > 0 && rows.length > 0 && <div className="erp-formactions pad"><b data-testid="register-totals">{rows.length} records · {totals.join(" · ")}</b></div>}
       </Card>

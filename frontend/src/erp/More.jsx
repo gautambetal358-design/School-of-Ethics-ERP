@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Link, useOutletContext, useParams } from "react-router-dom";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { BarChart3, CalendarDays, FileText, GraduationCap, Printer } from "lucide-react";
-import { money, shortDate, todayIso, useLoad } from "@/erp/api";
+import { toast } from "sonner";
+import { errorText, money, shortDate, todayIso, useApi, useFileUrl, useLoad } from "@/erp/api";
 import { Card, Empty, Kpi, Loading, PageHead } from "@/erp/ui";
 
 const child = (s) => (s.gender === "Female" ? "daughter" : s.gender === "Male" ? "son" : "child");
@@ -21,14 +22,20 @@ export function Certificate() {
   const { id } = useParams();
   const { data: s, error } = useLoad(`/students/${id}`);
   const [type, setType] = useState("bonafide");
+  const api = useApi();
+  const { data: settings } = useLoad("/settings");
+  const letterhead = useFileUrl(settings?.letterhead_file_id);
   const [x, setX] = useState({ year: "2026-27", reason: "", leaving: todayIso(), progress: "Good", conduct: "Good", remarks: "", number: "" });
   if (!s) return <Loading error={error} />;
   const bind = (k) => ({ value: x[k], onChange: (e) => setX({ ...x, [k]: e.target.value }), "data-testid": `cert-${k}-input` });
   const title = type === "leaving" ? "School Leaving Certificate" : CERTS[type][0];
+  const issue = async () => {
+    try { const c = await api("post", `/students/${id}/certificates`, { kind: title, number: x.number }); setX((old) => ({ ...old, number: c.number })); toast.success(`Recorded on the student's profile (${c.number})`); setTimeout(() => window.print(), 400); } catch (err) { toast.error(errorText(err)); }
+  };
   return (
     <div data-testid="erp-certificate">
       <p className="erp-crumbs no-print"><Link to="/erp/students">Students</Link> › <Link to={`/erp/students/${id}`}>{s.name}</Link> › Certificates</p>
-      <div className="no-print"><PageHead icon={FileText} title="Certificates" text="Pick a certificate, check the details, then print"><button className="erp-btn" onClick={() => window.print()} data-testid="cert-print-button"><Printer size={16} /> Print / Save PDF</button></PageHead>
+      <div className="no-print"><PageHead icon={FileText} title="Certificates" text="Pick a certificate, check the details, then print"><button className="erp-btn ghost" onClick={() => window.print()} data-testid="cert-print-button"><Printer size={16} /> Print only</button><button className="erp-btn" onClick={issue} data-testid="cert-issue-button"><Printer size={16} /> Record as Issued &amp; Print</button></PageHead>
         <div className="erp-filters">
           <select value={type} onChange={(e) => setType(e.target.value)} data-testid="cert-type-select"><option value="leaving">Leaving Certificate</option>{Object.entries(CERTS).map(([k, [name]]) => <option key={k} value={k}>{name}</option>)}</select>
           <input placeholder="Certificate No." {...bind("number")} /><input placeholder="Academic year" {...bind("year")} />
@@ -36,7 +43,7 @@ export function Certificate() {
           {type === "leaving" && <><input type="date" {...bind("leaving")} /><input placeholder="Progress" {...bind("progress")} /><input placeholder="Conduct" {...bind("conduct")} /><input placeholder="Remarks" {...bind("remarks")} /></>}
         </div></div>
       <section className="erp-receipt erp-cert" data-testid="certificate-paper">
-        <header><GraduationCap size={40} /><div><h2>School of Ethics</h2><p>S.R.105/2, Kapasi Road, Kangaon, Th. Hinganghat, Dist. Wardha - 442304 · +91 94047 05804</p></div></header>
+        {letterhead ? <img src={letterhead} alt="" className="erp-letterhead" data-testid="certificate-letterhead" /> : <header><GraduationCap size={40} /><div><h2>School of Ethics</h2><p>S.R.105/2, Kapasi Road, Kangaon, Th. Hinganghat, Dist. Wardha - 442304 · +91 94047 05804</p></div></header>}
         <h3>{title.toUpperCase()}</h3>
         <div className="erp-receipt-meta"><div><span>Certificate No.</span><b>{x.number || "________"}</b></div><div><span>Date</span><b>{shortDate(todayIso())}</b></div></div>
         {type === "leaving" ? <table><tbody>{LEAVING(s, x).map(([label, value], i) => <tr key={label}><td>{i + 1}. {label}</td><td>{value || "—"}</td></tr>)}</tbody></table> : <p className="erp-cert-text" data-testid="certificate-text">{CERTS[type][1](s, x)}</p>}

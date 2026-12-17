@@ -18,6 +18,7 @@ import Staff from "@/erp/Staff";
 import Register, { Modules } from "@/erp/Register";
 import { AttendanceReport, IdCard, ReportCard } from "@/erp/Extras";
 import { Certificate, Reports, TimetableGrid } from "@/erp/More";
+import { Administration, AdmissionReceipt, GeneralRegister, IdCards, PrintDoc, Settings } from "@/erp/Admin";
 import "@/erp/erp.css";
 
 // Clerk loads only for the ERP and sign-in pages, so the public website never waits on it.
@@ -56,6 +57,12 @@ export default function App() {
             <Route path="staff" element={<Staff />} />
             <Route path="modules" element={<Modules />} />
             <Route path="reports" element={<Reports />} />
+            <Route path="administration" element={<Administration />} />
+            <Route path="general-register" element={<GeneralRegister />} />
+            <Route path="id-cards" element={<IdCards />} />
+            <Route path="settings" element={<Settings />} />
+            <Route path="print/:key/:id" element={<PrintDoc />} />
+            <Route path="students/:id/admission-receipt" element={<AdmissionReceipt />} />
             <Route path="timetable" element={<TimetableGrid />} />
             <Route path="students/:id/certificates" element={<Certificate />} />
             <Route path="r/:key" element={<Register />} />

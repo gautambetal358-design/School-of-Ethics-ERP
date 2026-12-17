@@ -147,6 +147,7 @@ async def delete_record(key: str, record_id: str, _: dict = Depends(require("reg
 
 @router.get("/attendance/report")
 async def attendance_report(class_name: str, section: str, month: str, _: dict = Depends(require("attendance:read"))):
+    await erp.check_scope(_, class_name, section)
     """Monthly present/absent count per student (month = YYYY-MM)."""
     students = await erp.db.students.find({"class_name": class_name, "section": section, "status": {"$ne": "Inactive"}}, {"_id": 0, "id": 1, "name": 1, "roll_no": 1}).sort("roll_no", 1).to_list(500)
     tally: dict = {}
@@ -168,9 +169,9 @@ async def _module_rows(key: str, query: dict | None = None) -> list[dict]:
 @router.get("/notifications")
 async def notifications(_: dict = Depends(require("dashboard:read"))):
     db = erp.db
-    structures, paid = await fee_context()
+    structures, paid, conc = await fee_context()
     students = await db.students.find({"status": {"$ne": "Inactive"}}, {"_id": 0, "id": 1, "class_name": 1}).to_list(10000)
-    overdue = sum(1 for s in students if fee_summary(structures.get(s["class_name"], []), paid.get(s["id"], 0))["overdue"] > 0)
+    overdue = sum(1 for s in students if fee_summary(structures.get(s["class_name"], []), paid.get(s["id"], 0), conc.get(s["id"], 0))["overdue"] > 0)
     items = [
         (await db.enquiries.count_documents({"stage": {"$in": [None, "New"]}}), "new website enquiries to follow up", "/erp/admissions"),
         (overdue, "students with overdue fees", "/erp/fees"),
@@ -190,10 +191,10 @@ async def reports(_: dict = Depends(require("report:read"))):
         months.setdefault(p["date"][:7], {"collected": 0, "expenses": 0})["collected"] += p["amount"]
     for e in await _module_rows("expenses"):
         months.setdefault(e["date"][:7], {"collected": 0, "expenses": 0})["expenses"] += e["amount"] or 0
-    structures, paid = await fee_context()
+    structures, paid, conc = await fee_context()
     students = await db.students.find({"status": {"$ne": "Inactive"}}, {"_id": 0, "id": 1, "class_name": 1}).to_list(10000)
     class_of = {s["id"]: s["class_name"] for s in students}
-    outstanding = sum(fee_summary(structures.get(s["class_name"], []), paid.get(s["id"], 0))["outstanding"] for s in students)
+    outstanding = sum(fee_summary(structures.get(s["class_name"], []), paid.get(s["id"], 0), conc.get(s["id"], 0))["outstanding"] for s in students)
     results: dict = {}
     async for m in db.marks.find({}, {"_id": 0, "student_id": 1, "exam": 1, "marks": 1, "max_marks": 1}):
         if m["student_id"] in class_of:
