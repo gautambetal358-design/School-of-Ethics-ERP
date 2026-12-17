@@ -2,7 +2,7 @@ export const content = {
   en: {
     switchLabel: "मराठी",
     topbar: "Admissions Open for Academic Year 2027–28",
-    nav: { about: "Our School", academics: "Learning", campus: "Campus", admissions: "Admissions", gallery: "School Life", enquire: "Enquire" },
+    nav: { about: "Our School", academics: "Learning", campus: "Campus", admissions: "Admissions", gallery: "School Life", enquire: "Enquire", erp: "ERP Login" },
     hero: {
       kicker: "SCHOOL OF ETHICS",
       title: ["A school for ", "curious minds", " and good hearts."],
@@ -113,7 +113,7 @@ export const content = {
   mr: {
     switchLabel: "English",
     topbar: "शैक्षणिक वर्ष २०२७–२८ साठी प्रवेश सुरू",
-    nav: { about: "आमची शाळा", academics: "शिक्षण", campus: "परिसर", admissions: "प्रवेश", gallery: "शालेय जीवन", enquire: "चौकशी" },
+    nav: { about: "आमची शाळा", academics: "शिक्षण", campus: "परिसर", admissions: "प्रवेश", gallery: "शालेय जीवन", enquire: "चौकशी", erp: "ERP लॉगिन" },
     hero: {
       kicker: "स्कूल ऑफ एथिक्स",
       title: ["", "जिज्ञासू बुद्धी", " आणि संवेदनशील मनांसाठी एक शाळा."],

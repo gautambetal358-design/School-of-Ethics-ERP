@@ -297,3 +297,7 @@ html { scroll-behavior: smooth !important; }
 .admitdetails li { font-weight: 700; color: var(--on-primary); }
 
 @media (min-width: 951px) { .mosaic figure { grid-column: span 3; } .mosaic figure.wide { grid-column: span 4; } .mosaic figure.tall { grid-column: span 2; } }
+
+.erp-login { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: var(--radius); background: var(--accent); color: var(--on-accent) !important; font-size: 13px; font-weight: 700; white-space: nowrap; transition: filter .25s; }
+.erp-login:hover { filter: brightness(1.1); }
+@media (max-width: 560px) { .erp-login { padding: 9px 10px; font-size: 12px; } .logo { width: 120px; } .lang-toggle { padding: 9px 10px; } }

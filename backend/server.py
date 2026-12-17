@@ -14,6 +14,8 @@ import uuid
 from datetime import datetime, timezone
 from email_service import send_email, enquiry_email
 from sheets_service import append_enquiry_row
+from clerk_auth import clerk_router
+import erp
 
 
 ROOT_DIR = Path(__file__).parent
@@ -26,7 +28,27 @@ db = client[os.environ['DB_NAME']]
 
 # One entry per collection: every field a route filters, sorts or dedupes on. Add the index in the same edit as the query.
 INDEXES: dict[str, list[IndexModel]] = {
-    "enquiries": [IndexModel([("id", ASCENDING)], name="id", unique=True)],
+    "enquiries": [IndexModel([("id", ASCENDING)], name="id", unique=True), IndexModel([("created_at", DESCENDING)], name="created_desc")],
+    "users": [IndexModel([("user_id", ASCENDING)], name="user_id", unique=True)],
+    "students": [
+        IndexModel([("id", ASCENDING)], name="id", unique=True),
+        IndexModel([("admission_no", ASCENDING)], name="admission_no", unique=True),
+        IndexModel([("class_name", ASCENDING), ("section", ASCENDING), ("roll_no", ASCENDING)], name="class_section_roll"),
+    ],
+    "payments": [
+        IndexModel([("id", ASCENDING)], name="id", unique=True),
+        IndexModel([("student_id", ASCENDING), ("date", DESCENDING)], name="student_date"),
+        IndexModel([("created_at", DESCENDING)], name="created_desc"),
+    ],
+    "attendance": [
+        IndexModel([("date", ASCENDING), ("student_id", ASCENDING)], name="date_student", unique=True),
+        IndexModel([("student_id", ASCENDING)], name="student"),
+    ],
+    "marks": [IndexModel([("student_id", ASCENDING), ("exam", ASCENDING), ("subject", ASCENDING)], name="student_exam_subject", unique=True)],
+    "files": [IndexModel([("id", ASCENDING)], name="id", unique=True), IndexModel([("student_id", ASCENDING)], name="student")],
+    "fee_structures": [IndexModel([("class_name", ASCENDING)], name="class_name", unique=True)],
+    "activities": [IndexModel([("created_at", DESCENDING)], name="created_desc"), IndexModel([("student_id", ASCENDING)], name="student")],
+    "counters": [IndexModel([("name", ASCENDING)], name="name", unique=True)],
     "status_checks": [
         IndexModel([("id", ASCENDING)], name="id", unique=True),
         IndexModel([("timestamp", DESCENDING)], name="timestamp_desc"),
@@ -139,6 +161,9 @@ async def get_status_checks(limit: int = Query(20, ge=1, le=100)):
 
 # Include the router in the main app
 app.include_router(api_router)
+app.include_router(clerk_router)  # /api/clerk/config and /api/__clerk/*
+erp.db = db
+app.include_router(erp.router)
 
 app.add_middleware(
     CORSMiddleware,
@@ -158,6 +183,21 @@ logger = logging.getLogger(__name__)
 @app.on_event("startup")
 async def start_index_build():
     app.state.index_task = asyncio.create_task(ensure_indexes())  # background: a big index build must not block boot
+    app.state.seed_task = asyncio.create_task(seed_erp())
+
+
+async def seed_erp():
+    try:
+        await db.meta.create_index("name", unique=True)  # two workers cannot both seed
+        await erp.seed_sample_data()
+    except Exception as exc:
+        logging.getLogger(__name__).error("ERP sample seed: %s", exc)
+
+
+@app.on_event("startup")
+async def move_retired_roles():
+    for old, new in erp.RETIRED_ROLES.items():
+        await db.users.update_many({"role": old}, {"$set": {"role": new}})
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
