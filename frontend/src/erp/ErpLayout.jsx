@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { Show, UserButton } from "@clerk/react";
-import { BookOpen, Settings as SettingsIcon, BarChart3, Briefcase, LayoutGrid, CalendarCheck, ClipboardList, Inbox, Crown, Home, Search, UserCog, Users, Wallet } from "lucide-react";
+import { BookOpen, Settings as SettingsIcon, BarChart3, Briefcase, LayoutGrid, CalendarCheck, ClipboardList, Inbox, Crown, Home, Menu, Search, X, UserCog, Users, Wallet } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 import { useLoad } from "@/erp/api";
 import { Loading, LOGO } from "@/erp/ui";
 import { Portal } from "@/erp/Admin";
+import { InstallButton } from "@/erp/Install";
 
 const LINKS = [
   ["/erp", "Dashboard", Home, "dashboard:read"],
@@ -25,6 +26,7 @@ const LINKS = [
 function Shell() {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
+  const [menu, setMenu] = useState(false);
   const { data: me, error } = useLoad("/me");
   const { data: meta } = useLoad(me && me.role !== "pending" ? "/meta" : "");
   if (!me) return <Loading error={error} />;
@@ -47,15 +49,25 @@ function Shell() {
       <div className="erp-main">
         <header className="erp-top">
           <form onSubmit={search} className="erp-search" style={can("student:read") ? undefined : { visibility: "hidden" }}><Search size={18} /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search students by name, roll or admission no…" data-testid="erp-global-search" /></form>
-          <Link to="/" className="erp-site-link" data-testid="erp-view-website">View website</Link>
+          <InstallButton /><Link to="/" className="erp-site-link" data-testid="erp-view-website">View website</Link>
           <UserButton />
         </header>
         <main className="erp-content"><Outlet context={{ me, meta, can }} /></main>
         <footer className="erp-foot">© 2026 School of Ethics. All rights reserved.</footer>
       </div>
-      <nav className="erp-bottom">
-        {links.filter(([to]) => links.length <= 5 || !["/erp/exams", "/erp/attendance"].includes(to)).filter(([to]) => !["/erp/users", "/erp/staff", "/erp/reports", "/erp/admissions", "/erp/settings", "/erp/administration"].includes(to)).map(([to, label, Icon]) => <NavLink key={to} to={to} end={to === "/erp"}><Icon size={20} /><span>{label.split(" ")[0]}</span></NavLink>)}
+      <nav className="erp-bottom" data-testid="erp-bottom-nav">
+        {links.slice(0, 4).map(([to, label, Icon]) => <NavLink key={to} to={to} end={to === "/erp"} onClick={() => setMenu(false)}><Icon size={20} /><span>{label.split(" ")[0]}</span></NavLink>)}
+        {links.length > 4 && <button type="button" className={menu ? "active" : ""} onClick={() => setMenu(!menu)} data-testid="erp-mobile-menu-button"><Menu size={20} /><span>Menu</span></button>}
       </nav>
+      {menu && (
+        <div className="erp-sheet" onClick={() => setMenu(false)} data-testid="erp-mobile-menu">
+          <div onClick={(e) => e.stopPropagation()}>
+            <header><img src={LOGO} alt="School of Ethics" /><button type="button" onClick={() => setMenu(false)} aria-label="Close menu"><X size={20} /></button></header>
+            <div className="erp-sheet-grid">{links.map(([to, label, Icon]) => <NavLink key={to} to={to} end={to === "/erp"} onClick={() => setMenu(false)} data-testid={`erp-menu-${label.toLowerCase().split(" ")[0]}`}><Icon size={22} /><span>{label}</span></NavLink>)}</div>
+            <InstallButton className="erp-btn" />
+          </div>
+        </div>
+      )}
       <Toaster position="top-right" richColors />
     </div>
   );

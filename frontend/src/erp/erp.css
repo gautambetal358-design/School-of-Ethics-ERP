@@ -256,3 +256,16 @@
 .erp-bona-facts { display: grid; gap: 6px; margin: 0 0 30px; font-size: 15px; } .erp-receipt.erp-bonafide footer { margin-top: 30px; padding-bottom: 60px; font-size: 16px; color: #111; font-family: Georgia, serif; }
 @media print { .erp-receipt.erp-bonafide { border: 6px solid #6b1f24 !important; } .erp-receipt.erp-lc-paper { padding: 0; } }
 @media (max-width: 560px) { .erp-lc .row { flex-wrap: wrap; } .erp-lc .row > div { flex: 1 1 100%; border-right: 0; border-bottom: 1px dotted #999; } }
+
+/* Installable app + mobile menu */
+.erp-install { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border: 1px solid #a9d4f7; border-radius: 10px; background: #eaf5ff; color: #0b6cbd; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: background-color .2s; } .erp-install:hover { background: #dcedfd; }
+.erp-install.wide { width: calc(100% - 28px); height: 42px; justify-content: center; margin-top: 8px; } .erp-install-help { margin: 8px 14px 0; font-size: 12px; color: #0f4c81; }
+.erp-bottom button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; border: 0; background: none; font: inherit; font-size: 11px; font-weight: 700; color: var(--muted); border-radius: 10px; cursor: pointer; } .erp-bottom button.active { color: var(--p); background: #eaf5ff; }
+.erp-sheet { position: fixed; inset: 0; z-index: 39; display: flex; align-items: flex-end; background: rgba(15, 58, 95, .45); animation: enqFadeErp .2s ease both; }
+.erp-sheet > div { width: 100%; max-height: 82vh; overflow-y: auto; padding: 16px 16px calc(84px + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; background: #fff; }
+.erp-sheet header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; } .erp-sheet header img { height: 44px; } .erp-sheet header button { width: 38px; height: 38px; border: 0; border-radius: 50%; background: #eaf5ff; color: #0f4c81; display: grid; place-items: center; }
+.erp-sheet-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; } .erp-sheet-grid a { display: grid; justify-items: center; gap: 6px; padding: 14px 6px; border-radius: 14px; background: #f1f7fd; color: #0f4c81; font-size: 12px; font-weight: 700; text-align: center; } .erp-sheet-grid a.active { background: var(--p); color: #fff; }
+.erp-sheet .erp-btn { width: 100%; justify-content: center; }
+@keyframes enqFadeErp { from { opacity: 0; } to { opacity: 1; } }
+@media (min-width: 981px) { .erp-sheet { display: none; } }
+@media (max-width: 560px) { .erp-top .erp-install { padding: 0 9px; font-size: 12px; } .erp-site-link { display: none; } }

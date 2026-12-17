@@ -21,3 +21,8 @@ root.render(
     </QueryClientProvider>
   </React.StrictMode>,
 );
+
+// Lets phones install the site as an app (see public/sw.js).
+if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+// Chrome fires this before React mounts on some phones, so keep it for the Install button.
+window.addEventListener("beforeinstallprompt", (event) => { event.preventDefault(); window.__installPrompt = event; window.dispatchEvent(new Event("install-ready")); });

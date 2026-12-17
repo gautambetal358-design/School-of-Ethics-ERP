@@ -1,0 +1,16 @@
+{
+  "name": "School of Ethics",
+  "short_name": "School of Ethics",
+  "description": "School of Ethics ERP for staff, teachers, parents and students",
+  "start_url": "/erp",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#e6f3ff",
+  "theme_color": "#1583d8",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

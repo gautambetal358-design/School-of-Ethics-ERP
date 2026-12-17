@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { downloadCsv, errorText, money, parseCsv, shortDate, timeAgo, useApi, useFileUrl, useLoad } from "@/erp/api";
 import { Badge, Card, Empty, Field, Kpi, Loading, PageHead, ReceiptHead, SchoolHead } from "@/erp/ui";
 import { CardFace } from "@/erp/Extras";
+import { InstallButton } from "@/erp/Install";
 
 const TEMPLATE = ["name", "class_name", "section", "roll_no", "mobile", "father_name", "mother_name", "dob", "gender", "admission_no", "email", "address"];
 const PrintBtn = ({ label = "Print" }) => <button className="erp-btn no-print" onClick={() => window.print()} data-testid="print-button"><Printer size={16} /> {label}</button>;
@@ -237,7 +238,7 @@ export function Portal({ me }) {
   if (!data) return <Loading error={error} />;
   return (
     <div className="erp erp-portal" data-testid="erp-portal"><div className="erp-main">
-      <header className="erp-top"><b style={{ flex: 1 }}>School of Ethics · Parent & Student Portal</b><Link to="/" className="erp-site-link">Website</Link><UserButton /></header>
+      <header className="erp-top"><b style={{ flex: 1 }}>School of Ethics · Parent & Student Portal</b><InstallButton /><Link to="/" className="erp-site-link">Website</Link><UserButton /></header>
       <main className="erp-content">
         {!data.children.length ? <div className="erp-card" data-testid="erp-pending-screen"><h2 style={{ marginTop: 0 }}>Waiting for approval</h2><p>You are signed in as <b>{me.email}</b>. <b>Parents and students:</b> ask the school office to add this email address to the student's record, then refresh this page to see fees, attendance and results. <b>School staff:</b> ask the administrator to give this account access on the Users page.</p></div>
           : data.children.map(({ student: s, fees, payments, attendance, marks }) => (

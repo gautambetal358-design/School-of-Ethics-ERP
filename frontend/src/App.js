@@ -3,6 +3,7 @@ import { SignIn, SignUp } from "@clerk/react";
 import ClerkAuthProvider from "@/components/auth/ClerkAuthProvider";
 import Site from "@/pages/Site";
 import SetPassword from "@/erp/SetPassword";
+import { InstallButton } from "@/erp/Install";
 import ErpLayout from "@/erp/ErpLayout";
 import Dashboard from "@/erp/Dashboard";
 import Students from "@/erp/Students";
@@ -45,6 +46,7 @@ const AuthPage = ({ children, title = "Login to ERP", help = true }) => (
           <h1>{title}</h1>
           <p>Official school account only</p>
           {children}
+          <InstallButton className="erp-install wide" />
           {help && <Link to="/set-password" className="erp-login-first" data-testid="login-first-time-link"><b>First time here or forgot password?</b><span>Set your password with an OTP sent to your email</span></Link>}
         </section>
         <section className="erp-login-art" style={{ backgroundImage: `url("${LOGIN_PHOTO}")` }}>

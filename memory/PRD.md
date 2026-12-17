@@ -129,3 +129,10 @@ Build a complete modern School of Ethics website with a responsive homepage, Abo
 - Reports: `backend/erp_reports.py` — `GET /api/erp/reports/catalog`, `GET /api/erp/reports/export?key=&fmt=xlsx|pdf&class_name=&section=&date_from=&date_to=` (11 built-in reports + every register module; fpdf2 + Noto fonts in backend/fonts for Marathi; openpyxl). UI card on Reports page.
 - Tested: iteration_6 (177 backend passed, 1 skipped; frontend flows passed). After that run, added and self-checked by screenshot only: /set-password OTP flow, lighter login background, new Leaving and Bonafide layouts.
 - Open: Marathi popup wording (waiting for user's text); popup labels don't switch language while open (reopen fixes); TEST_ enquiries left in Admissions.
+
+## Update — Dec 18, 2026 (later): installable mobile app (PWA)
+- User chose "Installable app from your website" for everyone (admin, staff, teachers, parents, students).
+- `public/manifest.json` (start_url /erp, standalone, theme #1583d8), icons (icon-192/512, maskable, apple-touch-icon cropped from the logo), `public/sw.js` (no caching; offline message only), registration + beforeinstallprompt capture in `src/index.js`.
+- `erp/Install.jsx` InstallButton (Android/Chrome prompt; iPhone shows Add to Home Screen steps) on login card, ERP top bar, parent portal and mobile menu.
+- Mobile bottom nav: first 4 links + "Menu" sheet listing every page the role may open (previously Users, Staff, Reports, Admissions, Settings, Administration were unreachable on phones).
+- Self-tested at 390px (service worker registered, manifest served, menu navigation). Real install on a phone not tested by agent. Production was deployed around the same time; a redeploy is needed for the PWA files if they were not included.
