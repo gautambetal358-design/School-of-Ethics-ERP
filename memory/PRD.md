@@ -94,3 +94,13 @@ Build a complete modern School of Ethics website with a responsive homepage, Abo
 - Not built from the mockups (no dead links shown): Admissions, Teachers & Staff, Academics, Timetable, Library, Transport, Hostel, LMS, Communication, Inventory, Reports, Settings, events, approvals, import/bulk update/ID cards, online UPI QR payment.
 - Tested: testing agent iteration_3 — backend 36/36 (`backend/tests/test_erp_backend.py`), frontend critical flows pass. Real Clerk form sign-up not automatable (bot protection); user must verify by signing up.
 - Preview leftovers: 2 `TEST_Alpha Updated` students with payments (set Inactive). Live needs redeploy; Live users/roles are separate from preview.
+
+## Update — Dec 17, 2026 (later): ERP expanded to all 18 module areas
+- `backend/erp_more.py`: Teachers & Staff (`staff_members`, admin write), Admissions pipeline on `enquiries` (stage/note/student_id; "Admit as Student" -> `/erp/students/new?enquiry=<id>`), fee reminder emails (3 days before due, one per student+head+due date in `fee_reminders`), cron `POST /api/cron/fee-reminders` (`.emergent/crons.yml`, 9:00 IST daily, WEBHOOK_CRON_SECRET).
+- Student form/profile: Aadhaar, APAAR/ABC ID, PEN, religion, caste, category, previous class, LC no., last exam passed, parents' occupation/income/mobile, bank account details.
+- `backend/erp_registers.py`: generic registers (`registers` collection, SPEC dict; soft delete; admin-only: institution, academic_years) for applications, transfers, departments, subjects, courses, class_sections, curriculum, leave_requests, staff_attendance, exams, expenses, payroll (net pay computed), recruitment, timetable (clash check 409), books, book_issues, vehicles, routes, hostel_*, mess_menu, lessons, assignments, notices, assets, suppliers, purchases, purchase_orders. Also `/notifications`, `/reports`, `/attendance/report`.
+- Frontend: `erp/Admissions.jsx`, `Staff.jsx`, `Register.jsx` (+Modules), `Extras.jsx` (ID card, report card, monthly attendance report), `More.jsx` (certificates: Leaving, Bonafide, Character, DOB, NOC, Migration; weekly timetable grid; Reports).
+- Roles now: admin, staff, teacher (attendance + marks only, NOT limited to own classes), pending.
+- Tested: iteration_4 — backend 86 passed / 1 skipped, frontend listed flows pass.
+- NOT built: student and parent logins, teacher restricted to own classes, online tests, SMS, on-demand email to parents (not allowed on shared sender: reminders/alerts only), biometric, live vehicle tracking, salary slips, integrations/security settings, audit log screen. Registers are simple lists, not linked workflows (e.g. library issue does not reduce book copies).
+- Preview leftovers: TEST_ students with payments (set Inactive), 6 test rows in reminder log.

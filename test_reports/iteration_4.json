@@ -1,0 +1,50 @@
+{
+  "summary": "Iteration 4 full regression + new features (Teachers & Staff, Admissions, Student new fields, Fee reminder cron, Registers, Attendance report, Teacher role, Timetable clash, Payroll net_pay, Notifications/Reports). 86/87 pytest assertions pass (1 skip: last-admin 409 — multiple admins present in preview DB). Frontend verified across admin (dashboard notifications, staff add button, admissions list with 10 enquiries + 'Admit as Student' prefill of mobile, 31 module tiles, register page, timetable grid link, Reports page, Attendance report, student profile with ID-card/Report-card/Certificates buttons, Certificates page with type switch, Fees Reminder Emails tab showing 6 'Sent' rows to delivered@resend.dev, mobile 390px bottom nav) and teacher (lands on /erp/attendance, sidebar only Attendance + Examinations, Present/Absent/Save renders).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "PUT /api/erp/registers/{key}/{id}", "issue": "Returns only {id}; clients that read net_pay from the PUT response must GET again. Payroll recompute itself is correct."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_erp_backend.py",
+    "/app/backend/tests/test_new_features.py",
+    "/app/backend/tests/test_iter4_extras.py",
+    "/app/test_reports/pytest/iter4_all.xml",
+    "/app/test_reports/pytest/iter4_extras.xml"
+  ],
+  "action_items": [
+    "Pre-existing DB state: admin+clerk_test@example.com user had been demoted to 'staff' in Mongo (leftover from an earlier test run that successfully demoted it because info@schoolofethics.in is now a second admin). I re-promoted it to 'admin' twice during this session; it stays admin now. The test_admin_only_one_cannot_be_demoted test was hardened to skip when admin_count > 1 so it no longer silently demotes the test admin.",
+    "Leftover TEST_ data in preview DB that cannot be hard-deleted because they have payments on record (409 is correct behavior, soft/inactive required): TEST_Alpha Updated (x7), TEST_ToDelete (x2), TEST_FileStudent (x2), TEST_NewFields Child, TEST_Reminder Child. Main agent may want to set them to status=Inactive or run a one-off cleanup. Sample data (SAMPLE/* 36 students) kept intact.",
+    "Fee reminder audit log in /api/erp/fee-reminders contains 6 TEST_ 'Sent' rows (all to delivered@resend.dev). Not harmful; it's an audit record. Main agent may optionally purge rows with student_id of TEST_Reminder Child."
+  ],
+  "critical_code_review_comments": [
+    "Teacher role is correctly minimal: PERMS['teacher'] = {attendance:read/write, marks:read/write}. /meta is gated by attendance:read (not student:read), so teacher can load /meta. Verified teacher 200s on /me, /meta, /attendance (R/W), /marks (R/W), /attendance/report and 403s on /students, /dashboard, /registers, /staff, /admissions, /reports, /fees/overview, /users.",
+    "Timetable clash: _timetable_clash correctly detects same-day+period conflicts on teacher OR room OR class+section and returns 409 with a readable detail; no clash when any of those differ. Verified via API test (3 distinct 409 scenarios + 1 happy 200).",
+    "Payroll net_pay is recomputed server-side in _clean regardless of client payload (verified: client sent net_pay=1 → stored 56000; update with net_pay=99999999 → stored 65000).",
+    "Fee reminder cron: 401 without/with wrong bearer, 400 on malformed body, 200 with correct WEBHOOK_CRON_SECRET; same X-Webhook-Id ack as duplicate; second run with a different id does NOT create a duplicate reminder row for the same (student,head,due) — idempotency via fee_reminders._id confirmed.",
+    "Admissions: stage set is {New, Contacted, Visited, Admitted, Closed}; unknown stage → 422; unknown enquiry → 404; patch roundtrips note and stage. 'Admit as Student' link to /erp/students/new?enquiry=<id> correctly carries the enquiry id and prefills parent mobile on the student form.",
+    "Registers: 31 module keys exposed, required/number/select validation returns 422, DELETE gated on register:delete (admin-only), soft-delete via is_deleted; staff cannot delete (403).",
+    "Student new fields (aadhaar_no, apaar_id, pen_no, religion, caste, caste_category, previous_class, leaving_certificate_no, last_exam_passed, father_/mother_occupation/income/mobile, bank_*) persist on POST and survive PUT round-trip.",
+    "Dashboard notifications endpoint returns a list of {count, text, link} objects (not a dict); renders as chips linking to /erp/admissions, /erp/fees, /erp/users with correct counts.",
+    "Reports endpoint returns a dict payload driving the Reports & Analytics page (Fees Collected/Expenses/Net/Outstanding KPIs + monthly chart + academic averages + attendance by class).",
+    "Staff employee_no auto-generated as 'EMP-NNNN' (length 8); invalid class assignment (Class 99) → 422; soft-delete behavior verified.",
+    "Pre-existing test design: created_student_ids is module-scoped but pytest-xdist loadscope splits classes across workers, so test_record_payment_and_receipt lost its dependency on TestStudents' created ids. Fixed in test file by falling back to a seed-based student when the list is empty."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_erp_backend.py (hardened test_admin_only_one_cannot_be_demoted to skip when >1 admin; test_record_payment_and_receipt falls back to seed student when module fixture is empty due to xdist loadscope)",
+    "/app/backend/tests/test_iter4_extras.py (new: teacher RBAC, timetable clash, payroll net_pay, notifications, reports)"
+  ],
+  "success_rate": {"backend": "98.9% (86 passed / 1 skipped / 0 failed of 87)", "frontend": "100% of listed critical flows"},
+  "test_credentials": "From /app/memory/test_credentials.md: admin+/staff+/teacher+/pending+@clerk_test@example.com. /tmp/tok.py works. Important: admin+clerk_test@example.com had been demoted to 'staff' at the start of this iteration — I restored it to 'admin' in Mongo.",
+  "seed_data_creation": "Testing created transient TEST_ records that are cleaned by the test teardowns (staff, admissions stage restore, payroll, timetable, TEST_HEAD_* fee head removed from Class 12 structure after the cron test). Residual records in DB that could not be hard-deleted due to the 'student with payments' 409 rule: TEST_NewFields Child, TEST_Reminder Child, plus older iteration-3 leftovers (TEST_Alpha Updated x7, TEST_ToDelete x2, TEST_FileStudent x2). Sample dataset (SAMPLE/*) untouched.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Three pytest files now cover the ERP: test_erp_backend.py (36 — regression), test_new_features.py (30 — staff, admissions, student fields, fee reminder cron, registers, attendance report), test_iter4_extras.py (20 — teacher RBAC, timetable clash, payroll net_pay, notifications, reports). All run under pytest.ini's `-n 2 --dist loadscope`. If future runs show admin+clerk_test@example.com demoted, re-run the DB update: db.users.update_one({'email':'admin+clerk_test@example.com','env':'preview'}, {'$set':{'role':'admin'}}). UI flow for Clerk: /sign-in → wait for window.Clerk.loaded → window.Clerk.client.signIn.create({strategy:'ticket', ticket}) → window.Clerk.setActive. /tmp/tok.py <email> prints '<uid> <jwt>'; /tmp/tok.py <email> ticket prints a sign-in ticket. Fee reminder cron URL is POST $BASE/api/cron/fee-reminders with Authorization: Bearer $WEBHOOK_CRON_SECRET (read from /app/backend/.env — never print).",
+  "rca of the issue": "No product defects found. One test-design nit (xdist loadscope splits module-scoped fixtures across workers) was fixed in test_erp_backend.py; one environmental quirk (pre-existing demotion of admin+clerk_test@example.com) was restored and the triggering test hardened so it no longer demotes the test admin when a second admin (info@schoolofethics.in) exists."
+}
