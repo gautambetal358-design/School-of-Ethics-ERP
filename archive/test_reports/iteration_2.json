@@ -1,0 +1,27 @@
+{
+  "summary": "Verified header menu visibility fix across viewports (1920/1280/1024/800/600/390), themes (navy/maroon/bright/dark), and languages (en/mr). Hamburger has been removed; at <=950px the links row appears as a horizontally scrollable sticky bar directly under the logo. All nav links/enquire button are visible on load, sticky after scroll, click-scroll targets are not hidden under the sticky header, enquiry form submission works, and whatsapp-float + theme-picker do not overlap the menu.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Header nav - dark theme", "issues": ["Nav link color rgb(120,120,129) on nav background rgb(19,21,26) has lowish contrast (~4.0:1). Readable but borderline against WCAG AA for small text; consider lightening --ink or using --head for links in dark theme."]},
+      {"screen": "Header nav - narrow widths (<=950px)", "issues": ["Links row is horizontally scrollable (scrollWidth 551 > clientWidth 390 at mobile). All first links (Our School, Learning, Campus, Admissions) are visible; last items (School Life, Enquire) require horizontal scroll at 390px. This matches the design intent per the request but there is no visual affordance (scrollbar hidden) hinting at horizontal scroll - consider a right-edge fade/gradient."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Optional: improve dark-theme nav link contrast (use var(--head) or a lighter --ink for .links a in dark theme)",
+    "Optional: add a subtle gradient/fade on the right edge of .links at <=950px to indicate horizontal scroll"
+  ],
+  "critical_code_review_comments": [
+    "Nav links row at mobile is overlaid absolutely below header (position:absolute; top:100%). It is kept visible on scroll because the parent .nav is sticky - verified working. scroll-margin-top is correctly bumped to 132px at <=950px so section headings are not hidden.",
+    "No hamburger/toggle state in code - matches design directive."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "100%"},
+  "seed_data_creation": "One TEST_User enquiry submitted via API (persisted). Not deleted (no DELETE endpoint exposed in this test pass).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Header fix validated. Menu links visible at all tested widths and themes; sticky, click-scroll, language toggle, enquiry submit all pass. Only cosmetic suggestions noted (dark theme contrast, scroll affordance)."
+}

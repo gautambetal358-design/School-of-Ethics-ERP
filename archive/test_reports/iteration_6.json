@@ -1,0 +1,42 @@
+{
+  "summary": "Iteration 6 backend + frontend tests pass after fixing one shared-Query bug in /api/erp/reports/export. New file test_iter6_reports_letterheads.py adds 49 tests: reports catalog (built-ins + register:*, filters correct per type, RBAC: admin/staff 200, teacher/pending 403, no-token 401); reports export xlsx and pdf for every built-in key (students, general_register, certificates, enquiries, payments, fees, defaulters, concessions, attendance, marks, staff) and three register:* keys (expenses, payroll, books) — both formats open cleanly (openpyxl + %PDF magic); data correctness (students xlsx row count matches /students, class filter narrows rows, payments date-range Amount column sums match /payments total, date-range bounds enforced); formula-injection safety (=1+1 stored with leading apostrophe as text, not formula); Marathi-safe PDF; letterhead-per-kind (settings returns letterheads dict for leaving/bonafide/noc/other with legacy letterhead_file_id mirroring other; POST/DELETE /settings/letterhead?kind=... works; invalid kind 422; non-image 415; staff 403). Full regression: 177 passed + 1 pre-existing skip across test_erp_backend.py, test_new_features.py, test_iter4_extras.py, test_iter5_features.py, test_iter6_reports_letterheads.py. Frontend verified via ticket sign-in: sign-in page has login-logo, login-welcome, email input, Website link, NO Google button; Reports UI: report-downloads card, report-key-select, conditional filters (payments→class+section+from+to; students→class only; staff→no filters) and both report-download-pdf / report-download-excel buttons trigger real file downloads with sensible filenames; ERP sidebar erp-brand-logo renders; Fee receipt page shows receipt-paper with fee-receipt-office-copy + fee-receipt-student-copy, logo, Marathi heading, receipt-number, receipt-amount, amount in words, total/paid/concession/balance, cashier/parent sign; Certificates page renders certificate-table with Sr. No./Particulars/Details for all 6 types (leaving, bonafide, noc, character, dob, migration); Settings page has all 4 letterhead-slot-/input- testids; public site enquiry popup opens via hero-admissions-badge and topbar-message, closes via admission-enquiry-close and Escape, usable at 390px, submits successfully (modal-enquiry-success shown, enquiry persisted at stage=New in /api/erp/admissions).",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Public enquiry popup (/) when language toggled to Marathi while modal is open", "issues": ["Toggling मराठी does not re-render the popup labels (still English) until the modal is reopened. The ERP sidebar/other sections do switch. Minor polish item."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iter6_reports_letterheads.py",
+    "/app/test_reports/pytest/iter6_all.xml",
+    "/app/test_reports/pytest/iter6_new.xml"
+  ],
+  "action_items": [
+    "Soft-delete the TEST_Iter6 Enquiry (id 15d74782-9b78-4180-aa7e-11de62d278af) from /api/erp/admissions if a clean inbox is needed — spec said at most one TEST_ enquiry in total. (It is already stage=New; harmless audit record.)",
+    "Minor: the public enquiry popup inputs are named modal-enquiry-{name,phone,programme,message,submit}-{input,select,button} rather than the exact modal-enquiry-{name,phone,programme,message,submit} testids in the spec; all are present and functional, but the suffix differs. Adjust either the spec or the attribute to match.",
+    "Minor: public enquiry popup labels do not re-translate to Marathi when the language toggle is pressed while the modal is open. Reopening the modal shows the right language. Consider keying the modal content on `lang` so it re-renders in place."
+  ],
+  "critical_code_review_comments": [
+    "BUG FIXED in /app/backend/erp_reports.py: `DATE = Query(default='', pattern=...)` was shared as the default for both `date_from` and `date_to` parameters. FastAPI binds a shared Query() instance to the FIRST declared parameter name (`date_from`), so `date_to` was silently reading `date_from`'s value, and `date_from` without `date_to` made every row fail the <= check. Impact: ALL report exports with any date filter (payments, enquiries, certificates, concessions, attendance, register:expenses/payroll/books etc.) returned 0 rows. Replaced with per-parameter `Query(default='', pattern=_DATE_PATTERN)` on `date_from` and `date_to`.",
+    "/api/erp/reports/catalog correctly lists 11 built-ins + register:<key> entries with `filters` field values 'class' / 'dates' / 'class,dates' / '' derived from each register's field names (class_name + any of date/application_date/issue_date/from_date/paid_on/purchase_date).",
+    "make_xlsx escapes leading =/+/-/@ with a prepended apostrophe → cell.data_type='s' (string), verified in the formula-injection test.",
+    "make_pdf uses Noto + fallback deva for Devanagari text and set_text_shaping(True); verified by generating enquiries PDF which contains Marathi names from seed data without crashing.",
+    "/api/erp/settings now returns a letterheads{leaving,bonafide,noc,other} map plus legacy letterhead_file_id mirroring letterheads.other. POST/DELETE /settings/letterhead accept ?kind=... with validation against LETTERHEAD_KINDS."
+  ],
+  "updated_files": [
+    "/app/backend/erp_reports.py (fixed shared Query() default for date_from/date_to)",
+    "/app/backend/tests/test_iter6_reports_letterheads.py (new, 49 tests)"
+  ],
+  "success_rate": {"backend": "100% (177 passed / 1 pre-existing skip / 0 failed of 178)", "frontend": "100% of listed smoke flows"},
+  "test_credentials": "Unchanged. /app/memory/test_credentials.md and /tmp/tok.py both working.",
+  "seed_data_creation": "One TEST_Iter6 Enquiry submitted via the public popup to verify end-to-end (stage=New) — spec limits to one. One TEST_ expense (description '=1+1') was created to verify formula-injection safety and soft-deleted in the test's finally. One letterhead upload per kind (bonafide, other) was performed and removed in the same test. Settings academic_year 2026-2027 and upi_id '' untouched.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Five pytest files now: test_erp_backend.py, test_new_features.py, test_iter4_extras.py, test_iter5_features.py, test_iter6_reports_letterheads.py. Run `pytest backend/tests/` (auto -n 2 --dist loadscope). Reports module at /api/erp/reports/{catalog,export}. Letterhead-per-kind at POST/DELETE /api/erp/settings/letterhead?kind={leaving|bonafide|noc|other}. Public enquiry popup inputs use suffix pattern modal-enquiry-<field>-input|select|button. One intermittent timeout can happen under load on test_staff_cannot_write_settings (test_iter5_features.py) — retry if seen; fix might be to bump its timeout from 15 to 30. Admin, staff, teacher, pending test users roles untouched; admin+clerk_test@example.com remains admin.",
+  "rca of the issue": "Fixed bug: Shared `Query()` default instance in /app/backend/erp_reports.py bound both `date_from` and `date_to` to the same query-param name. This caused all reports-export date-range filters to silently drop every row whenever any `date_from` was passed. Root cause: FastAPI treats a shared Param default as positional-capture by the first parameter name. Fix: each parameter now has its own `Query(default='', pattern=_DATE_PATTERN)`. Reproduced with a TestClient 3-liner: calling /t?date_from=2020-01-01 returned {'from':'2020-01-01','to':'2020-01-01'}. After the fix, payments-xlsx with dates 2020-01-01..2099-12-31 returns all 65 rows summing to the same ₹734500 the /payments JSON API reports."
+}

@@ -1,0 +1,36 @@
+{
+  "summary": "Iteration 5 backend + frontend smoke tests passed. 128/129 pytest assertions pass (1 pre-existing skip: last-admin 409 when multiple admins exist). New test file test_iter5_features.py (34 tests) covers portal (pending user sees waiting screen + child only after email match + case-insensitive + isolation from staff), teacher class_scope (empty my_classes without staff, scoped access after creating TEST_ staff record, 403 for unassigned classes, admin unrestricted), concessions (RBAC, 404 on unknown admission, 409 above outstanding, valid lowers outstanding + blocks over-payment, delete restores), payments list + mode filter, paid-students listing, settings (default, staff PUT 403, admin save, invalid UPI 422, reset), import (mixed success/errors, duplicate admission_no), bulk update (422 with no change, success path), certificate issue (auto CERT- number, appears in profile), new student fields (birth_place, mother_tongue, admission_quota), payroll net_pay server-recompute. Fixed 3 obsolete tests in test_iter4_extras.py (teacher is now scope-gated: attendance/report returns 403 without matching staff record) and env-var fallback in test_school_of_ethics_api.py. Frontend verified: pending user sees erp-pending-screen with waiting message; admin sees Administration tiles (Admissions, Applications, General Register, ID Cards, Certificates, Transfers) and Settings page with Academic Year, UPI ID, UPI Payee Name, Upload Letterhead; fee tabs (concessions/payments/paid) all present on /erp/fees; /erp/id-cards and /erp/general-register load.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_iter5_features.py",
+    "/app/backend/tests/test_iter4_extras.py",
+    "/app/backend/tests/test_school_of_ethics_api.py",
+    "/app/test_reports/pytest/iter5_all.xml"
+  ],
+  "action_items": [
+    "No product defects found in this iteration. All new features (portal, teacher scope, concessions, payments list, paid-students, settings+UPI+letterhead, import, bulk-update, certificates, payroll/expense print data, administration tiles, new student fields) are functional at the API level and the key UI entry points render.",
+    "Existing TEST_ leftover students from prior iterations remain (set to Inactive). Iteration-5 tests clean up by soft-inactivating created students and hard-deleting TEST_ staff/register rows.",
+    "Main agent may consider exposing a GET /api/erp/registers/{key}/{id} single-record endpoint (tests currently fetch the list and filter)."
+  ],
+  "critical_code_review_comments": [
+    "Portal (erp_extra.portal) filters by regex pattern over verified_emails with case-insensitive flag and excludes Inactive students — correctly isolates children across users.",
+    "class_scope joins a teacher's Clerk-verified emails against the staff_members collection (not deleted, email non-empty) and unions assignments + class_teacher_of — verified: no staff match => []; after creating staff record, scope returned exactly the assigned + CT pairs.",
+    "fee_summary now accepts a concession argument and spreads paid+concession over heads; outstanding = total - paid - concession (floored at 0); payment creation uses the same outstanding so over-outstanding (after concession) is refused with 409.",
+    "Settings pydantic model restricts upi_id to the regex `^([\\w.\\-]+@[\\w.\\-]+)?$`; spaces/invalid chars get 422 at validation time.",
+    "Payroll net_pay is server-recomputed (verified: client sends 1, server stores basic+allowances-deductions). Expenses amount stored as number.",
+    "Certificate record defaults to CERT-NNNN when `number` is blank and appears in profile.certificates (sorted by created_at)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iter5_features.py (new)",
+    "/app/backend/tests/test_iter4_extras.py (teacher now 403 for unassigned classes, assertions aligned to new scope behaviour)",
+    "/app/backend/tests/test_school_of_ethics_api.py (fall back to /app/frontend/.env for BASE_URL when env var not set)"
+  ],
+  "success_rate": {"backend": "99.2% (128 passed / 1 skipped / 0 failed of 129)", "frontend": "100% of smoke-tested critical screens"},
+  "test_credentials": "From /app/memory/test_credentials.md: admin+/staff+/teacher+/pending+@clerk_test@example.com. /tmp/tok.py works.",
+  "seed_data_creation": "TEST_ students created and set to Inactive with empty email at teardown. TEST_ staff row created+deleted. TEST_ concessions deleted. TEST_ payroll/expense rows deleted. Settings left at academic_year 2026-2027, upi_id empty, letterhead not uploaded.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Four pytest files now cover the ERP: test_erp_backend.py (36), test_new_features.py (30), test_iter4_extras.py (20), test_iter5_features.py (34). Run `pytest backend/tests/` (auto -n 2 --dist loadscope). Portal is /api/erp/portal (any signed-in user); teacher scope depends on a staff_members record matched by any verified email (case-insensitive). If admin+clerk_test@example.com gets demoted again by concurrent runs, restore via Mongo update as noted in iter4 report. The test_iter4_extras.py teacher tests now assume teacher has NO matching staff record (expect 403) — if a future run leaves a staff record for teacher+clerk_test@example.com, those tests will fail: ensure staff_members cleanup runs.",
+  "rca of the issue": "No product defects. Fixed three stale tests (teacher attendance was asserting 200 everywhere, now correctly 403 without matching staff record) and one env-fallback issue that made two root-API tests crash when REACT_APP_BACKEND_URL wasn't in the shell environment."
+}

@@ -1,0 +1,143 @@
+# School of Ethics Website
+
+## Original problem statement
+Build a complete modern School of Ethics website with a responsive homepage, About/principal story, academics, campus, pre-primary playground, digital classrooms, Admissions 2026–27, gallery, contact section, enquiry form, mobile navigation, animations, and modern styling.
+
+## Architecture decisions
+- React single-page marketing experience with Framer Motion section reveals and Lenis smooth scrolling.
+- FastAPI endpoint `/api/enquiries` stores enquiry submissions in the existing MongoDB connection.
+- Interim campus imagery uses the approved image references until school-owned photos are supplied.
+- Premium editorial art direction uses Playfair Display, DM Sans, navy/cream/gold/coral/sage palette, bento learning layout, marquee, custom mark, and parallax hero image.
+
+## Implemented
+- Responsive School of Ethics homepage with kinetic masked-line hero, original circular “e” mark, navigation, mobile menu, and smooth anchor navigation.
+- Story, values, learning bento, campus, playground, admissions, contact, footer, and enquiry sections with responsive styling and motion.
+- Enquiry form validates required fields, posts to FastAPI, persists in MongoDB, and confirms success with toast and inline state.
+- Fixed section anchor forwarding so all desktop/mobile/CTA navigation targets work.
+
+## Prioritized backlog
+- P0: Connect enquiry submissions to the owner’s provided email address once recipient and email delivery preference are supplied.
+- P1: Replace interim image references with the school’s own campus and student photography.
+- P2: Add a real school film/video and richer gallery lightbox interactions.
+## Update — Dec 11, 2026: real logo and school photos
+- Header/footer now use the school's uploaded logo (public asset URL) instead of the interim "e" mark; page title set to "School of Ethics".
+- Real photos in place: hero (main building at dusk), learning bento large card (Primary School block), campus section (palm avenue).
+- Mobile hero restacked so the photo sits below the copy instead of overlapping it.
+- STILL INTERIM STOCK: "Many voices" students card and pre-primary playground image (no real photos supplied yet).
+- Backlog: P1 real student/classroom/playground photos; P1 enquiry email delivery (recipient address not yet provided); P2 favicon from logo, real address/phone.
+
+## Update — Dec 11, 2026 (later): site replaced with user's supplied redesign
+- User uploaded `school_of_ethics_redesigned_with_new_photos.zip` (static HTML/CSS/JS) and asked to use it. `App.js` / `App.css` now reproduce that design (green / ivory / gold, DM Sans + Playfair Display) as a React page; the earlier navy/gold kinetic design is gone (framer-motion/lenis no longer used).
+- Images: logo + 3 campus photos via public asset URLs; `campus.webp` and `classroom.webp` (from the zip, converted from PNG) live in `frontend/public`.
+- Real details from the zip: address S.R.105/2, Kapasi Road, Kangaon, Th. Hinganghat, Dist. Wardha - 442304; info@schoolofethics.in; www.schoolofethics.in.
+- Enquiry form (name, phone, class, message) posts to `POST /api/enquiries` and is saved in MongoDB; `email` and `message` are now optional in the API. The zip's own form only showed a message; the zip's mobile menu script targeted a wrong class and is fixed here.
+- Verified by curl, pytest (2 passed) and desktop/mobile screenshots; testing agent not run.
+- Backlog: P1 email enquiries to info@schoolofethics.in (not confirmed by user, needs email integration playbook); P2 favicon from logo, phone number in contact section, real student/playground photos.
+
+## Update — Dec 11, 2026: English / मराठी switch
+- All page text lives in `frontend/src/content.js` (`en` and `mr`). A button in the header (`language-toggle-button`) switches the whole site; choice is remembered in localStorage. Marathi uses Noto Sans/Serif Devanagari.
+- Marathi copy was written by the agent (not reviewed by a native speaker / the school). Logo image and email stay in English.
+- Verified with screenshots (desktop + mobile) and a Marathi enquiry submission; testing agent not run.
+
+## Update — Dec 11, 2026: two more campus images
+- Campus section now has a second row (`campus-feature-photos`): "Playground & Garden" and "Sports Campus Plan" (public asset URLs, captions in English and Marathi).
+- Deployment: first deploy awaiting user's "confirm deploy" (50 ECUs); domain schoolofethics.in (GoDaddy) to be linked by the user after publish.
+
+## Update — Dec 11, 2026: four themes + fresh layout
+- User chose all four themes and a fresh layout. `App.css` rewritten around CSS variables with `data-theme` on `.site`: navy (default), maroon, bright, dark. Floating picker bottom-left (`theme-picker`, `theme-<id>-button`), choice saved in localStorage.
+- New layout: split hero with angled photo + accent strip, centred intro, sticky learning heading with staggered cards, classroom image with offset frame, wide campus banner with overlapping note cards, 5-photo campus mosaic (`campus-mosaic`), admissions timeline, 3-tile gallery, contact info cards.
+- Note: do not use the class name `dark` on elements (shadcn's `.dark` in index.css overrides `--primary`); the campus note uses `deep`.
+- Open question for user: keep the picker for visitors, or lock one theme and remove it.
+
+## Update — Dec 11, 2026: Google Map
+- Contact section has an embedded Google Map (`school-map`, keyless iframe searching the school's address; Google resolves it to the "School of Ethics" listing at Kangaon) plus an "Open in Google Maps" button. Marathi village spelling changed to "कंगाव" to match Google's label.
+
+## Update — Dec 11, 2026: Admissions 2027–28
+- Admissions year changed from 2026–27 to 2027–28 (top bar, admissions section heading label, EN + MR) and a pulsing "Admissions Open for Academic Year 2027–28" badge added at the top of the hero (`hero-admissions-badge`, links to #admissions).
+
+## Update — Dec 11, 2026: admission details + phone/WhatsApp
+- Admissions section: 4 detail cards (`admission-details`): classes offered (Pre-Primary to Class 12 — user ticked all four options, widest used), age criteria and documents (usual Maharashtra norms, NOT confirmed by school), last date ("Contact the school office" — user skipped).
+- Phone +91 94047 05804 (also assumed to be the WhatsApp number): top bar, contact card, footer, Call + WhatsApp buttons in Admissions, floating WhatsApp button bottom-right (wa.me link with prefilled message).
+- Visual edits (Dec 11): hero admissions badge enlarged; first admissions step number shows "358" instead of "01" at the user's explicit request (both languages).
+- Visual edit (Dec 11): second admissions step number ("Campus visit") shows "321" at the user's request; numbers live in `STEP_NUMBERS` in App.js.
+- Visual edit (Dec 11): third admissions step number ("Interaction") shows "321" at the user's request (same as "Campus visit").
+- Visual edit (Dec 11): fourth admissions step number ("Enrollment") shows "298" at the user's request. Timeline now 358 / 321 / 321 / 298.
+- Visual edit (Dec 11): admission detail list items (all four cards) made bold and brighter.
+- Visual edit (Dec 11): header menu links switched to the serif heading font (Playfair Display / Noto Serif Devanagari), slightly larger. Font was the agent's pick; user did not name one.
+- Visual edit (Dec 11): header menu font reverted to the original DM Sans at the user's request (serif menu rule removed).
+
+## Bug fix — Dec 11, 2026: header menu not visible
+- Cause: at widths <=950px the menu links were hidden behind a hamburger. Fix: hamburger removed; links always show as a sticky, horizontally scrollable row under the logo bar on small screens. Testing agent (iteration_2.json): frontend 100% pass across 6 widths, 4 themes, EN/MR.
+- Open cosmetic notes from test: dark-theme menu link contrast borderline; no visual hint that the phone menu row scrolls sideways (School Life / Enquire need a swipe at 390px).
+
+## Update — Dec 11, 2026: enquiry email alerts (Emergent managed Resend)
+- User reported no email after enquiry (was never implemented). Now `POST /api/enquiries` saves first, then a background task emails ADMISSIONS_EMAIL (info@schoolofethics.in) via `backend/email_service.py` (fixed template, escaped fields, guardrail gate). Result stored on the enquiry: `email_status` sent/failed, `email_id`/`email_error`.
+- Env added: EMERGENT_EMAIL_KEY, EMAIL_FROM_NAME, ADMISSIONS_EMAIL. Sender address is the platform's; display name "School of Ethics".
+- Preview test: proxy returned 202, enquiry marked sent (test enquiry "Website Test" sent to the real inbox). Inbox arrival not confirmed by user yet. Production (schoolofethics.in) needs a redeploy to get this.
+- Deployed: production at https://schoolofethics.in.
+
+## Update — Dec 11, 2026: enquiries to Google Sheet
+- Google Sheets connector (connection b11bc716-102a-445f-bc1d-c4337a0bbf35). Sheet "School of Ethics - Admission Enquiries", tab "Enquiries", id 1V6I8CzJbdJRytztmeWiyFcHhAfK4fwX_7W-ArqKKoaA. Columns: Date & Time (IST) | Parent / Guardian | Phone | Class | Message.
+- `backend/sheets_service.py` appends one RAW row per enquiry inside `notify_admissions` (after email); result stored as `sheet_status` added/failed. Env: GOOGLESHEETS_CONNECTION_ID, ENQUIRIES_SHEET_ID; EMERGENT_LLM_KEY is platform-injected.
+- Verified token + read of the sheet from the backend (200). Append not exercised by the agent (no test writes to the user's sheet); user to submit one enquiry. Production needs redeploy.
+- Connector tool `append-values-to-spreadsheet` failed with "Requested entity was not found" for the header write; instead the backend writes the heading row itself together with the first enquiry when the sheet is empty.
+
+## Update — Dec 11, 2026: primary school photo + theme picker removed
+- Primary School photo removed from the campus mosaic (now 4 tiles: playground, sports plan, building, entrance).
+- Theme picker removed; site locked to the navy & gold theme (user did not name a theme; other theme CSS variables remain in App.css under `data-theme` but are unused).
+
+## Update — Dec 17, 2026: School ERP (behind "ERP Login")
+- Public site moved to `frontend/src/pages/Site.js`; `App.js` is now the router: `/` site, `/sign-in`, `/sign-up`, `/erp/*`. Clerk loads only on auth/ERP routes.
+- Sign-in: Emergent-managed Clerk (email + password, Google). `backend/clerk_auth.py` (verbatim recipe). Roles in `backend/erp.py`: admin, staff, pending (default; no access). ADMIN_EMAIL=info@schoolofethics.in. One `require(action)` check, PERMS matrix; staff cannot delete, edit fee structure, manage users, remove sample data.
+- ERP (`/api/erp/*`, `frontend/src/erp/`): Dashboard (8 KPIs, enrollment/attendance/fee charts, activities, website enquiries), Students (search, filters, CSV export, view/edit/delete), Add/Edit Student (photo + documents via Emergent object storage, `backend/storage.py`), Student Profile (print), Student Fee Details + Collect Fee (records Cash/UPI/Card/Bank Transfer only, no online payment) + printable Receipt, Fees & Finance (defaulters report, WhatsApp notice link, recent payments, class-wise fee structure), Attendance marking, Exam marks entry, Users (admin).
+- Sample data: 36 students `SAMPLE/001..036` + fee structures for all classes (made-up amounts, academic year 2026-27), payments, attendance, marks; seeded once per database (`meta.erp_sample_seeded`); admin can remove from the dashboard banner.
+- Not built from the mockups (no dead links shown): Admissions, Teachers & Staff, Academics, Timetable, Library, Transport, Hostel, LMS, Communication, Inventory, Reports, Settings, events, approvals, import/bulk update/ID cards, online UPI QR payment.
+- Tested: testing agent iteration_3 — backend 36/36 (`backend/tests/test_erp_backend.py`), frontend critical flows pass. Real Clerk form sign-up not automatable (bot protection); user must verify by signing up.
+- Preview leftovers: 2 `TEST_Alpha Updated` students with payments (set Inactive). Live needs redeploy; Live users/roles are separate from preview.
+
+## Update — Dec 17, 2026 (later): ERP expanded to all 18 module areas
+- `backend/erp_more.py`: Teachers & Staff (`staff_members`, admin write), Admissions pipeline on `enquiries` (stage/note/student_id; "Admit as Student" -> `/erp/students/new?enquiry=<id>`), fee reminder emails (3 days before due, one per student+head+due date in `fee_reminders`), cron `POST /api/cron/fee-reminders` (`.emergent/crons.yml`, 9:00 IST daily, WEBHOOK_CRON_SECRET).
+- Student form/profile: Aadhaar, APAAR/ABC ID, PEN, religion, caste, category, previous class, LC no., last exam passed, parents' occupation/income/mobile, bank account details.
+- `backend/erp_registers.py`: generic registers (`registers` collection, SPEC dict; soft delete; admin-only: institution, academic_years) for applications, transfers, departments, subjects, courses, class_sections, curriculum, leave_requests, staff_attendance, exams, expenses, payroll (net pay computed), recruitment, timetable (clash check 409), books, book_issues, vehicles, routes, hostel_*, mess_menu, lessons, assignments, notices, assets, suppliers, purchases, purchase_orders. Also `/notifications`, `/reports`, `/attendance/report`.
+- Frontend: `erp/Admissions.jsx`, `Staff.jsx`, `Register.jsx` (+Modules), `Extras.jsx` (ID card, report card, monthly attendance report), `More.jsx` (certificates: Leaving, Bonafide, Character, DOB, NOC, Migration; weekly timetable grid; Reports).
+- Roles now: admin, staff, teacher (attendance + marks only, NOT limited to own classes), pending.
+- Tested: iteration_4 — backend 86 passed / 1 skipped, frontend listed flows pass.
+- NOT built: student and parent logins, teacher restricted to own classes, online tests, SMS, on-demand email to parents (not allowed on shared sender: reminders/alerts only), biometric, live vehicle tracking, salary slips, integrations/security settings, audit log screen. Registers are simple lists, not linked workflows (e.g. library issue does not reduce book copies).
+- Preview leftovers: TEST_ students with payments (set Inactive), 6 test rows in reminder log.
+
+## Update — Dec 17, 2026 (night): portal, teacher scope, finance tabs, receipts
+- `backend/erp_extra.py`: settings (`meta.erp_settings`: academic_year, upi_id, upi_name, letterhead_file_id) + letterhead upload; `/portal` (pending users see students whose record `email` = their verified email); `/students/import` (CSV rows), `/students/bulk-update`, `/activities`; `/students/{id}/certificates` (issued log, CERT-NNNN); `/payments` list, `/fees/paid-students`, `/concessions` (admin write, soft delete).
+- `erp.py`: `fee_summary(heads, paid, concession)`, `fee_context()` returns 3; `class_scope/check_scope` (teacher matched to `staff_members` by verified email; assignments + class_teacher_of) enforced on attendance, marks, monthly report; `meta.my_classes`; new student fields birth_place, mother_tongue, admission_quota; payment mode "Net Banking".
+- Frontend: `erp/Admin.jsx` (QuickActions, ActivitiesCard, Administration, GeneralRegister, IdCards, AdmissionReceipt office+student copy, PrintDoc salary slip/cash voucher, Settings, Portal), `erp/FeeTabs.jsx` (All Payments, Paid Students, Expenses & Salary links, Concessions); Collect Fee dialog with mode tabs + UPI QR (`qrcode.react`); certificate "Record as Issued & Print" + letterhead; profile header redesign.
+- Admission receipt letterhead text (Marathi society name, registration no. २७०८०४०४६००१, address, school.ethics358@gmail.com) transcribed from the user's image — user to verify.
+- Tested: iteration_5 — backend 128 passed / 1 skipped; frontend smoke of key screens. Print layouts and import/bulk/QR dialogs not visually checked by the agent.
+- NOT built: UPI payment auto-verification (staff record manually), card/net-banking gateway, online tests, SMS, biometric, tracking, parent self-linking (office must put parent email on the student record).
+
+## Update — Dec 17, 2026 (late): login page, enquiry popup, light-blue ERP
+- `/sign-in`, `/sign-up`: split login card (`AuthPage` in App.js, `.erp-login-*` in erp.css) with the user's wide School of Ethics logo, campus avenue photo and "Welcome." panel; Clerk form rendered flat via `flatForm` appearance.
+- Public site: top bar message and hero "Admissions Open 2027–28" badge open an enquiry popup (`EnquiryForm tid="modal-enquiry"`, same `POST /api/enquiries`) with an ERP Login link; ERP Login link added to top bar. Enquiries appear in ERP > Admissions (verified).
+- ERP palette changed from navy/indigo to light blue (sidebar #e2f1ff→#cfe7fb, primary #1583d8).
+- Self-tested by screenshot only (no testing agent run). One TEST_ Modal Parent enquiry was created during the check and its notification email went to the school inbox.
+
+## Update — Dec 18, 2026: logo everywhere, reports export, certificates, sign-in
+- Sign-in: Google removed (`clerk_init sign_in=["email"]`); `/set-password` (`erp/SetPassword.jsx`) = first-time / forgot password by email OTP (Clerk `reset_password_email_code`), linked from the login card. info@schoolofethics.in exists in Clerk without a password (was a Google account) → owner must use Set Password once. Mobile-number login is NOT available on web. No password was seeded by the agent.
+- Login page background: campus avenue photo with a light tint.
+- Logo (`LOGO`, `SchoolHead`, `ReceiptHead` in `erp/ui.jsx`) on sidebar, fee receipt, admission receipt, ID cards, report card, salary slip/voucher, certificates.
+- Fee receipt (`Receipt.jsx`): Office Copy + Student Copy in the admission-receipt format, amount in words.
+- Certificates (`More.jsx`): Leaving = grid form per user's sample (SARAL/PEN, UID, name split, DOB in words…); Bonafide = framed letter per user's sample; NOC/Character/DOB/Migration = Sr. No./Particulars/Details table.
+- Letterheads per type: settings.letterheads {leaving, bonafide, noc, other}; `POST|DELETE /api/erp/settings/letterhead?kind=`; "other" is the fallback.
+- Reports: `backend/erp_reports.py` — `GET /api/erp/reports/catalog`, `GET /api/erp/reports/export?key=&fmt=xlsx|pdf&class_name=&section=&date_from=&date_to=` (11 built-in reports + every register module; fpdf2 + Noto fonts in backend/fonts for Marathi; openpyxl). UI card on Reports page.
+- Tested: iteration_6 (177 backend passed, 1 skipped; frontend flows passed). After that run, added and self-checked by screenshot only: /set-password OTP flow, lighter login background, new Leaving and Bonafide layouts.
+- Open: Marathi popup wording (waiting for user's text); popup labels don't switch language while open (reopen fixes); TEST_ enquiries left in Admissions.
+
+## Update — Dec 18, 2026 (later): installable mobile app (PWA)
+- User chose "Installable app from your website" for everyone (admin, staff, teachers, parents, students).
+- `public/manifest.json` (start_url /erp, standalone, theme #1583d8), icons (icon-192/512, maskable, apple-touch-icon cropped from the logo), `public/sw.js` (no caching; offline message only), registration + beforeinstallprompt capture in `src/index.js`.
+- `erp/Install.jsx` InstallButton (Android/Chrome prompt; iPhone shows Add to Home Screen steps) on login card, ERP top bar, parent portal and mobile menu.
+- Mobile bottom nav: first 4 links + "Menu" sheet listing every page the role may open (previously Users, Staff, Reports, Admissions, Settings, Administration were unreachable on phones).
+- Self-tested at 390px (service worker registered, manifest served, menu navigation). Real install on a phone not tested by agent. Production was deployed around the same time; a redeploy is needed for the PWA files if they were not included.
+
+## Update — Dec 18, 2026 (night): parent home + quick attendance
+- `/api/erp/portal` children now include `today` {date,status} and `latest_result` {exam,got,max,subjects,percent}; portal shows three home cards (Fees Due, Today's Attendance, Latest Result) above the details.
+- Attendance: "Mark all present" is the main button; tapping a student's name toggles present/absent; sticky summary bar ("N present · M absent") with Save, sits above the phone bottom nav.
+- Self-tested by API + 390px screenshots only (no testing agent). Marathi popup wording still waiting for the user's text.

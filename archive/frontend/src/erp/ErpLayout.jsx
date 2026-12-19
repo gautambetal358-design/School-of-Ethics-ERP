@@ -1,0 +1,85 @@
+import { useState } from "react";
+import { Link, Navigate, NavLink, Outlet, useNavigate } from "react-router-dom";
+import { Show, UserButton } from "@clerk/react";
+import { BookOpen, Settings as SettingsIcon, BarChart3, Briefcase, LayoutGrid, CalendarCheck, ClipboardList, Inbox, Crown, Home, MapPin, Menu, ScanFace, Search, X, UserCog, Users, Wallet } from "lucide-react";
+import { Toaster } from "@/components/ui/sonner";
+import { useLoad } from "@/erp/api";
+import { Loading, LOGO } from "@/erp/ui";
+import { Portal } from "@/erp/Admin";
+import { InstallButton } from "@/erp/Install";
+
+const LINKS = [
+  ["/erp/my-attendance", "Check-In / Out", ScanFace, "selfattendance:mark"],
+  ["/erp", "Dashboard", Home, "dashboard:read"],
+  ["/erp/administration", "Administration", BookOpen, "admission:read"],
+  ["/erp/admissions", "Admissions", Inbox, "admission:read"],
+  ["/erp/students", "Students", Users, "student:read"],
+  ["/erp/staff", "Teachers & Staff", Briefcase, "staffmember:read"],
+  ["/erp/attendance", "Attendance", CalendarCheck, "attendance:read"],
+  ["/erp/staff-attendance", "Staff Attendance", MapPin, "staffattendance:read"],
+  ["/erp/exams", "Examinations", ClipboardList, "marks:read"],
+  ["/erp/fees", "Fees & Finance", Wallet, "fee:read"],
+  ["/erp/reports", "Reports", BarChart3, "report:read"],
+  ["/erp/modules", "More Modules", LayoutGrid, "register:read"],
+  ["/erp/users", "Users", UserCog, "user:manage"],
+  ["/erp/settings", "Settings", SettingsIcon, "student:read"],
+];
+
+function Shell() {
+  const navigate = useNavigate();
+  const [query, setQuery] = useState("");
+  const [menu, setMenu] = useState(false);
+  const { data: me, error } = useLoad("/me");
+  const { data: meta } = useLoad(me && me.role !== "pending" ? "/meta" : "");
+  if (!me) return <Loading error={error} />;
+  if (me.role === "pending") return <Portal me={me} />;
+  if (!meta) return <Loading />;
+  const links = LINKS.filter(([, , , perm]) => me.perms.includes(perm));
+  const can = (perm) => me.perms.includes(perm);
+  const search = (event) => { event.preventDefault(); navigate(`/erp/students?q=${encodeURIComponent(query)}`); };
+  return (
+    <div className="erp" data-testid="erp-shell">
+      <aside className="erp-side">
+        <Link to="/erp" className="erp-brand" data-testid="erp-brand-logo"><img src={LOGO} alt="School of Ethics" /></Link>
+        <nav>
+          {links.map(([to, label, Icon]) => (
+            <NavLink key={to} to={to} end={to === "/erp"} data-testid={`erp-nav-${label.toLowerCase().split(" ")[0]}`}><Icon size={18} /><span>{label}</span></NavLink>
+          ))}
+        </nav>
+        <div className="erp-role" data-testid="erp-role-badge"><Crown size={18} /><div><b>{me.name || me.email}</b><span>{{ admin: "Administrator", staff: "Office staff", teacher: "Teacher" }[me.role]}</span></div></div>
+      </aside>
+      <div className="erp-main">
+        <header className="erp-top">
+          <form onSubmit={search} className="erp-search" style={can("student:read") ? undefined : { visibility: "hidden" }}><Search size={18} /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search students by name, roll or admission no…" data-testid="erp-global-search" /></form>
+          <InstallButton /><Link to="/" className="erp-site-link" data-testid="erp-view-website">View website</Link>
+          <UserButton />
+        </header>
+        <main className="erp-content"><Outlet context={{ me, meta, can }} /></main>
+        <footer className="erp-foot">© 2026 School of Ethics. All rights reserved.</footer>
+      </div>
+      <nav className="erp-bottom" data-testid="erp-bottom-nav">
+        {links.slice(0, 4).map(([to, label, Icon]) => <NavLink key={to} to={to} end={to === "/erp"} onClick={() => setMenu(false)}><Icon size={20} /><span>{label.split(" ")[0]}</span></NavLink>)}
+        {links.length > 4 && <button type="button" className={menu ? "active" : ""} onClick={() => setMenu(!menu)} data-testid="erp-mobile-menu-button"><Menu size={20} /><span>Menu</span></button>}
+      </nav>
+      {menu && (
+        <div className="erp-sheet" onClick={() => setMenu(false)} data-testid="erp-mobile-menu">
+          <div onClick={(e) => e.stopPropagation()}>
+            <header><img src={LOGO} alt="School of Ethics" /><button type="button" onClick={() => setMenu(false)} aria-label="Close menu"><X size={20} /></button></header>
+            <div className="erp-sheet-grid">{links.map(([to, label, Icon]) => <NavLink key={to} to={to} end={to === "/erp"} onClick={() => setMenu(false)} data-testid={`erp-menu-${label.toLowerCase().split(" ")[0]}`}><Icon size={22} /><span>{label}</span></NavLink>)}</div>
+            <InstallButton className="erp-btn" />
+          </div>
+        </div>
+      )}
+      <Toaster position="top-right" richColors />
+    </div>
+  );
+}
+
+export default function ErpLayout() {
+  return (
+    <>
+      <Show when="signed-in"><Shell /></Show>
+      <Show when="signed-out"><Navigate to="/sign-in" replace /></Show>
+    </>
+  );
+}
