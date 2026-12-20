@@ -102,7 +102,6 @@ export default function Site() {
   const toggleLang = () => setLang(lang === "en" ? "mr" : "en");
   return (
     <div className={`site ${lang}`} data-testid="site-root">
-      <header className="top"><div className="wrap topin"><button type="button" className="toplink" onClick={() => setEnquiryOpen(true)} data-testid="topbar-message">{c.topbar} →</button><span><Link to="/erp" className="toplogin" data-testid="topbar-erp-login"><LogIn size={12} /> {c.nav.erp}</Link> &nbsp;•&nbsp; <a href={PHONE_LINK} data-testid="topbar-phone-link">{PHONE}</a> &nbsp;•&nbsp; info@schoolofethics.in</span></div></header>
       <Nav c={c} toggleLang={toggleLang} />
       <main>
         <section className="hero" id="home">
