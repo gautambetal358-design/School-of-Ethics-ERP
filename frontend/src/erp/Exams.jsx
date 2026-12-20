@@ -3,7 +3,7 @@ import { useOutletContext } from "react-router-dom";
 import { ClipboardList, Save } from "lucide-react";
 import { toast } from "sonner";
 import { errorText, useApi, useLoad, classOptions, sectionOptions, firstClass } from "@/erp/api";
-import { Card, Empty, Field, Loading, PageHead } from "@/erp/ui";
+import { Card, Empty, Field, Loading, PageHead, ClassOptions } from "@/erp/ui";
 
 export default function Exams() {
   const { meta } = useOutletContext();
@@ -34,7 +34,7 @@ export default function Exams() {
       <PageHead icon={ClipboardList} title="Examinations" text="Enter exam marks for a class; results appear on each student's profile" />
       <Card>
         <div className="erp-fields five">
-          <Field label="Class"><select value={pick.class_name} onChange={set("class_name")} data-testid="exam-class-select">{classOptions(meta).map((c) => <option key={c}>{c}</option>)}</select></Field>
+          <Field label="Class"><select value={pick.class_name} onChange={set("class_name")} data-testid="exam-class-select"><ClassOptions meta={meta} only={classOptions(meta)} /></select></Field>
           <Field label="Section"><select value={pick.section} onChange={set("section")} data-testid="exam-section-select">{sectionOptions(meta, pick.class_name).map((s) => <option key={s}>{s}</option>)}</select></Field>
           <Field label="Exam" required><input list="exam-names" value={pick.exam} onChange={set("exam")} placeholder="e.g. Unit Test 1" data-testid="exam-name-input" /></Field>
           <Field label="Subject" required><input list="subject-names" value={pick.subject} onChange={set("subject")} placeholder="e.g. Mathematics" data-testid="exam-subject-input" /></Field>

@@ -4,7 +4,7 @@ import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAx
 import { BarChart3, CalendarDays, Download, FileSpreadsheet, FileText, GraduationCap, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { errorText, money, shortDate, todayIso, useApi, useFileUrl, useLoad } from "@/erp/api";
-import { Card, Empty, Field, Kpi, Loading, PageHead, SchoolHead } from "@/erp/ui";
+import { Card, Empty, Field, Kpi, Loading, PageHead, SchoolHead, ClassOptions } from "@/erp/ui";
 import { rupeesInWords } from "@/erp/Receipt";
 
 const child = (s) => (s.gender === "Female" ? "daughter" : s.gender === "Male" ? "son" : "child");
@@ -162,7 +162,7 @@ export function TimetableGrid() {
     <div data-testid="erp-timetable">
       <p className="erp-crumbs no-print"><Link to="/erp/modules">More Modules</Link> › Timetable</p>
       <PageHead icon={CalendarDays} title="Weekly Timetable" text="Class timetable by day and period"><Link className="erp-btn ghost no-print" to="/erp/r/timetable" data-testid="timetable-edit-link">Add / edit periods</Link><button className="erp-btn no-print" onClick={() => window.print()}><Printer size={16} /> Print</button></PageHead>
-      <div className="erp-filters no-print"><select value={pick.class_name} onChange={(e) => setPick({ ...pick, class_name: e.target.value })} data-testid="timetable-class-select">{meta.classes.map((c) => <option key={c}>{c}</option>)}</select>
+      <div className="erp-filters no-print"><select value={pick.class_name} onChange={(e) => setPick({ ...pick, class_name: e.target.value })} data-testid="timetable-class-select"><ClassOptions meta={meta} /></select>
         <select value={pick.section} onChange={(e) => setPick({ ...pick, section: e.target.value })} data-testid="timetable-section-select">{meta.sections.map((c) => <option key={c}>{c}</option>)}</select></div>
       <Card className="flush" title={`${pick.class_name} - ${pick.section}`} testid="timetable-card">
         {periods.length ? <div className="erp-table-wrap"><table className="erp-table erp-grid-table" data-testid="timetable-table"><thead><tr><th>Period</th>{DAYS.map((d) => <th key={d}>{d}</th>)}</tr></thead>
@@ -202,7 +202,7 @@ function ReportDownloads() {
       <p className="erp-note" style={{ marginTop: 0 }}>Choose a module report, narrow it by class or dates where offered, then download it as a PDF or an Excel sheet.</p>
       <div className="erp-fields five">
         <Field label="Report"><select value={pick.key} onChange={set("key")} data-testid="report-key-select">{groups.map((g) => <optgroup key={g} label={g}>{catalog.filter((r) => r.group === g).map((r) => <option key={r.key} value={r.key}>{r.title}</option>)}</optgroup>)}</select></Field>
-        {uses("class") && <><Field label="Class"><select value={pick.class_name} onChange={set("class_name")} data-testid="report-class-filter"><option value="">All Classes</option>{meta.classes.map((c) => <option key={c}>{c}</option>)}</select></Field>
+        {uses("class") && <><Field label="Class"><select value={pick.class_name} onChange={set("class_name")} data-testid="report-class-filter"><option value="">All Classes</option><ClassOptions meta={meta} /></select></Field>
           <Field label="Section"><select value={pick.section} onChange={set("section")} data-testid="report-section-filter"><option value="">All Sections</option>{meta.sections.map((c) => <option key={c}>{c}</option>)}</select></Field></>}
         {uses("dates") && <><Field label="From Date"><input type="date" value={pick.date_from} onChange={set("date_from")} data-testid="report-from-input" /></Field><Field label="To Date"><input type="date" value={pick.date_to} onChange={set("date_to")} data-testid="report-to-input" /></Field></>}
       </div>

@@ -3,7 +3,7 @@ import { Link, useOutletContext } from "react-router-dom";
 import { CalendarCheck, CheckCheck, Save } from "lucide-react";
 import { toast } from "sonner";
 import { errorText, todayIso, useApi, useLoad, classOptions, sectionOptions, firstClass } from "@/erp/api";
-import { Card, Empty, Loading, PageHead } from "@/erp/ui";
+import { Card, Empty, Loading, PageHead, ClassOptions } from "@/erp/ui";
 
 export default function Attendance() {
   const { meta, can } = useOutletContext();
@@ -30,7 +30,7 @@ export default function Attendance() {
       <PageHead icon={CalendarCheck} title="Attendance" text="Mark daily attendance class by class">{can("staffattendance:read") && <Link className="erp-btn ghost" to="/erp/staff-attendance" data-testid="attendance-staff-link">Staff Attendance</Link>}<Link className="erp-btn ghost" to="/erp/attendance/report" data-testid="attendance-report-link">Monthly Report</Link></PageHead>
       <div className="erp-filters">
         <input type="date" max={todayIso()} value={pick.date} onChange={set("date")} data-testid="attendance-date-input" />
-        <select value={pick.class_name} onChange={set("class_name")} data-testid="attendance-class-select">{classOptions(meta).map((c) => <option key={c}>{c}</option>)}</select>
+        <select value={pick.class_name} onChange={set("class_name")} data-testid="attendance-class-select"><ClassOptions meta={meta} only={classOptions(meta)} /></select>
         <select value={pick.section} onChange={set("section")} data-testid="attendance-section-select">{sectionOptions(meta, pick.class_name).map((s) => <option key={s}>{s}</option>)}</select>
       </div>
       {!pick.class_name ? <Empty>No class is assigned to you yet. Ask the administrator to add your email and class assignments to your staff record.</Empty> : !data ? <Loading error={error} /> : <Card className="flush" title={`${pick.class_name} - ${pick.section}`} testid="attendance-card"

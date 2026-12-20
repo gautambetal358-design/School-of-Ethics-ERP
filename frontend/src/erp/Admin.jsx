@@ -4,7 +4,7 @@ import { UserButton } from "@clerk/react";
 import { BookOpen, Download, GraduationCap, IdCard as IdIcon, Inbox, Printer, RefreshCw, Settings as SettingsIcon, Upload, Wallet, X, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { downloadCsv, errorText, money, parseCsv, shortDate, timeAgo, useApi, useFileUrl, useLoad } from "@/erp/api";
-import { Badge, Card, Empty, Field, Kpi, Loading, PageHead, ReceiptHead, SchoolHead } from "@/erp/ui";
+import { Badge, Card, Empty, Field, Kpi, Loading, PageHead, ReceiptHead, SchoolHead, ClassOptions } from "@/erp/ui";
 import { CardFace } from "@/erp/Extras";
 import { InstallButton } from "@/erp/Install";
 
@@ -90,7 +90,7 @@ function useClassPick() {
   const set = (key) => (e) => { const next = new URLSearchParams(params); e.target.value ? next.set(key, e.target.value) : next.delete(key); setParams(next, { replace: true }); };
   const bar = (
     <div className="erp-filters no-print">
-      <select value={params.get("class_name") || ""} onChange={set("class_name")} data-testid="pick-class-select"><option value="">All Classes</option>{meta.classes.map((c) => <option key={c}>{c}</option>)}</select>
+      <select value={params.get("class_name") || ""} onChange={set("class_name")} data-testid="pick-class-select"><option value="">All Classes</option><ClassOptions meta={meta} /></select>
       <select value={params.get("section") || ""} onChange={set("section")} data-testid="pick-section-select"><option value="">All Sections</option>{meta.sections.map((c) => <option key={c}>{c}</option>)}</select>
     </div>
   );

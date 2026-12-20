@@ -207,3 +207,11 @@ Build a complete modern School of Ethics website with a responsive homepage, Abo
 - Self-tested by screenshot (390px teacher, principal + admin dashboard, photo upload). Not run through testing agent.
 - Preview data note: test staff TEST Anjali Deshmukh (EMP-0023) photo was replaced by a plain blue test image.
 - Dec 20, 2026: ID Cards > Student tab also has Take Photo / Retake Photo per row (rear camera, shrunk to 900px JPEG, posts to existing `/students/{id}/files` kind=photo, needs `file:write`). Self-tested by screenshot. Preview: sample student Vivaan Mehta (SAMPLE/004) now has a plain blue test photo.
+
+## Update — Dec 20, 2026 (classes by section, streams, fee fixes)
+- Classes: `CLASS_GROUPS` in erp.py (Pre-Primary, Primary 1-4, Higher Primary 5-7, Secondary 8-10, Higher Secondary = Class 11/12 Arts, Commerce, Science). Plain "Class 11"/"Class 12" (`OLD_CLASSES`) stay valid only for students already in them and are listed only while in use; new admissions must pick a stream. `/meta` returns `class_groups` + `streams`; every class dropdown uses `<ClassOptions>` (optgroups).
+- Promotion: `next_class()`; Class 10 passers need a stream chosen on the Promotion screen (`stream` in POST /promotion, 422 without it); Class 11 X -> Class 12 X; any Class 12 passes out. User chose: existing 11/12 students moved by hand, Class 10 placed by hand.
+- Certificates > New Application: student/staff list shows straight away (no typing needed), with "Choose a student" heading.
+- Fees: Total Fees KPI on Defaulters & Payments (`total_fees`). All Payments: rows of deleted students have an admin Delete (`DELETE /payments/{id}/of-deleted-student`, settings:write, moved to `deleted_payments`, refused 409 if student exists).
+- Requests page title: "Leave & Requests".
+- Self-tested by screenshot/API. Not exercised: a real Class 10 promotion with stream (logic checked by direct function call only). New stream classes have no fee structure until set.

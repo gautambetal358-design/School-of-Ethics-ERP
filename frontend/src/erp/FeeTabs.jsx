@@ -3,13 +3,18 @@ import { Link, useOutletContext } from "react-router-dom";
 import { Download, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { downloadCsv, errorText, money, shortDate, useApi, useLoad } from "@/erp/api";
-import { Card, Empty, Field, Loading } from "@/erp/ui";
+import { Card, Empty, Field, Loading, ClassOptions } from "@/erp/ui";
 
 export function AllPayments() {
-  const { meta } = useOutletContext();
+  const { meta, can } = useOutletContext();
+  const api = useApi();
   const [f, setF] = useState({ date_from: "", date_to: "", mode: "" });
-  const { data, error } = useLoad(`/payments?${new URLSearchParams(f)}`);
+  const { data, error, reload } = useLoad(`/payments?${new URLSearchParams(f)}`);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const remove = async (p) => {
+    if (!window.confirm(`Remove receipt ${p.receipt_no} of ${money(p.amount)}? Its student was deleted. The entry leaves every fee list and total.`)) return;
+    try { await api("delete", `/payments/${p.id}/of-deleted-student`); toast.success("Fee entry removed"); reload(); } catch (err) { toast.error(errorText(err)); }
+  };
   return (
     <>
       <div className="erp-filters"><input type="date" value={f.date_from} onChange={set("date_from")} data-testid="payments-from-input" /><input type="date" value={f.date_to} onChange={set("date_to")} data-testid="payments-to-input" />
@@ -17,7 +22,7 @@ export function AllPayments() {
         {data && <button className="erp-btn ghost" onClick={() => downloadCsv("payments.csv", [["Date", "Receipt", "Student", "Admission No", "Class", "Mode", "Reference", "Amount"], ...data.payments.map((p) => [p.date, p.receipt_no, p.student_name, p.admission_no, p.class_label, p.mode, p.reference, p.amount])])} data-testid="payments-export"><Download size={15} /> Export</button>}</div>
       {!data ? <Loading error={error} /> : <Card className="flush" title={`${data.payments.length} payments · ${money(data.total)}`} testid="all-payments-card">
         {data.payments.length ? <div className="erp-table-wrap"><table className="erp-table" data-testid="all-payments-table"><thead><tr><th>Date</th><th>Receipt No.</th><th>Student</th><th>Class</th><th>Mode</th><th>Reference</th><th>Amount</th><th>Receipt</th></tr></thead>
-          <tbody>{data.payments.map((p) => <tr key={p.id}><td>{shortDate(p.date)}</td><td>{p.receipt_no}</td><td><Link className="erp-link" to={`/erp/students/${p.student_id}/fees`}>{p.student_name}</Link></td><td>{p.class_label}</td><td>{p.mode}</td><td>{p.reference || "—"}</td><td>{money(p.amount)}</td><td><Link className="erp-link" to={`/erp/receipts/${p.id}`}>View</Link></td></tr>)}</tbody></table></div> : <Empty>No payments for these filters.</Empty>}
+          <tbody>{data.payments.map((p) => <tr key={p.id}><td>{shortDate(p.date)}</td><td>{p.receipt_no}</td><td>{p.orphan ? <span data-testid={`payment-deleted-${p.receipt_no}`}>(deleted)</span> : <Link className="erp-link" to={`/erp/students/${p.student_id}/fees`}>{p.student_name}</Link>}</td><td>{p.class_label}</td><td>{p.mode}</td><td>{p.reference || "—"}</td><td>{money(p.amount)}</td><td><Link className="erp-link" to={`/erp/receipts/${p.id}`}>View</Link>{p.orphan && can("settings:write") && <button className="erp-link" style={{ marginLeft: 12, color: "#e11d48" }} onClick={() => remove(p)} data-testid={`payment-remove-${p.receipt_no}`}><Trash2 size={14} /> Delete</button>}</td></tr>)}</tbody></table></div> : <Empty>No payments for these filters.</Empty>}
       </Card>}
     </>
   );
@@ -44,7 +49,7 @@ export function Receivable() {
   const t = data.totals;
   return (
     <>
-      <div className="erp-filters"><select value={className} onChange={(e) => setClassName(e.target.value)} data-testid="receivable-class-filter"><option value="">All Classes</option>{meta.classes.map((c) => <option key={c}>{c}</option>)}</select>
+      <div className="erp-filters"><select value={className} onChange={(e) => setClassName(e.target.value)} data-testid="receivable-class-filter"><option value="">All Classes</option><ClassOptions meta={meta} /></select>
         <label className="erp-inline" style={{ margin: 0 }}><input type="checkbox" checked={onlyDue} onChange={(e) => setOnlyDue(e.target.checked)} data-testid="receivable-only-due" /> Only students with a balance</label>
         <button className="erp-btn ghost" onClick={() => downloadCsv("receivable-fees.csv", [["Admission No", "Student", "Class", "Section", "Mobile", "Total Fees", "Concession", "Received", "Receivable"], ...rows.map((s) => [s.admission_no, s.name, s.class_name, s.section, s.mobile, s.total, s.concession, s.paid, s.receivable])])} data-testid="receivable-export"><Download size={15} /> Export</button></div>
       <Card className="flush" title={`Total fees ${money(t.total)} · Received ${money(t.paid)} · Concession ${money(t.concession)} · Receivable ${money(t.receivable)}`} testid="receivable-card">

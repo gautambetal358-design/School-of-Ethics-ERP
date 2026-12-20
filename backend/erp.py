@@ -47,7 +47,31 @@ db = None  # set by server.py
 hooks: dict = {}  # erp_app registers "attendance" here so parents are told when attendance is marked
 
 IST = ZoneInfo("Asia/Kolkata")
-CLASSES = ["Nursery", "Jr. KG", "Sr. KG"] + [f"Class {n}" for n in range(1, 13)]
+STREAMS = ["Arts", "Commerce", "Science"]
+OLD_CLASSES = ["Class 11", "Class 12"]  # before streams: kept only for students still saved in them
+CLASS_GROUPS = [("Pre-Primary", ["Nursery", "Jr. KG", "Sr. KG"]), ("Primary", [f"Class {n}" for n in range(1, 5)]), ("Higher Primary", [f"Class {n}" for n in range(5, 8)]),
+                ("Secondary", [f"Class {n}" for n in range(8, 11)]), ("Higher Secondary", [f"Class {n} {s}" for n in (11, 12) for s in STREAMS])]
+OPEN_CLASSES = [c for _, group in CLASS_GROUPS for c in group]  # classes that can be chosen
+CLASSES = OPEN_CLASSES[:13] + ["Class 11"] + OPEN_CLASSES[13:16] + ["Class 12"] + OPEN_CLASSES[16:]  # every valid class, in school order
+
+
+async def class_groups() -> list[dict]:
+    """Classes by school section. Plain Class 11 / 12 appear only while students are still saved in them."""
+    used = [c for c in OLD_CLASSES if await db.students.count_documents({"class_name": c}) or await db.enrollments.count_documents({"class_name": c})]
+    return [{"name": name, "classes": [c for c in CLASSES if c in group or (name == "Higher Secondary" and c in used)]} for name, group in CLASS_GROUPS]
+
+
+def next_class(class_name: str, stream: str = "") -> str:
+    """Class after passing: "" = passed out of school. Class 10 needs the stream chosen by the office."""
+    if class_name.startswith("Class 12"):
+        return ""
+    if class_name.startswith("Class 11"):
+        return class_name.replace("Class 11", "Class 12")
+    if class_name == "Class 10":
+        if stream not in STREAMS:
+            raise HTTPException(status_code=422, detail="Choose Arts, Commerce or Science for the students passing Class 10")
+        return f"Class 11 {stream}"
+    return CLASSES[CLASSES.index(class_name) + 1]
 SECTIONS = ["A", "B", "C"]
 STATUSES = ["Active", "On Hold", "Inactive"]
 PAYMENT_MODES = ["Cash", "UPI", "Card", "Net Banking", "Bank Transfer"]
@@ -366,7 +390,8 @@ async def find_duplicate(name: str, mobile: str) -> Optional[dict]:
 async def meta(member: dict = Depends(current_member)):
     if not perms_of(member):
         raise HTTPException(status_code=403, detail="Not allowed")
-    return {"classes": CLASSES, "sections": SECTIONS, "statuses": STATUSES, "payment_modes": PAYMENT_MODES,
+    groups = await class_groups()
+    return {"classes": [c for g in groups for c in g["classes"]], "class_groups": groups, "streams": STREAMS, "sections": SECTIONS, "statuses": STATUSES, "payment_modes": PAYMENT_MODES,
             "doc_kinds": DOC_KINDS, "my_classes": await my_classes(member), "has_sample": await db.students.count_documents({"is_sample": True}) > 0,
             **await year_options()}
 
@@ -528,6 +553,8 @@ async def admit_student(data: dict, member: dict) -> dict:
 
 @router.post("/students")
 async def create_student(body: StudentIn, member: dict = Depends(require("student:write"))):
+    if body.class_name in OLD_CLASSES:
+        raise HTTPException(status_code=422, detail=f"Choose Arts, Commerce or Science for {body.class_name}")
     return await admit_student(_check_student(body), member)
 
 
@@ -668,7 +695,7 @@ class FeeStructureIn(BaseModel):
 async def list_fee_structures(_: dict = Depends(require("fee:read"))):
     year = await active_year()
     found = await structures_for(year)
-    return [{"class_name": c, "academic_year": year, "heads": found.get(c, [])} for c in CLASSES]
+    return [{"class_name": c, "academic_year": year, "heads": found.get(c, [])} for g in await class_groups() for c in g["classes"]]
 
 
 @router.put("/fee-structures/{class_name}")
@@ -730,10 +757,11 @@ async def read_receipt(payment_id: str, _: dict = Depends(require("fee:read"))):
 async def fees_overview(class_name: str = "", _: dict = Depends(require("fee:read"))):
     students = await roster(class_name, active_only=True)
     structures, paid, conc = await fee_context()
-    rows, outstanding = [], 0.0
+    rows, outstanding, total_fees = [], 0.0, 0.0
     for s in students:
         f = fee_summary(structures.get(s["class_name"], []), paid.get(s["id"], 0), conc.get(s["id"], 0))
         outstanding += f["outstanding"]
+        total_fees += f["total"]
         if f["overdue"] > 0:
             days = (date.fromisoformat(today()) - date.fromisoformat(f["overdue_since"])).days
             rows.append({"id": s["id"], "name": s["name"], "class_name": s["class_name"], "section": s["section"],
@@ -741,7 +769,7 @@ async def fees_overview(class_name: str = "", _: dict = Depends(require("fee:rea
     rows.sort(key=lambda r: -r["overdue"])
     month = today()[:7]
     this_month = await db.payments.aggregate([{"$match": {"date": {"$regex": f"^{month}"}, "academic_year": await active_year()}}, {"$group": {"_id": None, "t": {"$sum": "$amount"}}}]).to_list(1)
-    return {"defaulters": rows, "total_students": len(students), "total_outstanding": outstanding,
+    return {"defaulters": rows, "total_students": len(students), "total_outstanding": outstanding, "total_fees": total_fees,
             "overdue_30": sum(1 for r in rows if r["days"] > 30), "collected_this_month": this_month[0]["t"] if this_month else 0,
             "recent_payments": await _recent_payments()}
 

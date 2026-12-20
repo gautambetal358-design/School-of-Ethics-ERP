@@ -10,6 +10,12 @@ export const PageHead = ({ icon: Icon, title, text, children }) => (
   </div>
 );
 
+// Class choices grouped by school section (Pre-Primary, Primary…). `only` limits them, e.g. to a teacher's own classes.
+export const ClassOptions = ({ meta, only }) => (meta.class_groups || []).map((g) => {
+  const list = g.classes.filter((c) => !only || only.includes(c));
+  return list.length ? <optgroup key={g.name} label={g.name}>{list.map((c) => <option key={c}>{c}</option>)}</optgroup> : null;
+});
+
 export const Kpi = ({ icon: Icon, label, value, tone = "purple", hint, testid }) => (
   <div className={`erp-kpi ${tone}`} data-testid={testid}>
     <div className="erp-kpi-icon"><Icon size={22} /></div>

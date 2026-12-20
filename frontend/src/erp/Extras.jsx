@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useOutletContext, useParams } from "react-router-dom";
 import { CalendarCheck, Download, Printer } from "lucide-react";
 import { downloadCsv, shortDate, todayIso, useLoad } from "@/erp/api";
-import { Card, Empty, Loading, LOGO, PageHead, Photo, SchoolHead } from "@/erp/ui";
+import { Card, Empty, Loading, LOGO, PageHead, Photo, SchoolHead, ClassOptions } from "@/erp/ui";
 
 const grade = (pct) => (pct >= 90 ? "A+" : pct >= 80 ? "A" : pct >= 70 ? "B+" : pct >= 60 ? "B" : pct >= 50 ? "C" : pct >= 35 ? "D" : "E");
 const PrintBar = ({ back, label }) => (
@@ -67,7 +67,7 @@ export function AttendanceReport() {
         {data && <button className="erp-btn ghost" onClick={() => downloadCsv(`attendance-${pick.month}.csv`, [["Roll No", "Student", "Present", "Absent", "%"], ...data.rows.map((r) => [r.roll_no, r.name, r.present, r.absent, r.percent ?? ""])])} data-testid="attendance-report-export"><Download size={16} /> Export</button>}
       </PageHead>
       <div className="erp-filters"><input type="month" value={pick.month} onChange={set("month")} data-testid="report-month-input" />
-        <select value={pick.class_name} onChange={set("class_name")} data-testid="report-class-select">{meta.classes.map((c) => <option key={c}>{c}</option>)}</select>
+        <select value={pick.class_name} onChange={set("class_name")} data-testid="report-class-select"><ClassOptions meta={meta} /></select>
         <select value={pick.section} onChange={set("section")} data-testid="report-section-select">{meta.sections.map((s) => <option key={s}>{s}</option>)}</select></div>
       {!data ? <Loading error={error} /> : <Card className="flush" testid="attendance-report-card">
         {data.rows.length ? <div className="erp-table-wrap"><table className="erp-table" data-testid="attendance-report-table"><thead><tr><th>Roll No.</th><th>Student</th><th>Present</th><th>Absent</th><th>Attendance</th></tr></thead>

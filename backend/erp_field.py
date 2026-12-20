@@ -60,7 +60,7 @@ class FieldEnquiry(BaseModel):
 @router.post("/enquiries")
 async def generate_enquiry(body: FieldEnquiry, member: dict = Depends(require("field:work"))):
     """Saved straight into the same list as website enquiries: ERP > Admissions > Online Admission Enquiries."""
-    if body.programme not in erp.CLASSES:
+    if body.programme not in erp.OPEN_CLASSES:
         raise HTTPException(status_code=422, detail="Choose the interested class")
     name = await who(member)
     doc = {"id": str(uuid.uuid4()), "enquiry_no": f"ENQ-{await erp.next_number('enquiry'):04d}", "name": body.parent_name.strip(), "student_name": body.student_name.strip(),
@@ -79,7 +79,7 @@ async def my_enquiries(member: dict = Depends(field_member)):
     """A teacher's own collected enquiries with their current status (no other enquiries, no office notes)."""
     query = {"source": "Teacher App", "is_deleted": {"$ne": True}, **({} if sees_all(member) else {"collected_by": member["user_id"]})}
     rows = await erp.db.enquiries.find(query, {"_id": 0, "id": 1, "enquiry_no": 1, "student_name": 1, "name": 1, "programme": 1, "village": 1, "follow_up_date": 1, "stage": 1, "created_at": 1, "reference_name": 1}).sort("created_at", -1).to_list(500)
-    return {"enquiries": [{**r, "stage": r.get("stage") or "New"} for r in rows], "classes": erp.CLASSES}
+    return {"enquiries": [{**r, "stage": r.get("stage") or "New"} for r in rows], "classes": erp.OPEN_CLASSES, "class_groups": [{"name": n, "classes": g} for n, g in erp.CLASS_GROUPS]}
 
 
 # ---------- Mobilization visit reports ----------

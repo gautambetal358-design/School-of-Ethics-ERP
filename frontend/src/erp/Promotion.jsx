@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import { ArrowUpCircle, History, Search } from "lucide-react";
 import { toast } from "sonner";
-import { errorText, useApi, useLoad } from "@/erp/api";
-import { Badge, Card, Empty, Loading, PageHead } from "@/erp/ui";
+import { errorText, nextClass, useApi, useLoad } from "@/erp/api";
+import { Badge, Card, Empty, Loading, PageHead, ClassOptions } from "@/erp/ui";
 
 // ---------- Results and promotion to the next academic year (administrator) ----------
 export function Promotion() {
@@ -13,6 +13,7 @@ export function Promotion() {
   const { data, error, reload } = useLoad(`/promotion?${new URLSearchParams(pick)}`);
   const [draft, setDraft] = useState({});
   const [chosen, setChosen] = useState([]);
+  const [stream, setStream] = useState("");
   useEffect(() => { if (data) { setDraft(Object.fromEntries(data.students.map((s) => [s.id, s.result]))); setChosen([]); } }, [data]);
   if (!data) return <Loading error={error} />;
   const pending = data.students.filter((s) => !s.published);
@@ -24,9 +25,10 @@ export function Promotion() {
     try { await api("put", "/results", { entries, publish }); toast.success(publish ? "Result published" : "Result saved as draft"); reload(); } catch (err) { toast.error(errorText(err)); }
   };
   const promote = async () => {
+    if (pick.class_name === "Class 10" && !stream && ready.some((s) => chosen.includes(s.id) && s.result === "Pass")) return toast.error("Choose Arts, Commerce or Science for the chosen students first");
     if (!window.confirm(`Move ${chosen.length} students to ${data.next_year}? Passed students go to the next class, failed students repeat the same class. Their ${data.academic_year} record is kept.`)) return;
     try {
-      const r = await api("post", "/promotion", { student_ids: chosen });
+      const r = await api("post", "/promotion", { student_ids: chosen, stream });
       toast.success(`${r.promoted} promoted, ${r.repeated} repeating, ${r.passed_out} passed out${r.skipped.length ? `, ${r.skipped.length} skipped` : ""}`);
       reload();
     } catch (err) { toast.error(errorText(err)); }
@@ -37,7 +39,7 @@ export function Promotion() {
     <div data-testid="erp-promotion">
       <PageHead icon={ArrowUpCircle} title="Results & Promotion" text={`Decide the final result for ${data.academic_year}, publish it, then promote to ${data.next_year}`} />
       <div className="erp-filters">
-        <select value={pick.class_name} onChange={(e) => setPick({ ...pick, class_name: e.target.value })} data-testid="promotion-class-filter">{meta.classes.map((c) => <option key={c}>{c}</option>)}</select>
+        <select value={pick.class_name} onChange={(e) => setPick({ ...pick, class_name: e.target.value })} data-testid="promotion-class-filter"><ClassOptions meta={meta} /></select>
         <select value={pick.section} onChange={(e) => setPick({ ...pick, section: e.target.value })} data-testid="promotion-section-filter"><option value="">All Sections</option>{meta.sections.map((c) => <option key={c}>{c}</option>)}</select>
       </div>
       <Card className="flush" title={`Step 1 · Final result (${pending.length} students not published)`} testid="results-card"
@@ -49,13 +51,14 @@ export function Promotion() {
           : <Empty>Every student of this class in {data.academic_year} has a published result, or has already moved to the next year.</Empty>}
       </Card>
       <Card className="flush" title={`Step 2 · Promote to ${data.next_year} (${ready.length} with published result)`} testid="promotion-card"
-        action={ready.length > 0 && <div className="erp-inline"><button className="erp-btn ghost" onClick={() => setChosen(chosen.length === ready.length ? [] : ready.map((s) => s.id))} data-testid="promotion-select-all">{chosen.length === ready.length ? "Clear" : "Select all"}</button>
+        action={ready.length > 0 && <div className="erp-inline">{pick.class_name === "Class 10" && <select value={stream} onChange={(e) => setStream(e.target.value)} data-testid="promotion-stream-select"><option value="">Class 11 stream…</option>{meta.streams.map((s) => <option key={s} value={s}>Class 11 {s}</option>)}</select>}
+          <button className="erp-btn ghost" onClick={() => setChosen(chosen.length === ready.length ? [] : ready.map((s) => s.id))} data-testid="promotion-select-all">{chosen.length === ready.length ? "Clear" : "Select all"}</button>
           <button className="erp-btn green" disabled={!chosen.length} onClick={promote} data-testid="promotion-promote-button"><ArrowUpCircle size={16} /> Promote to Next Year ({chosen.length})</button></div>}>
         {ready.length ? <div className="erp-table-wrap"><table className="erp-table" data-testid="promotion-table"><thead><tr><th /><th>Student</th><th>Now</th><th>Result</th><th>In {data.next_year}</th><th /></tr></thead>
-          <tbody>{ready.map((s) => { const i = meta.classes.indexOf(s.class_name); const last = i === meta.classes.length - 1; return (
+          <tbody>{ready.map((s) => { const next = nextClass(s.class_name, stream, meta.classes); return (
             <tr key={s.id} data-testid={`promotion-row-${s.admission_no}`}><td><input type="checkbox" checked={chosen.includes(s.id)} onChange={() => toggle(s.id)} data-testid={`promotion-check-${s.admission_no}`} /></td>
               <td><Link className="erp-link" to={`/erp/students/${s.id}`}>{s.name}</Link><small style={{ display: "block" }}>{s.admission_no}</small></td><td>{s.class_name} - {s.section}</td><td><Badge>{s.result}</Badge></td>
-              <td>{s.result === "Pass" ? (last ? "Passed out of school" : `${meta.classes[i + 1]} - ${s.section}`) : `Repeats ${s.class_name} - ${s.section}`}</td>
+              <td>{s.result === "Pass" ? (next === "" ? "Passed out of school" : next === null ? "Choose the Class 11 stream above" : `${next} - ${s.section}`) : `Repeats ${s.class_name} - ${s.section}`}</td>
               <td><button className="erp-link" onClick={() => unpublish(s)} data-testid={`result-unpublish-${s.admission_no}`}>Change result</button></td></tr>); })}</tbody></table></div>
           : <Empty>The promotion list appears here after the result is published in Step 1.</Empty>}
       </Card>

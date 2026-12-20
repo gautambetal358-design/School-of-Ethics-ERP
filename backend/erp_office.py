@@ -214,6 +214,20 @@ async def receivable(class_name: str = "", _: dict = Depends(require("fee:read")
     return {"students": rows, "totals": {k: sum(r[k] for r in rows) for k in ("total", "concession", "paid", "receivable")}}
 
 
+@router.delete("/payments/{payment_id}/of-deleted-student")
+async def remove_orphan_payment(payment_id: str, member: dict = Depends(require("settings:write"))):
+    """Takes one fee entry of a deleted student off the lists. It is kept in the backup, like the clean-up does."""
+    payment = await erp.db.payments.find_one({"id": payment_id}, {"_id": 0})
+    if not payment:
+        raise HTTPException(status_code=404, detail="Payment not found")
+    if await erp.db.students.find_one({"id": payment["student_id"]}, {"_id": 0, "id": 1}):
+        raise HTTPException(status_code=409, detail="This payment belongs to a student who is still on record, so it cannot be removed")
+    await erp.db.deleted_payments.insert_one({**payment, "deleted_by": member["user_id"], "deleted_at": now_iso()})
+    await erp.db.payments.delete_one({"id": payment_id})
+    await erp.log_activity("fee", f"Fee entry {payment.get('receipt_no', '')} of a deleted student removed by {who(member)}")
+    return {"removed": True}
+
+
 # ---------- One-time clean-up ----------
 @router.get("/cleanup")
 async def cleanup_preview(_: dict = Depends(require("settings:write"))):

@@ -139,7 +139,7 @@ function Panel() {
   const current = picked && data.requests.some((r) => r.id === picked) ? picked : rows[0]?.id;
   return (
     <div data-testid="requests-panel">
-      <PageHead icon={Users} title="Principal / Admin Panel" text="Review and manage teacher leave & other requests" />
+      <PageHead icon={Users} title="Leave & Requests" text="Review and manage teacher leave & other requests" />
       <div className="erp-kpis four">
         <Kpi icon={CalendarDays} label="Total Requests" value={data.stats.total} testid="requests-kpi-total" /><Kpi icon={CheckCircle2} label="Approved" value={data.stats.approved} tone="teal" testid="requests-kpi-approved" />
         <Kpi icon={XCircle} label="Rejected" value={data.stats.rejected} tone="orange" testid="requests-kpi-rejected" /><Kpi icon={Hourglass} label="Pending" value={data.stats.pending} tone="blue" testid="requests-kpi-pending" />

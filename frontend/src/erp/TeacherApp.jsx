@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { classOptions, errorText, firstClass, sectionOptions, shortDate, useApi, useLoad } from "@/erp/api";
 import { BlobImg, NotificationCentre, when } from "@/erp/AppCommon";
 import { Selfie } from "@/erp/StaffAttendance";
-import { Card, Empty, Loading, PageHead } from "@/erp/ui";
+import { Card, Empty, Loading, PageHead, ClassOptions } from "@/erp/ui";
 
 const clock = (iso) => new Date(iso).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" });
 
@@ -59,7 +59,7 @@ export function FaceAttendance() {
     <div className="ap-screen" data-testid="face-attendance">
       <PageHead icon={ScanFace} title="Mark Student Attendance" text="Scan a student's face to mark them present today"><Link className="erp-btn ghost" to="/erp/attendance" data-testid="face-view-attendance">View Attendance</Link></PageHead>
       <Card>
-        <div className="erp-filters"><select value={cls.class_name} onChange={(e) => { setCls({ class_name: e.target.value, section: sectionOptions(meta, e.target.value)[0] }); setResult(null); }} data-testid="face-class-select">{classOptions(meta).map((c) => <option key={c}>{c}</option>)}</select>
+        <div className="erp-filters"><select value={cls.class_name} onChange={(e) => { setCls({ class_name: e.target.value, section: sectionOptions(meta, e.target.value)[0] }); setResult(null); }} data-testid="face-class-select"><ClassOptions meta={meta} only={classOptions(meta)} /></select>
           <select value={cls.section} onChange={(e) => { setCls({ ...cls, section: e.target.value }); setResult(null); }} data-testid="face-section-select">{sectionOptions(meta, cls.class_name).map((s) => <option key={s}>{s}</option>)}</select></div>
         {scanning ? <Selfie facing="environment" hint="Position the student's face in the frame. Only one face should be visible." label="Scan Student Face" busy={busy} onShot={scan} onCancel={() => setScanning(false)} />
           : <button className="erp-btn ap-wide" onClick={() => setScanning(true)} data-testid="face-scan-button"><ScanFace size={18} /> {result ? "Scan Next Student" : "Scan Student Face"}</button>}

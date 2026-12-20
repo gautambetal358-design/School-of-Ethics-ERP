@@ -4,11 +4,11 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException
 
 import erp
-from erp import CLASSES, PAYMENT_MODES, PERMS, SECTIONS, fee_context, fee_summary, now_iso, require
+from erp import CLASSES, OPEN_CLASSES, PAYMENT_MODES, PERMS, SECTIONS, fee_context, fee_summary, now_iso, require
 
 router = APIRouter(prefix="/api/erp", dependencies=[Depends(erp.use_year)])
 DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
-CLS, SEC = "select:" + "|".join(CLASSES), "select:" + "|".join(SECTIONS)
+CLS, SEC = "select:" + "|".join(OPEN_CLASSES), "select:" + "|".join(SECTIONS)
 
 # key: (group, title, description, ["name*|Label|type"]) — types: text, number, money, date, time, textarea, select:a|b
 ADMIN_ONLY = {"institution", "academic_years"}

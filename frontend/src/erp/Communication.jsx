@@ -4,12 +4,12 @@ import { CheckCheck, ExternalLink, Megaphone, MessageCircle, MessageSquare, Send
 import { toast } from "sonner";
 import { classOptions, errorText, firstClass, sectionOptions, useApi, useLoad } from "@/erp/api";
 import { Conversation, ThreadList, when } from "@/erp/AppCommon";
-import { Card, Empty, Field, Loading, PageHead } from "@/erp/ui";
+import { Card, Empty, Field, Loading, PageHead, ClassOptions } from "@/erp/ui";
 
 const WA_STATE = { not_connected: "not connected", failed: "failed", accepted: "queued", sent: "sent", delivered: "delivered", read: "read" };
 const waLine = (w) => Object.entries(w).map(([k, n]) => `${n} ${WA_STATE[k] || k}`).join(", ") || "sending…";
 const ClassPick = ({ meta, value, onChange, tid }) => (<>
-  <Field label="Class"><select value={value.class_name} onChange={(e) => onChange({ class_name: e.target.value, section: sectionOptions(meta, e.target.value)[0] })} data-testid={`${tid}-class-select`}>{classOptions(meta).map((c) => <option key={c}>{c}</option>)}</select></Field>
+  <Field label="Class"><select value={value.class_name} onChange={(e) => onChange({ class_name: e.target.value, section: sectionOptions(meta, e.target.value)[0] })} data-testid={`${tid}-class-select`}><ClassOptions meta={meta} only={classOptions(meta)} /></select></Field>
   <Field label="Section"><select value={value.section} onChange={(e) => onChange({ ...value, section: e.target.value })} data-testid={`${tid}-section-select`}>{sectionOptions(meta, value.class_name).map((s) => <option key={s}>{s}</option>)}</select></Field></>);
 
 // ---------- Messages: teacher to one parent ----------

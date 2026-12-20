@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { errorText, shortDate, todayIso, useApi, useLoad } from "@/erp/api";
 import { BlobImg } from "@/erp/AppCommon";
 import { InstallButton } from "@/erp/Install";
-import { Badge, Card, Empty, Field, Kpi, Loading, PageHead } from "@/erp/ui";
+import { Badge, Card, Empty, Field, Kpi, Loading, PageHead, ClassOptions } from "@/erp/ui";
 
 const ICON = { "Visit Households": Home, "Share Brochure": BookOpen, "Collect Feedback": MessageSquare, "Register Interested Parents": UserPlus };
 
@@ -152,7 +152,7 @@ export function GenerateEnquiry() {
         <Field label="Student Name" required><input required minLength={2} placeholder="Enter student name" {...bind("student_name")} /></Field>
         <Field label="Parent Name" required><input required minLength={2} placeholder="Enter parent name" {...bind("parent_name")} /></Field>
         <Field label="Mobile Number" required><input required inputMode="tel" pattern="[+0-9][0-9 \-]{8,16}" title="Enter a 10-digit mobile number" placeholder="Enter mobile number" {...bind("mobile")} /></Field>
-        <Field label="Interested Class" required><select required {...bind("programme")}><option value="">Select Class</option>{data.classes.map((c) => <option key={c}>{c}</option>)}</select></Field>
+        <Field label="Interested Class" required><select required {...bind("programme")}><option value="">Select Class</option><ClassOptions meta={data} /></select></Field>
         <Field label="Village / Area"><input placeholder="Enter area" {...bind("village")} /></Field>
         <Field label="Previous School"><input placeholder="Enter previous school" {...bind("previous_school")} /></Field>
         <Field label="Follow-up Date"><input type="date" min={todayIso()} {...bind("follow_up_date")} /></Field>

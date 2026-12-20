@@ -3,7 +3,7 @@ import { Link, useNavigate, useOutletContext, useParams, useSearchParams } from 
 import { FileText, GraduationCap, Info, Landmark, RotateCcw, Save, Upload, User, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { errorText, todayIso, useApi } from "@/erp/api";
-import { Card, Field, Loading, PageHead, Photo } from "@/erp/ui";
+import { Card, Field, Loading, PageHead, Photo, ClassOptions } from "@/erp/ui";
 
 const BLANK = {
   name: "", admission_no: "", dob: "", gender: "Male", blood_group: "", nationality: "Indian", class_name: "Class 1", section: "A", roll_no: "",
@@ -108,7 +108,7 @@ export default function StudentForm({ lockedYear = "", embedded = false, enquiry
         <div>
           <Card title="Academic Details" icon={GraduationCap}>
             <div className="erp-fields">
-              <Field label="Class" required><select {...bind("class_name")}>{meta.classes.map((c) => <option key={c}>{c}</option>)}</select></Field>
+              <Field label="Class" required><select {...bind("class_name")}><ClassOptions meta={meta} /></select></Field>
               <Field label="Section" required><select {...bind("section")}>{meta.sections.map((s) => <option key={s}>{s}</option>)}</select></Field>
               <Field label="Roll Number"><input {...bind("roll_no")} placeholder="Automatic if left blank" /></Field>
               <Field label="Admission Date" required><input type="date" required {...bind("admission_date")} /></Field>

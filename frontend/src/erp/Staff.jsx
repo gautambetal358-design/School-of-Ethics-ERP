@@ -3,7 +3,7 @@ import { Link, useNavigate, useOutletContext, useParams } from "react-router-dom
 import { ArrowLeft, BookOpen, Briefcase, CalendarCheck, Camera, Check, CheckCircle2, Clock, Eye, GraduationCap, Info, List, Mail, MapPin, Pause, Pencil, Phone, Plus, RotateCcw, Save, Search, Trash2, User, UserPlus, Users, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { errorText, money, shortDate, useApi, useLoad } from "@/erp/api";
-import { Card, Empty, Field, Kpi, Loading, PageHead } from "@/erp/ui";
+import { Card, Empty, Field, Kpi, Loading, PageHead, ClassOptions } from "@/erp/ui";
 
 const BLANK = { name: "", employee_no: "", category: "Teaching", designation: "", department: "", gender: "", dob: "", blood_group: "", marital_status: "", mobile: "", email: "", qualification: "", specialization: "", experience_years: 0, salary: 0,
   joining_type: "Regular", joining_date: "", subjects: "", assignments: [], class_teacher_of: "", status: "Active", address: "", notes: "" };
@@ -95,7 +95,7 @@ export function StaffForm() {
             <b className="uc-sub">Class Assignments</b>
             {form.assignments.map((a, i) => (
               <div className="erp-assign" key={i}>
-                <select value={a.class_name} onChange={(e) => setRow(i, "class_name", e.target.value)} data-testid={`staff-assign-class-${i}`}>{meta.classes.map((c) => <option key={c}>{c}</option>)}</select>
+                <select value={a.class_name} onChange={(e) => setRow(i, "class_name", e.target.value)} data-testid={`staff-assign-class-${i}`}><ClassOptions meta={meta} /></select>
                 <select value={a.section} onChange={(e) => setRow(i, "section", e.target.value)} data-testid={`staff-assign-section-${i}`}>{meta.sections.map((s) => <option key={s}>{s}</option>)}</select>
                 <input required minLength={2} value={a.subject} onChange={(e) => setRow(i, "subject", e.target.value)} placeholder="Subject" data-testid={`staff-assign-subject-${i}`} />
                 <button type="button" className="erp-icon danger" onClick={() => setForm({ ...form, assignments: form.assignments.filter((_, n) => n !== i) })} data-testid={`staff-assign-remove-${i}`}><Trash2 size={15} /></button>

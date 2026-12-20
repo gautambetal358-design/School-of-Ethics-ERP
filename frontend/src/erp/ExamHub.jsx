@@ -5,7 +5,7 @@ import { ArrowLeft, BarChart3, BookOpen, CalendarDays, Check, CheckCircle2, Cloc
 import { toast } from "sonner";
 import Exams from "@/erp/Exams";
 import { errorText, shortDate, timeAgo, useApi, useLoad } from "@/erp/api";
-import { Card, Empty, Field, Kpi, Loading, PageHead } from "@/erp/ui";
+import { Card, Empty, Field, Kpi, Loading, PageHead, ClassOptions } from "@/erp/ui";
 
 const STATUS_TONE = { Completed: "active", Scheduled: "on-hold", Ongoing: "on-hold", Draft: "inactive" };
 
@@ -135,7 +135,7 @@ export function ExamForm() {
       <Card className="panel" title="Exam Details" icon={FileText}>
         <div className="erp-fields four">
           <Field label="Exam Name" required><input required minLength={2} {...bind("name")} placeholder="e.g. Mid Term Examination" /></Field>
-          <Field label="Class" required><select {...bind("class_name")}>{meta.classes.map((c) => <option key={c}>{c}</option>)}</select></Field>
+          <Field label="Class" required><select {...bind("class_name")}><ClassOptions meta={meta} /></select></Field>
           <Field label="Exam Type"><select {...bind("exam_type")}>{data.types.map((t) => <option key={t}>{t}</option>)}</select></Field>
           <Field label="Academic Year"><input value={id && existing ? existing.academic_year : data.academic_year} disabled data-testid="exam-year-input" /></Field>
         </div>

@@ -89,6 +89,8 @@ export function parseCsv(text) {
 }
 
 // Teachers only see the classes assigned to them; everyone else sees all classes.
+// Class after passing, as the server decides it: "" = passed out, null = Class 10 with no stream chosen yet.
+export const nextClass = (c, stream, classes) => (c.startsWith("Class 12") ? "" : c.startsWith("Class 11") ? c.replace("Class 11", "Class 12") : c === "Class 10" ? (stream ? `Class 11 ${stream}` : null) : classes[classes.indexOf(c) + 1]);
 export const classOptions = (meta) => (meta.my_classes ? [...new Set(meta.my_classes.map((c) => c.class_name))] : meta.classes);
 export const sectionOptions = (meta, className) => (meta.my_classes ? meta.my_classes.filter((c) => c.class_name === className).map((c) => c.section) : meta.sections);
 export const firstClass = (meta) => (meta.my_classes ? meta.my_classes[0] || { class_name: "", section: "" } : { class_name: "Class 1", section: "A" });

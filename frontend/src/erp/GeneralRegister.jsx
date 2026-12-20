@@ -4,7 +4,7 @@ import { BookOpen, ChevronDown, FileSpreadsheet, Printer, RefreshCw, Search, Upl
 import { toast } from "sonner";
 import { downloadCsv, errorText, shortDate, useApi, useLoad } from "@/erp/api";
 import { dateInWords } from "@/erp/More";
-import { Card, Empty, Field, Loading, LOGO, PageHead } from "@/erp/ui";
+import { Card, Empty, Field, Loading, LOGO, PageHead, ClassOptions } from "@/erp/ui";
 
 const PER_PAGE = 200;
 const EXCEL_HEADS = ["admission_no", "name", "father_name", "mother_name", "class_name", "section", "mobile", "dob", "gender", "nationality", "mother_tongue", "religion", "caste", "caste_category",
@@ -57,7 +57,7 @@ function SearchTab() {
     <>
       <form className="erp-filters no-print" onSubmit={(e) => { e.preventDefault(); setPick({ ...pick, q: typed }); setPage(0); }}>
         <div className="erp-search"><Search size={18} /><input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Search by student name or GR number" data-testid="gr-search-input" /></div>
-        <select value={pick.class_name} onChange={set("class_name")} data-testid="gr-class-filter"><option value="">All Classes</option>{meta.classes.map((c) => <option key={c}>{c}</option>)}</select>
+        <select value={pick.class_name} onChange={set("class_name")} data-testid="gr-class-filter"><option value="">All Classes</option><ClassOptions meta={meta} /></select>
         <select value={pick.section} onChange={set("section")} data-testid="gr-section-filter"><option value="">All Sections</option>{meta.sections.map((c) => <option key={c}>{c}</option>)}</select>
         <button className="erp-btn" data-testid="gr-search-button">Search</button>
       </form>
@@ -106,7 +106,7 @@ function EntryTab() {
       <p className="erp-yearnote" data-testid="gr-entry-year">Register list of academic year <b>{meta.academic_year}</b>. Change the year with the Academic Year box at the top, then choose a student to fill the General Register details.</p>
       <form className="erp-filters" onSubmit={(e) => { e.preventDefault(); setPick({ ...pick, q: typed }); }}>
         <div className="erp-search"><Search size={18} /><input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Search by student name or GR number" data-testid="gr-entry-search" /></div>
-        <select value={pick.class_name} onChange={(e) => setPick({ ...pick, class_name: e.target.value })} data-testid="gr-entry-class"><option value="">All Classes</option>{meta.classes.map((c) => <option key={c}>{c}</option>)}</select>
+        <select value={pick.class_name} onChange={(e) => setPick({ ...pick, class_name: e.target.value })} data-testid="gr-entry-class"><option value="">All Classes</option><ClassOptions meta={meta} /></select>
         <button className="erp-btn">Search</button>
       </form>
       <Card className="flush" title={`${rows.length} students in ${meta.academic_year}`} testid="gr-entry-list">

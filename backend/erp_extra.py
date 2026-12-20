@@ -182,8 +182,10 @@ async def list_payments(date_from: str = "", date_to: str = "", mode: str = "", 
         query["mode"] = mode
     payments = await erp.db.payments.find(query, {"_id": 0}).sort("date", -1).to_list(5000)
     people = {s["id"]: s for s in await erp.roster()}
+    known = {s["id"] async for s in erp.db.students.find({"id": {"$in": [p["student_id"] for p in payments]}}, {"_id": 0, "id": 1})}
     rows = [{**p, "student_name": people.get(p["student_id"], {}).get("name", "(deleted)"), "admission_no": people.get(p["student_id"], {}).get("admission_no", ""),
-             "class_label": "{class_name} - {section}".format(**people[p["student_id"]]) if p["student_id"] in people else ""} for p in payments]
+             "class_label": "{class_name} - {section}".format(**people[p["student_id"]]) if p["student_id"] in people else "",
+             "orphan": p["student_id"] not in people and p["student_id"] not in known} for p in payments]
     return {"payments": rows, "total": sum(p["amount"] for p in payments)}
 
 

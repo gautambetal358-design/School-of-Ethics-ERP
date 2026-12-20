@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { errorText, shortDate, useApi, useLoad } from "@/erp/api";
 import { BlobImg } from "@/erp/AppCommon";
 import { CardFace } from "@/erp/Extras";
-import { Card, Empty, Loading, LOGO, PageHead, Photo } from "@/erp/ui";
+import { Card, Empty, Loading, LOGO, PageHead, Photo, ClassOptions } from "@/erp/ui";
 
 const when = (iso) => (iso ? new Date(iso).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—");
 
@@ -84,7 +84,7 @@ function CardList({ type }) {
   return (
     <>
       <div className="erp-filters">
-        {type === "student" && <><select value={pick.class_name} onChange={(e) => { setPick({ ...pick, class_name: e.target.value }); setChosen([]); }} data-testid="pick-class-select"><option value="">All Classes</option>{meta.classes.map((c) => <option key={c}>{c}</option>)}</select>
+        {type === "student" && <><select value={pick.class_name} onChange={(e) => { setPick({ ...pick, class_name: e.target.value }); setChosen([]); }} data-testid="pick-class-select"><option value="">All Classes</option><ClassOptions meta={meta} /></select>
           <select value={pick.section} onChange={(e) => { setPick({ ...pick, section: e.target.value }); setChosen([]); }} data-testid="pick-section-select"><option value="">All Sections</option>{meta.sections.map((c) => <option key={c}>{c}</option>)}</select></>}
         {issue && <button className="erp-btn" disabled={!chosen.length} onClick={() => generate(chosen)} data-testid="id-cards-bulk-button"><Printer size={16} /> Generate Selected ({chosen.length})</button>}
       </div>

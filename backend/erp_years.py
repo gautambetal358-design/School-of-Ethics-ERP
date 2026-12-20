@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 import erp
-from erp import CLASSES, following_year, log_activity, now_iso, require, roster, years_of
+from erp import next_class, following_year, log_activity, now_iso, require, roster, years_of
 
 router = APIRouter(prefix="/api/erp", dependencies=[Depends(erp.use_year)])
 
@@ -72,6 +72,7 @@ async def save_results(body: ResultsIn, admin: dict = Depends(require("promotion
 
 class PromoteIn(BaseModel):
     student_ids: list[str] = Field(min_length=1, max_length=2000)
+    stream: str = Field(default="", max_length=20)
 
 
 @router.post("/promotion")
@@ -86,12 +87,12 @@ async def promote(body: PromoteIn, admin: dict = Depends(require("promotion:mana
         if not s or not r:
             done["skipped"].append(sid)  # already moved on, or the result is not published
             continue
-        last_class = s["class_name"] == CLASSES[-1]
+        new_class = next_class(s["class_name"], body.stream) if r["result"] == "Pass" else s["class_name"]
+        last_class = s["class_name"].startswith("Class 12")
         if r["result"] == "Pass" and last_class:  # finished school: stays in this year as a passed-out student
             await erp.db.students.update_one({"id": sid}, {"$set": {"status": "Inactive", "remarks": f"Passed out in {year}"}})
             done["passed_out"] += 1
         else:
-            new_class = CLASSES[CLASSES.index(s["class_name"]) + 1] if r["result"] == "Pass" else s["class_name"]
             await erp.db.enrollments.update_one({"student_id": sid, "academic_year": year}, {"$setOnInsert": {
                 "id": str(uuid.uuid4()), "student_id": sid, "academic_year": year, "class_name": s["class_name"], "section": s["section"], "roll_no": s.get("roll_no", ""),
                 "result": r["result"], "closed_by": admin["user_id"], "created_at": now_iso()}}, upsert=True)

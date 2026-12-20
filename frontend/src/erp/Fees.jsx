@@ -4,7 +4,7 @@ import { AlertTriangle, CalendarClock, Coins, Download, MessageCircle, Plus, Sav
 import { toast } from "sonner";
 import { downloadCsv, errorText, money, shortDate, useApi, useLoad } from "@/erp/api";
 import { AllPayments, Concessions, PaidStudents, Receivable } from "@/erp/FeeTabs";
-import { Badge, Card, Empty, Kpi, Loading, PageHead } from "@/erp/ui";
+import { Badge, Card, Empty, Kpi, Loading, PageHead, ClassOptions } from "@/erp/ui";
 
 const notice = (r) => `https://wa.me/${r.mobile.replace(/\D/g, "")}?text=${encodeURIComponent(`Dear Parent, this is a reminder from School of Ethics that fees of ₹${Math.round(r.overdue).toLocaleString("en-IN")} for ${r.name} (${r.class_name} - ${r.section}) are overdue. Kindly pay at the school office. Thank you.`)}`;
 
@@ -17,14 +17,15 @@ function Defaulters() {
   const exportReport = () => downloadCsv("fee-defaulters.csv", [["Student", "Class", "Section", "Mobile", "Overdue", "Total Outstanding", "Days Overdue"], ...rows.map((r) => [r.name, r.class_name, r.section, r.mobile, r.overdue, r.outstanding, r.days])]);
   return (
     <>
-      <div className="erp-kpis four">
+      <div className="erp-kpis five">
         <Kpi icon={AlertTriangle} label="Total Defaulters" value={rows.length} hint={data.total_students ? `${Math.round((rows.length * 100) / data.total_students)}% of students` : ""} tone="pink" testid="fees-kpi-defaulters" />
+        <Kpi icon={Wallet} label="Total Fees" value={money(data.total_fees)} hint={`${data.total_students} students`} tone="purple" testid="fees-kpi-total" />
         <Kpi icon={Coins} label="Total Outstanding" value={money(data.total_outstanding)} tone="orange" testid="fees-kpi-outstanding" />
         <Kpi icon={CalendarClock} label="Overdue > 30 Days" value={data.overdue_30} tone="teal" testid="fees-kpi-overdue30" />
         <Kpi icon={TrendingUp} label="Collected This Month" value={money(data.collected_this_month)} tone="blue" testid="fees-kpi-month" />
       </div>
       <Card title="Fee Defaulters Report" icon={AlertTriangle} className="flush" testid="defaulters-card" action={<span className="erp-inline">
-        <select value={className} onChange={(e) => setClassName(e.target.value)} data-testid="defaulters-class-filter"><option value="">All Classes</option>{meta.classes.map((c) => <option key={c}>{c}</option>)}</select>
+        <select value={className} onChange={(e) => setClassName(e.target.value)} data-testid="defaulters-class-filter"><option value="">All Classes</option><ClassOptions meta={meta} /></select>
         <button className="erp-btn ghost" onClick={exportReport} data-testid="defaulters-export-button"><Download size={15} /> Export</button></span>}>
         {rows.length ? <div className="erp-table-wrap"><table className="erp-table" data-testid="defaulters-table"><thead><tr><th>#</th><th>Student Name</th><th>Class</th><th>Overdue (₹)</th><th>Due Since</th><th>Status</th><th>Action</th></tr></thead>
           <tbody>{rows.map((r, i) => <tr key={r.id}><td>{i + 1}</td><td><Link className="erp-link" to={`/erp/students/${r.id}/fees`}>{r.name}</Link></td><td>{r.class_name} - {r.section}</td><td>{money(r.overdue)}</td><td>{r.days} days</td><td><Badge>Overdue</Badge></td>
