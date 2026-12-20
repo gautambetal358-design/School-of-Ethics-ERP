@@ -9,7 +9,10 @@ from datetime import datetime, timedelta
 from html import escape
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+import requests
+from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, UploadFile
+from starlette.concurrency import run_in_threadpool
+from storage import APP_NAME, get_object, put_object
 from pydantic import BaseModel, Field
 from pymongo.errors import DuplicateKeyError
 
@@ -20,7 +23,8 @@ from erp import CLASSES, IST, SECTIONS, fee_context, fee_summary, log_activity, 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/erp", dependencies=[Depends(erp.use_year)])
 cron_router = APIRouter(prefix="/api/cron")
-STAGES = ["New", "Contacted", "Converted", "Rejected"]
+STAGES = ["New", "Contacted", "Under Review", "Converted", "Rejected"]
+PRIORITIES = ["High", "Normal", "Low"]
 SOURCES = ["Website", "App", "Survey", "School Level"]
 REMINDER_DAYS = 3
 
@@ -44,8 +48,18 @@ class StaffIn(BaseModel):
     subjects: list[str] = Field(default=[], max_length=20)
     assignments: list[Assignment] = Field(default=[], max_length=40)
     class_teacher_of: str = Field(default="", max_length=30)
-    status: Literal["Active", "On Leave", "Inactive"] = "Active"
+    status: Literal["Active", "On Leave", "Inactive", "Draft"] = "Active"
     address: str = Field(default="", max_length=400)
+    department: str = Field(default="", max_length=80)
+    gender: Literal["", "Male", "Female", "Other"] = ""
+    dob: str = Field(default="", pattern=r"^(\d{4}-\d{2}-\d{2})?$")
+    blood_group: str = Field(default="", max_length=5)
+    marital_status: str = Field(default="", max_length=20)
+    experience_years: float = Field(default=0, ge=0, le=60)
+    specialization: str = Field(default="", max_length=120)
+    salary: float = Field(default=0, ge=0, le=10000000)
+    joining_type: str = Field(default="Regular", max_length=30)
+    notes: str = Field(default="", max_length=600)
 
 
 def _staff_data(body: StaffIn) -> dict:
@@ -59,7 +73,11 @@ def _staff_data(body: StaffIn) -> dict:
 @router.get("/staff")
 async def list_staff(_: dict = Depends(require("staffmember:read"))):
     people = await erp.db.staff_members.find({"is_deleted": {"$ne": True}}, {"_id": 0}).sort("name", 1).to_list(2000)
+    see_salary = "staffmember:write" in erp.perms_of(_)  # salary is for administrators only
+    people = [{"department": "", "gender": "", "dob": "", "blood_group": "", "marital_status": "", "experience_years": 0, "specialization": "", "joining_type": "Regular", "notes": "",
+               **{k: v for k, v in p.items() if k != "photo_path" and (k != "salary" or see_salary)}, "has_photo": bool(p.get("photo_path"))} for p in people]
     return {"staff": people, "stats": {
+        "active": sum(1 for p in people if p["status"] == "Active"), "departments": len({p["department"].strip().lower() for p in people if p["department"].strip()}),
         "total": len(people), "teaching": sum(1 for p in people if p["category"] == "Teaching"),
         "non_teaching": sum(1 for p in people if p["category"] != "Teaching"),
         "on_leave": sum(1 for p in people if p["status"] == "On Leave")}}
@@ -86,6 +104,34 @@ async def update_staff(staff_id: str, body: StaffIn, _: dict = Depends(require("
     return {**current, **data}
 
 
+@router.post("/staff/{staff_id}/photo")
+async def staff_photo_upload(staff_id: str, file: UploadFile = File(...), _: dict = Depends(require("staffmember:write"))):
+    if not await erp.db.staff_members.find_one({"id": staff_id, "is_deleted": {"$ne": True}}):
+        raise HTTPException(status_code=404, detail="Staff member not found")
+    data = await file.read()
+    kinds = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
+    if file.content_type not in kinds or len(data) > 2 * 1024 * 1024:
+        raise HTTPException(status_code=415, detail="Use a JPG, PNG or WEBP photo up to 2 MB")
+    try:
+        saved = await run_in_threadpool(put_object, f"{APP_NAME}/staff-photos/{staff_id}/{uuid.uuid4()}.{kinds[file.content_type]}", data, file.content_type)
+    except (requests.RequestException, RuntimeError):
+        raise HTTPException(status_code=502, detail="Photo storage is unavailable. Try again shortly.")
+    await erp.db.staff_members.update_one({"id": staff_id}, {"$set": {"photo_path": saved["path"], "photo_version": now_iso()}})
+    return {"has_photo": True}
+
+
+@router.get("/staff/{staff_id}/photo")
+async def staff_photo(staff_id: str, _: dict = Depends(require("staffmember:read"))):
+    person = await erp.db.staff_members.find_one({"id": staff_id, "is_deleted": {"$ne": True}}, {"_id": 0, "photo_path": 1})
+    if not person or not person.get("photo_path"):
+        raise HTTPException(status_code=404, detail="No photo")
+    try:
+        data, content_type = await run_in_threadpool(get_object, person["photo_path"])
+    except (requests.RequestException, RuntimeError):
+        raise HTTPException(status_code=502, detail="Photo storage is unavailable. Try again shortly.")
+    return Response(content=data, media_type=content_type, headers={"Cache-Control": "private, max-age=600"})
+
+
 @router.delete("/staff/{staff_id}")
 async def delete_staff(staff_id: str, _: dict = Depends(require("staffmember:delete"))):
     done = await erp.db.staff_members.update_one({"id": staff_id, "is_deleted": {"$ne": True}}, {"$set": {"is_deleted": True, "deleted_at": now_iso()}})
@@ -96,7 +142,7 @@ async def delete_staff(staff_id: str, _: dict = Depends(require("staffmember:del
 
 # ---------- Admissions pipeline (website enquiries) ----------
 _DEVANAGARI = str.maketrans("०१२३४५६७८९", "0123456789")
-_ENQUIRY_FIELDS = {"_id": 0, "id": 1, "enquiry_no": 1, "name": 1, "student_name": 1, "reference_name": 1, "source": 1, "email": 1, "phone": 1, "programme": 1, "message": 1, "created_at": 1, "stage": 1, "note": 1, "student_id": 1}
+_ENQUIRY_FIELDS = {"_id": 0, "id": 1, "enquiry_no": 1, "name": 1, "student_name": 1, "reference_name": 1, "source": 1, "email": 1, "phone": 1, "programme": 1, "message": 1, "created_at": 1, "stage": 1, "note": 1, "student_id": 1, "priority": 1, "history": 1}
 
 
 def suggested_class(programme: str) -> str:
@@ -105,7 +151,7 @@ def suggested_class(programme: str) -> str:
 
 
 def _enquiry(doc: dict) -> dict:
-    return {"message": "", "note": "", "student_id": "", "enquiry_no": "", "student_name": "", "reference_name": "", "source": "Website", "email": "", **doc, "stage": doc.get("stage") or "New", "suggested_class": suggested_class(doc.get("programme", ""))}
+    return {"priority": "Normal", "history": [], "message": "", "note": "", "student_id": "", "enquiry_no": "", "student_name": "", "reference_name": "", "source": "Website", "email": "", **doc, "stage": doc.get("stage") or "New", "suggested_class": suggested_class(doc.get("programme", ""))}
 
 
 @router.get("/admissions")
@@ -155,6 +201,7 @@ async def delete_enquiry(enquiry_id: str, member: dict = Depends(require("admiss
 class StageIn(BaseModel):
     stage: str
     note: str = Field(default="", max_length=300)
+    priority: str = ""
 
 
 @router.patch("/admissions/{enquiry_id}")
@@ -163,9 +210,16 @@ async def update_admission(enquiry_id: str, body: StageIn, _: dict = Depends(req
         raise HTTPException(status_code=422, detail="Unknown stage")
     if body.stage == "Converted":
         raise HTTPException(status_code=422, detail="An enquiry becomes Converted when its student is saved")
-    done = await erp.db.enquiries.update_one({"id": enquiry_id, "is_deleted": {"$ne": True}, "student_id": {"$in": ["", None]}}, {"$set": {"stage": body.stage, "note": body.note}})
-    if not done.matched_count:
+    if body.priority and body.priority not in PRIORITIES:
+        raise HTTPException(status_code=422, detail="Unknown priority")
+    query = {"id": enquiry_id, "is_deleted": {"$ne": True}, "student_id": {"$in": ["", None]}}
+    before = await erp.db.enquiries.find_one(query, {"_id": 0, "stage": 1})
+    if not before:
         raise HTTPException(status_code=404, detail="Enquiry not found")
+    change: dict = {"$set": {"stage": body.stage, "note": body.note, **({"priority": body.priority} if body.priority else {})}}
+    if (before.get("stage") or "New") != body.stage:  # timeline shown on the enquiry details page
+        change["$push"] = {"history": {"stage": body.stage, "at": now_iso(), "by": _.get("name") or _.get("email", "")}}
+    await erp.db.enquiries.update_one(query, change)
     return {"id": enquiry_id, "stage": body.stage, "note": body.note}
 
 

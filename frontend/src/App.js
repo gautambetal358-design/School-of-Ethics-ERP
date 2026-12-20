@@ -16,7 +16,8 @@ import Attendance from "@/erp/Attendance";
 import UserControl, { UserForm } from "@/erp/Users";
 import ExamHub, { ExamForm } from "@/erp/ExamHub";
 import Admissions from "@/erp/Admissions";
-import Staff from "@/erp/Staff";
+import Staff, { StaffForm } from "@/erp/Staff";
+import EnquiryDetails from "@/erp/EnquiryDetails";
 import Register, { Modules } from "@/erp/Register";
 import { AttendanceReport, IdCard, ReportCard } from "@/erp/Extras";
 import { Certificate, Reports, TimetableGrid } from "@/erp/More";
@@ -93,6 +94,9 @@ export default function App() {
             <Route path="users/new" element={<UserForm />} />
             <Route path="admissions" element={<Admissions />} />
             <Route path="staff" element={<Staff />} />
+            <Route path="staff/new" element={<StaffForm />} />
+            <Route path="staff/:id/edit" element={<StaffForm />} />
+            <Route path="admissions/:id" element={<EnquiryDetails />} />
             <Route path="modules" element={<Modules />} />
             <Route path="reports" element={<Reports />} />
             <Route path="administration" element={<Administration />} />

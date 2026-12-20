@@ -499,7 +499,8 @@ async def admit_student(data: dict, member: dict) -> dict:
         raise HTTPException(status_code=409, detail="That admission number is already used")
     await log_activity("student", f"New student admitted: {student['name']} ({student['class_name']} - {student['section']}, {year})", student["id"])
     if enquiry_id:  # came from the admissions enquiries
-        await db.enquiries.update_one({"id": enquiry_id}, {"$set": {"stage": "Converted", "student_id": student["id"]}})
+        await db.enquiries.update_one({"id": enquiry_id}, {"$set": {"stage": "Converted", "student_id": student["id"]},
+                                                              "$push": {"history": {"stage": "Converted", "at": now_iso(), "by": member.get("name") or member.get("email", "")}}})
     return student
 
 

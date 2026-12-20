@@ -33,23 +33,11 @@ function EnquiryDialog({ sources, onClose, onDone }) {
   );
 }
 
-function ViewDialog({ e, onClose }) {
-  const rows = [["Enquiry ID", e.enquiry_no], ["Enquiry Date", shortDate(e.created_at)], ["Source", e.source], ["Reference Name", e.reference_name], ["Student Name", e.student_name], ["Parent Name", e.name],
-    ["Class Applied For", e.programme], ["Phone", e.phone], ["Email", e.email], ["Status", e.stage], ["Message", e.message], ["Office Note", e.note]];
-  return (
-    <div className="erp-modal" onClick={onClose} data-testid="enquiry-view-dialog"><form onSubmit={(ev) => ev.preventDefault()} onClick={(ev) => ev.stopPropagation()}>
-      <header><h2>Enquiry {e.enquiry_no}</h2><button type="button" className="erp-iconbtn" onClick={onClose} aria-label="Close"><X size={18} /></button></header>
-      <dl className="erp-dl">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v || "—"}</dd></div>)}</dl>
-    </form></div>
-  );
-}
-
 function Enquiries({ onConvert }) {
   const api = useApi();
   const { can } = useOutletContext();
   const { data, error, reload } = useLoad("/admissions");
   const [adding, setAdding] = useState(false);
-  const [viewing, setViewing] = useState(null);
   if (!data) return <Loading error={error} />;
   const move = async (row, stage) => { try { await api("patch", `/admissions/${row.id}`, { stage, note: row.note }); toast.success(`${row.enquiry_no}: ${stage}`); reload(); } catch (err) { toast.error(errorText(err)); } };
   const remove = async (row) => {
@@ -65,11 +53,11 @@ function Enquiries({ onConvert }) {
           <thead><tr><th>Enquiry ID</th><th>Reference Name</th><th>Source</th><th>Student Name</th><th>Parent Name</th><th>Class Applied</th><th>Phone</th><th>Email</th><th>Enquiry Date</th><th>Status</th><th>Actions</th></tr></thead>
           <tbody>{data.enquiries.map((e) => (
             <tr key={e.id} data-testid={`admission-row-${e.id}`}>
-              <td><b>{e.enquiry_no}</b></td><td>{e.reference_name || "—"}</td><td>{e.source}</td><td>{e.student_name || "—"}</td><td>{e.name}</td><td>{e.programme}</td>
+              <td><Link className="erp-link" to={`/erp/admissions/${e.id}`}><b>{e.enquiry_no}</b></Link></td><td>{e.reference_name || "—"}</td><td>{e.source}</td><td>{e.student_name || "—"}</td><td>{e.name}</td><td>{e.programme}</td>
               <td><a className="erp-link" href={`tel:${e.phone}`}>{e.phone}</a></td><td>{e.email || "—"}</td><td>{shortDate(e.created_at)}</td>
               <td>{e.student_id || !can("admission:write") ? <Badge>{e.stage}</Badge> : <select value={e.stage} onChange={(ev) => move(e, ev.target.value)} data-testid={`admission-stage-${e.id}`}>{data.stages.filter((s) => s !== "Converted").map((s) => <option key={s}>{s}</option>)}</select>}</td>
               <td className="erp-actions">
-                <button title="View" onClick={() => setViewing(e)} data-testid={`admission-view-${e.id}`}><Eye size={16} /></button>
+                <Link title="View" to={`/erp/admissions/${e.id}`} data-testid={`admission-view-${e.id}`}><Eye size={16} /></Link>
                 {e.student_id ? <Link className="erp-link" to={`/erp/students/${e.student_id}`} data-testid={`admission-student-${e.id}`}>Student</Link>
                   : can("student:write") && <button title="Convert to Student" className="go" onClick={() => onConvert(e.id)} data-testid={`admission-admit-${e.id}`}><UserPlus size={16} /></button>}
                 {can("admission:write") && !e.student_id && <button title="Delete" className="danger" onClick={() => remove(e)} data-testid={`admission-delete-${e.id}`}><Trash2 size={16} /></button>}
@@ -78,7 +66,6 @@ function Enquiries({ onConvert }) {
         </table></div> : <Empty>No enquiries yet. Enquiries from the website and the app appear here automatically.</Empty>}
       </Card>
       {adding && <EnquiryDialog sources={data.sources} onClose={() => setAdding(false)} onDone={() => { setAdding(false); reload(); }} />}
-      {viewing && <ViewDialog e={viewing} onClose={() => setViewing(null)} />}
     </>
   );
 }
