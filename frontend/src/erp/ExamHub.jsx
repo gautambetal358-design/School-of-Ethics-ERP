@@ -52,6 +52,10 @@ export default function ExamHub() {
     if (!window.confirm(`Delete the exam ${e.name} (${e.class_name})? Marks already entered are kept.`)) return;
     try { await api("delete", `/exams/${e.id}`); toast.success("Exam deleted"); reload(); } catch (err) { toast.error(errorText(err)); }
   };
+  const publish = async (e) => {
+    if (!e.published && !window.confirm(`Publish the result of ${e.name} (${e.class_name})? Parents and students will see the marks on their phone.`)) return;
+    try { await api("post", `/exams/${e.id}/publish`, { publish: !e.published }); toast.success(e.published ? "Result hidden from parents" : "Result published to parents"); reload(); } catch (err) { toast.error(errorText(err)); }
+  };
   const chart = results ? results.subject_average.filter((x) => x.percent != null) : [];
   return (
     <div data-testid="erp-exam-hub">
@@ -65,9 +69,10 @@ export default function ExamHub() {
       {tab === "marks" ? <Exams /> : <>
         <div className="erp-grid ex">
           <Card className="flush" title="Exams List" testid="exams-card" action={<select value={filter} onChange={(e) => setFilter(e.target.value)} data-testid="exams-status-filter"><option value="">All Exams</option>{["Draft", "Scheduled", "Ongoing", "Completed"].map((x) => <option key={x}>{x}</option>)}</select>}>
-            {list.length ? <div className="erp-table-wrap"><table className="erp-table" data-testid="exams-table"><thead><tr><th>Exam Name</th><th>Class</th><th>Type</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
+            {list.length ? <div className="erp-table-wrap"><table className="erp-table" data-testid="exams-table"><thead><tr><th>Exam Name</th><th>Class</th><th>Type</th><th>Date</th><th>Status</th><th>Parents</th><th>Actions</th></tr></thead>
               <tbody>{list.map((e) => <tr key={e.id} className={exam && e.id === exam.id ? "picked" : ""} onClick={() => setPicked(e.id)} data-testid={`exam-row-${e.id}`}>
                 <td><b>{e.name}</b></td><td>{e.class_name}</td><td>{e.exam_type}</td><td>{e.start_date ? shortDate(e.start_date) : "—"}</td><td><span className={`erp-badge ${STATUS_TONE[e.status]}`}>{e.status}</span></td>
+                <td onClick={(ev) => ev.stopPropagation()}>{can("exam:manage") && e.status !== "Draft" ? <button className={`erp-btn ${e.published ? "ghost" : "green"} ex-pub`} onClick={() => publish(e)} data-testid={`exam-publish-${e.id}`}>{e.published ? "Published · Hide" : "Publish"}</button> : <span className={`erp-badge ${e.published ? "active" : "inactive"}`}>{e.published ? "Published" : "Not published"}</span>}</td>
                 <td className="erp-actions" onClick={(ev) => ev.stopPropagation()}><button title="View results" onClick={() => setPicked(e.id)} data-testid={`exam-view-${e.id}`}><Eye size={16} /></button>
                   {can("exam:manage") && <><Link title="Edit" to={`/erp/exams/${e.id}/edit`} data-testid={`exam-edit-${e.id}`}><Pencil size={16} /></Link><button title="Delete" className="danger" onClick={() => remove(e)} data-testid={`exam-delete-${e.id}`}><Trash2 size={16} /></button></>}</td></tr>)}</tbody></table></div>
               : <Empty>No exams in {data.academic_year} yet.{can("exam:manage") ? " Press “Create New Exam” to add the first one." : ""}</Empty>}

@@ -89,6 +89,9 @@ async def portal(member: dict = Depends(current_member)):
     for s in students:
         p = await profile_data(s)
         today_row = await erp.db.attendance.find_one({"student_id": s["id"], "date": today()}, {"_id": 0, "status": 1})
+        # Parents and students see an exam's marks only after the school publishes that exam's result.
+        shown = {e["name"].lower() async for e in erp.db.exam_plans.find({"academic_year": p["academic_year"], "class_name": p["student"]["class_name"], "published": True, "is_deleted": False}, {"_id": 0, "name": 1})}
+        p["marks"] = [m for m in p["marks"] if m["exam"].lower() in shown]
         exams: dict = {}
         for m in p["marks"]:  # latest result = the exam whose marks were entered most recently
             e = exams.setdefault(m["exam"], {"exam": m["exam"], "got": 0, "max": 0, "subjects": 0, "updated_at": ""})

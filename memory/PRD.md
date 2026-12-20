@@ -163,3 +163,9 @@ Build a complete modern School of Ethics website with a responsive homepage, Abo
 - Exams (`backend/erp_exams.py`, `erp/ExamHub.jsx`; routes /erp/exams, /erp/exams/new, /erp/exams/:id/edit): collection `exam_plans` (year-scoped; subjects with max marks, dates, times, total/pass marks, status Draft/Scheduled/Ongoing/Completed); `/api/erp/exams` CRUD (perm exam:manage = admin+staff), `/exams/{id}/results` (per-student subject marks, grade, Pass/Fail/Incomplete, subject averages, top 3). Marks Entry tab = old Exams page; exam names/subjects feed `/marks/options`. Old More Modules > Exam Setup rows are copied once at startup.
 - General Register Entry tab: year-wise register list → Choose → entry form (`PUT /api/erp/general-register/{student_id}`: nationality … leaving_date, gr_progress, gr_conduct, leaving_reason, left_class); the printed register shows these.
 - Admissions third tab renamed "Old Student".
+
+## Update — Dec 20, 2026 (night): user photos, publish exam results
+- User photos: `POST|GET /api/erp/user-control/{user_id}/photo` (upload admin only; view admin or the user; JPG/PNG/WEBP ≤ 2 MB; object storage, `photo_path` never returned). Avatar in users list/details, Change Photo in details, Upload Photo on Add New User (uploaded right after creation).
+- Publish results: `exam_plans.published`; `POST /api/erp/exams/{id}/publish {publish}` (exam:manage; needs marks, not Draft). `/portal` now returns only marks of exams that are published for the child's class and year — marks typed under an exam name with no exam in the Exams List are hidden from parents. Publish / "Published · Hide" button in the exams table.
+- Fixed: exam rename guard and publish check looked for a class on marks (marks have none) — now uses the class roster.
+- Self-tested by API + screenshot (no testing agent run for this batch).

@@ -3,11 +3,14 @@ import os
 from typing import Literal, Optional
 
 import requests
-from fastapi import APIRouter, Depends, HTTPException
+import uuid
+
+from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile
 from pydantic import BaseModel, EmailStr, Field
 from starlette.concurrency import run_in_threadpool
 
 import erp
+from storage import APP_NAME, get_object, put_object
 from erp import ENV, IN_ENV, MODULES, ROLES, effective_role, is_usable, now_iso, perms_of, require
 
 router = APIRouter(prefix="/api/erp", dependencies=[Depends(erp.use_year)])
@@ -65,8 +68,8 @@ def _full_admin(user: dict) -> bool:
 
 
 def public(user: dict) -> dict:
-    out = {k: v for k, v in user.items() if k not in ("verified_emails", "env")}
-    return {"phone": "", "dob": "", "address": "", "gender": "", "department": "", "designation": "", "employee_no": "", "modules": None, "access_level": "full", "valid_until": "",
+    out = {k: v for k, v in user.items() if k not in ("verified_emails", "env", "photo_path")}
+    return {"has_photo": bool(user.get("photo_path")), "phone": "", "dob": "", "address": "", "gender": "", "department": "", "designation": "", "employee_no": "", "modules": None, "access_level": "full", "valid_until": "",
             **out, "active": is_usable(user), "role": effective_role(user.get("role")), "module_access": sorted(m for m, p in MODULES.items() if p & perms_of({**user, "role": effective_role(user.get("role"))}))}
 
 
@@ -110,3 +113,35 @@ async def update_user(user_id: str, body: UserUpdate, admin: dict = Depends(requ
         await run_in_threadpool(_clerk, "PATCH", f"/users/{user_id}", {"password": body.password, "sign_out_of_other_sessions": True})
     await erp.db.users.update_one({"user_id": user_id}, {"$set": data})
     return public(after)
+
+
+PHOTO_TYPES = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
+
+
+@router.post("/user-control/{user_id}/photo")
+async def upload_photo(user_id: str, file: UploadFile = File(...), _: dict = Depends(require("user:manage"))):
+    if not await erp.db.users.find_one({"user_id": user_id, **IN_ENV}):
+        raise HTTPException(status_code=404, detail="User not found")
+    data = await file.read()
+    if file.content_type not in PHOTO_TYPES or len(data) > 2 * 1024 * 1024:
+        raise HTTPException(status_code=415, detail="Use a JPG, PNG or WEBP photo up to 2 MB")
+    try:
+        saved = await run_in_threadpool(put_object, f"{APP_NAME}/user-photos/{user_id}/{uuid.uuid4()}.{PHOTO_TYPES[file.content_type]}", data, file.content_type)
+    except (requests.RequestException, RuntimeError):
+        raise HTTPException(status_code=502, detail="Photo storage is unavailable. Try again shortly.")
+    await erp.db.users.update_one({"user_id": user_id}, {"$set": {"photo_path": saved["path"], "photo_version": now_iso()}})
+    return {"has_photo": True}
+
+
+@router.get("/user-control/{user_id}/photo")
+async def read_photo(user_id: str, member: dict = Depends(erp.current_member)):
+    if member["user_id"] != user_id and "user:manage" not in perms_of(member):
+        raise HTTPException(status_code=403, detail="Not allowed")
+    user = await erp.db.users.find_one({"user_id": user_id, **IN_ENV}, {"_id": 0, "photo_path": 1})
+    if not user or not user.get("photo_path"):
+        raise HTTPException(status_code=404, detail="No photo")
+    try:
+        data, content_type = await run_in_threadpool(get_object, user["photo_path"])
+    except (requests.RequestException, RuntimeError):
+        raise HTTPException(status_code=502, detail="Photo storage is unavailable. Try again shortly.")
+    return Response(content=data, media_type=content_type, headers={"Cache-Control": "private, max-age=600"})

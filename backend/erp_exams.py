@@ -79,10 +79,15 @@ async def _same_name(data: dict, year: str, skip: str = "") -> None:
 async def create_exam(body: ExamIn, member: dict = Depends(require("exam:manage"))):
     data, year = _check(body), await erp.active_year()
     await _same_name(data, year)
-    exam = {"id": str(uuid.uuid4()), **data, "academic_year": year, "is_deleted": False, "created_by": member["user_id"], "created_at": now_iso()}
+    exam = {"id": str(uuid.uuid4()), **data, "academic_year": year, "published": False, "is_deleted": False, "created_by": member["user_id"], "created_at": now_iso()}
     await erp.db.exam_plans.insert_one(exam.copy())
     await erp.log_activity("exam", f"Exam {'saved as draft' if exam['status'] == 'Draft' else 'created'}: {exam['name']} ({exam['class_name']})")
     return exam
+
+
+async def _has_marks(exam: dict) -> bool:
+    ids = [s["id"] for s in await roster(exam["class_name"], year=exam["academic_year"])]
+    return bool(await erp.db.marks.find_one({"academic_year": exam["academic_year"], "exam": exam["name"], "student_id": {"$in": ids}}))
 
 
 async def _exam(exam_id: str) -> dict:
@@ -102,12 +107,29 @@ async def update_exam(exam_id: str, body: ExamIn, _: dict = Depends(require("exa
     exam, data = await _exam(exam_id), _check(body)
     await _same_name(data, exam["academic_year"], exam_id)
     if data["name"] != exam["name"] or data["class_name"] != exam["class_name"]:
-        if await erp.db.marks.find_one({"academic_year": exam["academic_year"], "exam": exam["name"], "class_name": exam["class_name"]}):
+        if await _has_marks(exam):
             raise HTTPException(status_code=409, detail="Marks are already entered for this exam, so its name and class cannot change")
     await erp.db.exam_plans.update_one({"id": exam_id}, {"$set": {**data, "updated_at": now_iso()}})
     if data["status"] == "Completed" and exam["status"] != "Completed":
         await erp.log_activity("exam", f"Exam completed: {data['name']} ({data['class_name']})")
     return {**exam, **data}
+
+
+class PublishIn(BaseModel):
+    publish: bool
+
+
+@router.post("/exams/{exam_id}/publish")
+async def publish_exam(exam_id: str, body: PublishIn, _: dict = Depends(require("exam:manage"))):
+    """Published = parents and students can see this exam's marks in their portal."""
+    exam = await _exam(exam_id)
+    if body.publish and exam["status"] == "Draft":
+        raise HTTPException(status_code=409, detail="A draft exam cannot be published")
+    if body.publish and not await _has_marks(exam):
+        raise HTTPException(status_code=409, detail="Enter the marks before publishing the result")
+    await erp.db.exam_plans.update_one({"id": exam_id}, {"$set": {"published": body.publish, "published_at": now_iso() if body.publish else ""}})
+    await erp.log_activity("exam", f"Results {'published' if body.publish else 'hidden from parents'} for {exam['name']} ({exam['class_name']})")
+    return {**exam, "published": body.publish}
 
 
 @router.delete("/exams/{exam_id}")
