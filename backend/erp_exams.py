@@ -129,6 +129,9 @@ async def publish_exam(exam_id: str, body: PublishIn, _: dict = Depends(require(
         raise HTTPException(status_code=409, detail="Enter the marks before publishing the result")
     await erp.db.exam_plans.update_one({"id": exam_id}, {"$set": {"published": body.publish, "published_at": now_iso() if body.publish else ""}})
     await erp.log_activity("exam", f"Results {'published' if body.publish else 'hidden from parents'} for {exam['name']} ({exam['class_name']})")
+    if body.publish and not exam.get("published"):
+        import erp_app  # here, not at the top: erp_app loads the face models
+        await erp_app.result_published(exam)
     return {**exam, "published": body.publish}
 
 

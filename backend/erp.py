@@ -44,6 +44,7 @@ def following_year(year: str) -> str:
 
 router = APIRouter(prefix="/api/erp", dependencies=[Depends(use_year)])
 db = None  # set by server.py
+hooks: dict = {}  # erp_app registers "attendance" here so parents are told when attendance is marked
 
 IST = ZoneInfo("Asia/Kolkata")
 CLASSES = ["Nursery", "Jr. KG", "Sr. KG"] + [f"Class {n}" for n in range(1, 13)]
@@ -63,7 +64,7 @@ def now_iso() -> str:
 
 
 # ---------- Roles (highest first; keep `admin`) ----------
-ROLES = ["admin", "staff", "teacher", "pending"]
+ROLES = ["admin", "principal", "staff", "teacher", "pending"]
 DEFAULT_ROLE = "pending"  # a new sign-up sees nothing until an admin makes them staff
 RETIRED_ROLES: dict[str, str] = {}
 RANK = {r: len(ROLES) - i for i, r in enumerate(ROLES)}
@@ -72,10 +73,14 @@ STAFF_PERMS = {
     "attendance:read", "attendance:write", "marks:read", "marks:write", "file:read", "file:write",
     "staffmember:read", "admission:read", "admission:write", "reminder:read", "register:read", "register:write", "report:read", "exam:manage",
 }
+# Phone-app permissions: request:create (ask for leave), request:decide (approve or reject), notice:send, message:send (write to parents).
+TALK = {"notice:send", "message:send"}
 PERMS = {
-    "admin": STAFF_PERMS | {"student:delete", "feestructure:write", "user:manage", "sample:delete", "file:delete", "staffmember:write", "staffmember:delete", "register:delete", "settings:write", "concession:write", "staffattendance:read", "promotion:manage"},
-    "staff": STAFF_PERMS | {"selfattendance:mark"},
-    "teacher": {"attendance:read", "attendance:write", "marks:read", "marks:write", "selfattendance:mark"},
+    "principal": {"dashboard:read", "student:read", "staffmember:read", "attendance:read", "marks:read", "fee:read", "file:read", "report:read", "reminder:read",
+                  "staffattendance:read", "request:decide", "notice:school"} | TALK,
+    "admin": STAFF_PERMS | TALK | {"request:decide", "notice:school", "student:delete", "feestructure:write", "user:manage", "sample:delete", "file:delete", "staffmember:write", "staffmember:delete", "register:delete", "settings:write", "concession:write", "staffattendance:read", "promotion:manage"},
+    "staff": STAFF_PERMS | TALK | {"selfattendance:mark", "request:create"},
+    "teacher": {"attendance:read", "attendance:write", "marks:read", "marks:write", "selfattendance:mark", "request:create"} | TALK,
     "pending": set(),
 }
 # Modules an administrator can switch off for one user. A permission outside every module is never switched off.
@@ -107,7 +112,7 @@ def perms_of(member: dict) -> set:
         allowed = set().union(set(), *(MODULES[m] for m in member["modules"] if m in MODULES))
         perms = {p for p in perms if p not in _IN_A_MODULE or p in allowed}
     if member.get("access_level") == "view":
-        perms = {p for p in perms if p.endswith(":read") or p == "selfattendance:mark"}
+        perms = {p for p in perms if p.endswith(":read") or p in ("selfattendance:mark", "request:create")}
     return perms
 
 
@@ -759,13 +764,18 @@ async def save_attendance(body: AttendanceIn, member: dict = Depends(require("at
         raise HTTPException(status_code=422, detail="Attendance cannot be marked for a future date")
     year = await active_year()
     allowed = {s["id"] for s in await roster(body.class_name, body.section, status="Active")}
-    saved = 0
+    saved, changed = 0, []
+    before = {r["student_id"]: r["status"] async for r in db.attendance.find({"date": body.date, "student_id": {"$in": list(allowed)}}, {"_id": 0, "student_id": 1, "status": 1})}
     for r in body.records:
         if r.student_id in allowed:
+            if before.get(r.student_id) != r.status:
+                changed.append((r.student_id, r.status))
             await db.attendance.update_one({"date": body.date, "student_id": r.student_id},
                                            {"$set": {"status": r.status, "class_name": body.class_name, "section": body.section, "academic_year": year}}, upsert=True)
             saved += 1
     await log_activity("attendance", f"Attendance updated for {body.class_name} - {body.section} ({body.date})")
+    if changed and body.date == today() and "attendance" in hooks:
+        await hooks["attendance"](changed, body.date)
     return {"saved": saved}
 
 

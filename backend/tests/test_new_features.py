@@ -131,7 +131,7 @@ class TestAdmissions:
         assert r.status_code == 200
         body = r.json()
         assert "enquiries" in body and "stages" in body and "counts" in body
-        assert set(body["stages"]) == {"New", "Contacted", "Converted", "Rejected"}
+        assert set(body["stages"]) == {"New", "Contacted", "Under Review", "Converted", "Rejected"}
 
     def test_patch_unknown_stage(self, admin):
         listing = requests.get(f"{API}/admissions", headers=admin, timeout=30).json()

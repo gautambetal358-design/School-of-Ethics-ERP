@@ -1,0 +1,47 @@
+{
+  "summary": "Iter9 both backend+frontend testing of (1) staff new fields (department/gender/dob/blood_group/marital_status/experience_years/specialization/salary/joining_type/notes + Draft status), (2) staff photo endpoints (upload/get, validation, perm), (3) enquiry details (stages New/Contacted/Under Review/Converted/Rejected, priority, history, PATCH guards), and (4) three UI screens (/erp/staff, /erp/staff/new, /erp/admissions/{id}). Added new backend test file test_iter9_staff_enquiry.py (19 tests, all pass). Fixed two stale existing tests that hard-coded the old 4-stage set to include 'Under Review' (test_new_features.py, test_iter8_year_promotion_admissions.py) — these were test-only lag behind the spec, no product change. Frontend Playwright: signed in as admin via Clerk ticket, loaded /erp/staff (KPI, search, status filter, table, 4 tabs all present), details panel updates on row click; /erp/staff/new form renders with all new fields (Department/Gender/DOB/Blood/Marital/Experience/Specialization/Salary/JoiningType/Notes), Save as Draft stores status=Draft and department correctly, Edit page prefills existing values, Save Teacher + photo upload creates the record with has_photo=true and lands on /erp/staff with toast; /erp/admissions/{id} shows step tracker, 4 info cards, status+priority selects save and history grows (verified via GET), tel:/mailto:/wa.me links formatted correctly, Convert to Student navigates to /erp/admissions?tab=add&enquiry={id}, Mark as Rejected updates stage=Rejected. Responsive: 1920 and 1366 widths — zero overflow on all three screens. Mobile 390 shows the SAME pre-existing ~60px shell overflow (doc=450 vs win=390) seen on every ERP page in iter_8 — not new, not introduced by this iteration. Full backend regression: 293 passed / 2 skipped / 3 pre-existing iter7 staff-attendance order-dependent flakes (test_iter7_staff_attendance_flow — documented since iter7/8).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/erp/staff-attendance/mark", "issue": "iter7_flow tests (test_staff_in_then_in_409, test_in_then_out_then_second_out_409, test_restrict_true_outside_403) remain order-dependent on module cleanup from test_iter7_staff_attendance. Pre-existing from iter7; not introduced here and not a product bug."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Mobile 390px (ERP shell, all signed-in pages incl. the 3 new ones)", "issues": ["document.scrollWidth=450 vs window=390 → ~60px horizontal overflow at 390px. Pre-existing across the signed-in ERP shell since iter8. Non-blocking."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iter9_staff_enquiry.py",
+    "/app/test_reports/pytest/iter9.xml",
+    "/app/test_reports/pytest/iter9_full.xml"
+  ],
+  "action_items": [
+    "(Optional, carry-over) Investigate the ~60px mobile shell overflow at 390px — affects all signed-in ERP pages including the new three.",
+    "(Optional, carry-over) iter7_flow campus-ordering test flakes — iter7_flow should set a known campus state in its own module setup (same recommendation as iter8)."
+  ],
+  "critical_code_review_comments": [
+    "erp_more.StaffIn correctly adds all requested optional fields with pydantic validators: dob is ^(\\d{4}-\\d{2}-\\d{2})?$ (empty allowed), experience_years 0..60, salary 0..10_000_000, gender Literal, status Literal incl. 'Draft'. Good.",
+    "list_staff backfills defaults for older documents inline (department/gender/dob/… all default) and strips photo_path from every row while adding has_photo bool — matches briefing exactly. Salary gated via 'staffmember:write' in erp.perms_of(_) is the right check for admin-only visibility.",
+    "staff_photo_upload: content-type whitelist {jpeg,png,webp} + 2 MB ceiling with 415; 404 on unknown staff; 502 on storage errors. photo_path stored under {APP_NAME}/staff-photos/{id}/{uuid}.{ext} via put_object — good.",
+    "update_admission correctly refuses direct 'Converted' (422), validates priority against PRIORITIES (422 on unknown), uses query that excludes already-converted docs (student_id in [\\\"\\\", None]) so converted → 404 as spec, and only appends history when the stage actually changes. Priority is not persisted when empty string passed — intentional and matches briefing ('unknown -> 422; empty keeps current').",
+    "EnquiryDetails.jsx: hides Convert and Reject when already rejected/converted; the step tracker handles 'Rejected' as a terminal state (reached map). Call/Email/WhatsApp hrefs correct (tel:, mailto:, wa.me/<digits>). Convert button navigates to /erp/admissions?tab=add&enquiry={id} as spec.",
+    "Staff.jsx form uses hidden <input type=\\\"file\\\"> under a styled label, with PHOTO_OK client-side validator mirroring the backend (type + size ≤ 2 MB). Save returns to /erp/staff on new, stays on edit for drafts, which matches current UX in iteration.",
+    "Minor: EnquiryDetails uses window.confirm for 'Mark as Rejected' — ok for MVP but a modal would be more consistent with the rest of the ERP (uses toast + modals elsewhere). Not a defect, UX-only.",
+    "Minor: staff list query reads full documents then filters out photo_path per row; could project {photo_path:0} directly in the mongo projection (micro-optimisation, not an issue)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iter9_staff_enquiry.py (new, 19 tests)",
+    "/app/backend/tests/test_new_features.py (expected stages set +'Under Review')",
+    "/app/backend/tests/test_iter8_year_promotion_admissions.py (expected stages set +'Under Review')"
+  ],
+  "success_rate": {"backend": "99.0% (293 passed / 2 skipped / 3 pre-existing env flakes of 298)", "frontend": "100% of tested flows"},
+  "test_credentials": "Unchanged. admin+/staff+/teacher+/pending+clerk_test@example.com; /tmp/tok.py works. No credentials were modified.",
+  "seed_data_creation": "All data created was TEST_-prefixed and deleted inside the same run: 3 staff records (TEST_ Rahul Nine, TEST_ Draft Nine, TEST_UI Teacher Nine, TEST_UI Photo Teacher) and ~8 TEST_API/TEST_UI enquiries. All cleaned via autouse fixtures or inline deletes. The seeded TEST Anjali Deshmukh (EMP-0023) was NOT modified.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Eight backend test files now total: test_erp_backend.py, test_new_features.py, test_iter4_extras.py, test_iter5_features.py, test_iter6_reports_letterheads.py, test_iter7_staff_attendance.py (28), test_iter7_staff_attendance_flow.py (11, 3 order-dependent flakes), test_iter8_year_promotion_admissions.py (24), test_iter8_user_control_exams.py (37), test_iter9_staff_enquiry.py (19). Run with default parallel (xdist) or sequential `-o addopts=''`. Known carry-over: 60px mobile shell overflow, iter7_flow campus state flakes. New staff list has has_photo booleans and never returns photo_path. Enquiry stages are now 5-element incl. 'Under Review'; priority defaults 'Normal', history entries have {stage, at, by}. Direct PATCH to 'Converted' returns 422; converted enquiries (student_id set) return 404 on PATCH. Photo endpoints: POST 415 on bad type/>2MB, 404 unknown, 403 non-admin; GET 404 no photo.",
+  "rca of the issue": "No product defects. Two stale existing tests were asserting the old 4-stage set — updated to include 'Under Review' (test-only fix, not a product change). Three iter7_flow flakes persist due to module ordering in parallel execution; documented in iteration_7 and iteration_8."
+}

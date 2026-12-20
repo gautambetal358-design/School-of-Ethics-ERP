@@ -1,15 +1,17 @@
 import { useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { Show, UserButton } from "@clerk/react";
-import { BookOpen, Settings as SettingsIcon, BarChart3, Briefcase, LayoutGrid, CalendarCheck, ClipboardList, Inbox, Crown, Home, MapPin, Menu, ScanFace, Search, X, UserCog, Users, Wallet } from "lucide-react";
+import { FileText, MessageSquare, Smartphone, BookOpen, Settings as SettingsIcon, BarChart3, Briefcase, LayoutGrid, CalendarCheck, ClipboardList, Inbox, Crown, Home, MapPin, Menu, ScanFace, Search, X, UserCog, Users, Wallet } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 import { useLoad } from "@/erp/api";
 import { Loading, LOGO } from "@/erp/ui";
 import { chooseYear } from "@/erp/api";
-import { Portal } from "@/erp/Admin";
+import { ParentApp } from "@/erp/ParentApp";
+import { Bell } from "@/erp/AppCommon";
 import { InstallButton } from "@/erp/Install";
 
 const LINKS = [
+  ["/erp/home", "My Home", Smartphone, "request:create"],
   ["/erp/my-attendance", "Check-In / Out", ScanFace, "selfattendance:mark"],
   ["/erp", "Dashboard", Home, "dashboard:read"],
   ["/erp/administration", "Administration", BookOpen, "admission:read"],
@@ -18,6 +20,8 @@ const LINKS = [
   ["/erp/staff", "Teachers & Staff", Briefcase, "staffmember:read"],
   ["/erp/attendance", "Attendance", CalendarCheck, "attendance:read"],
   ["/erp/staff-attendance", "Staff Attendance", MapPin, "staffattendance:read"],
+  ["/erp/requests", "Leave & Requests", FileText, "request:create|request:decide"],
+  ["/erp/communication", "Communication", MessageSquare, "notice:send"],
   ["/erp/exams", "Examinations", ClipboardList, "marks:read"],
   ["/erp/fees", "Fees & Finance", Wallet, "fee:read"],
   ["/erp/reports", "Reports", BarChart3, "report:read"],
@@ -33,9 +37,9 @@ function Shell() {
   const { data: me, error } = useLoad("/me");
   const { data: meta } = useLoad(me && me.role !== "pending" ? "/meta" : "");
   if (!me) return <Loading error={error} />;
-  if (me.role === "pending") return <Portal me={me} />;
+  if (me.role === "pending") return <ParentApp me={me} />;
   if (!meta) return <Loading />;
-  const links = LINKS.filter(([, , , perm]) => me.perms.includes(perm));
+  const links = LINKS.filter(([, , , perm]) => perm.split("|").some((p) => me.perms.includes(p)));
   const can = (perm) => me.perms.includes(perm);
   const search = (event) => { event.preventDefault(); navigate(`/erp/students?q=${encodeURIComponent(query)}`); };
   return (
@@ -47,14 +51,14 @@ function Shell() {
             <NavLink key={to} to={to} end={to === "/erp"} data-testid={`erp-nav-${label.toLowerCase().split(" ")[0]}`}><Icon size={18} /><span>{label}</span></NavLink>
           ))}
         </nav>
-        <div className="erp-role" data-testid="erp-role-badge"><Crown size={18} /><div><b>{me.name || me.email}</b><span>{{ admin: "Administrator", staff: "Office staff", teacher: "Teacher" }[me.role]}</span></div></div>
+        <div className="erp-role" data-testid="erp-role-badge"><Crown size={18} /><div><b>{me.name || me.email}</b><span>{{ admin: "Administrator", principal: "Principal", staff: "Office staff", teacher: "Teacher" }[me.role]}</span></div></div>
       </aside>
       <div className="erp-main">
         <header className="erp-top">
           <form onSubmit={search} className="erp-search" style={can("student:read") ? undefined : { visibility: "hidden" }}><Search size={18} /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search students by name, roll or admission no…" data-testid="erp-global-search" /></form>
           <label className="erp-year" title="Academic year shown on every screen"><span>Academic Year</span>
             <select value={meta.academic_year} onChange={(e) => chooseYear(e.target.value, meta.current_year)} data-testid="erp-year-select">{meta.years.map((y) => <option key={y} value={y}>{y}{y === meta.current_year ? " (current)" : ""}</option>)}</select></label>
-          <InstallButton /><Link to="/" className="erp-site-link" data-testid="erp-view-website">View website</Link>
+          <InstallButton /><Link to="/" className="erp-site-link" data-testid="erp-view-website">View website</Link><Bell />
           <UserButton />
         </header>
         <main className="erp-content"><Outlet context={{ me, meta, can }} /></main>

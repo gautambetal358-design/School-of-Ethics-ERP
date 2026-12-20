@@ -53,7 +53,11 @@ async def staff_overview(day: str = DAY, month: str = MONTH, _: dict = Depends(r
         p["name"], p["designation"] = record.get("name") or p.get("name") or p.get("email", ""), record.get("designation") or ("Teacher" if p["role"] == "teacher" else "Office staff")
     leaves = [l async for l in erp.db.registers.find({"module": "leave_requests", "is_deleted": False, "status": "Approved", "person_type": "Staff"}, {"_id": 0, "person_name": 1, "from_date": 1, "to_date": 1})]
 
-    def on_leave(person: dict, d: str) -> bool:
+    approved = [l async for l in erp.db.staff_requests.find({"category": "leave", "status": "Approved", "type": {"$ne": "Permission Request"}}, {"_id": 0, "user_id": 1, "from_date": 1, "to_date": 1})]
+
+    def on_leave(person: dict, d: str) -> bool:  # leave approved in the requests panel, or typed in the old Leave Requests register
+        if any(l["user_id"] == person["user_id"] and l["from_date"] <= d <= l["to_date"] for l in approved):
+            return True
         return any((l.get("person_name") or "").strip().lower() == person["name"].strip().lower() and l["from_date"] <= d <= l["to_date"] for l in leaves)
 
     start = f"{int(month[:4]) - (1 if int(month[5:]) <= 5 else 0)}-{(int(month[5:]) - 6) % 12 + 1:02d}-01"  # five months before `month`

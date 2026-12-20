@@ -18,6 +18,9 @@ import ExamHub, { ExamForm } from "@/erp/ExamHub";
 import Admissions from "@/erp/Admissions";
 import Staff, { StaffForm } from "@/erp/Staff";
 import EnquiryDetails from "@/erp/EnquiryDetails";
+import Requests from "@/erp/Requests";
+import Communication from "@/erp/Communication";
+import { FaceAttendance, NotificationsPage, TeacherHome } from "@/erp/TeacherApp";
 import Register, { Modules } from "@/erp/Register";
 import { AttendanceReport, IdCard, ReportCard } from "@/erp/Extras";
 import { Certificate, Reports, TimetableGrid } from "@/erp/More";
@@ -95,6 +98,11 @@ export default function App() {
             <Route path="admissions" element={<Admissions />} />
             <Route path="staff" element={<Staff />} />
             <Route path="staff/new" element={<StaffForm />} />
+            <Route path="home" element={<TeacherHome />} />
+            <Route path="requests" element={<Requests />} />
+            <Route path="communication" element={<Communication />} />
+            <Route path="face-attendance" element={<FaceAttendance />} />
+            <Route path="notifications" element={<NotificationsPage />} />
             <Route path="staff/:id/edit" element={<StaffForm />} />
             <Route path="admissions/:id" element={<EnquiryDetails />} />
             <Route path="modules" element={<Modules />} />

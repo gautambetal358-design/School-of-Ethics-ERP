@@ -120,7 +120,7 @@ class TestAdmissions:
         r = requests.get(f"{API}/admissions", headers=H(ctx, "admin"), timeout=30)
         assert r.status_code == 200
         d = r.json()
-        assert set(d["stages"]) == {"New", "Contacted", "Converted", "Rejected"}
+        assert set(d["stages"]) == {"New", "Contacted", "Under Review", "Converted", "Rejected"}
         assert set(d["sources"]) == {"Website", "App", "Survey", "School Level"}
 
     def test_list_staff_ok(self, ctx):

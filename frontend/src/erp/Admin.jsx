@@ -218,31 +218,3 @@ export function Settings() {
 }
 
 // ---------- Parent / student portal ----------
-export function Portal({ me }) {
-  const { data, error } = useLoad("/portal");
-  if (!data) return <Loading error={error} />;
-  return (
-    <div className="erp erp-portal" data-testid="erp-portal"><div className="erp-main">
-      <header className="erp-top"><b style={{ flex: 1 }}>School of Ethics · Parent & Student Portal</b><InstallButton /><Link to="/" className="erp-site-link">Website</Link><UserButton /></header>
-      <main className="erp-content">
-        {!data.children.length ? <div className="erp-card" data-testid="erp-pending-screen"><h2 style={{ marginTop: 0 }}>Waiting for approval</h2><p>You are signed in as <b>{me.email}</b>. <b>Parents and students:</b> ask the school office to add this email address to the student's record, then refresh this page to see fees, attendance and results. <b>School staff:</b> ask the administrator to give this account access on the Users page.</p></div>
-          : data.children.map(({ student: s, fees, payments, attendance, marks, today, latest_result }) => (
-            <section key={s.id} data-testid={`portal-child-${s.admission_no}`}>
-              <div className="erp-greet"><h1>{s.name}</h1><p>{s.class_name} - {s.section} · Roll No. {s.roll_no || "—"} · Admission No. {s.admission_no}</p></div>
-              <div className="erp-home" data-testid={`portal-home-${s.admission_no}`}>
-                <div className={`fees ${fees.overdue > 0 ? "bad" : fees.outstanding > 0 ? "warn" : "good"}`} data-testid="portal-home-fees"><span>Fees Due</span><b>{money(fees.outstanding)}</b>
-                  <small>{fees.overdue > 0 ? `${money(fees.overdue)} overdue since ${shortDate(fees.overdue_since)}` : fees.outstanding > 0 ? `Next due on ${shortDate(fees.next_due)}` : fees.total ? "All fees paid. Thank you!" : "No fees set for this class yet"}</small></div>
-                <div className={`today ${today.status === "P" ? "good" : today.status === "A" ? "bad" : ""}`} data-testid="portal-home-today"><span>Today's Attendance</span><b>{today.status === "P" ? "Present" : today.status === "A" ? "Absent" : "Not marked yet"}</b><small>{shortDate(today.date)}</small></div>
-                <div className="result" data-testid="portal-home-result"><span>Latest Result</span><b>{latest_result ? `${latest_result.percent}%` : "—"}</b><small>{latest_result ? `${latest_result.exam} · ${latest_result.got} / ${latest_result.max} in ${latest_result.subjects} subjects` : "No results yet"}</small></div>
-              </div>
-              <div className="erp-kpis four"><Kpi icon={Wallet} label="Total Fees" value={money(fees.total)} /><Kpi icon={Wallet} label="Paid" value={money(fees.paid)} tone="teal" /><Kpi icon={Wallet} label="Outstanding" value={money(fees.outstanding)} tone="orange" /><Kpi icon={GraduationCap} label="Attendance" value={attendance.percent === null ? "—" : `${attendance.percent}%`} hint={`${attendance.present} present, ${attendance.absent} absent`} tone="blue" /></div>
-              <div className="erp-grid two">
-                <Card title="Fee Dues" className="flush"><div className="erp-table-wrap"><table className="erp-table"><thead><tr><th>Fee</th><th>Due Date</th><th>Amount</th><th>Balance</th><th>Status</th></tr></thead><tbody>{fees.dues.map((d) => <tr key={d.name}><td>{d.name}</td><td>{shortDate(d.due_date)}</td><td>{money(d.amount)}</td><td>{money(d.balance)}</td><td><Badge>{d.status}</Badge></td></tr>)}</tbody></table></div>
-                  {payments.length > 0 && <p className="erp-note" style={{ padding: "12px 20px 0" }}>Payments: {payments.map((p) => `${money(p.amount)} on ${shortDate(p.date)} (${p.receipt_no})`).join(", ")}</p>}</Card>
-                <Card title="Exam Results" className="flush">{marks.length ? <div className="erp-table-wrap"><table className="erp-table"><thead><tr><th>Exam</th><th>Subject</th><th>Marks</th></tr></thead><tbody>{marks.map((m) => <tr key={m.id}><td>{m.exam}</td><td>{m.subject}</td><td>{m.marks} / {m.max_marks}</td></tr>)}</tbody></table></div> : <Empty>No results yet.</Empty>}</Card>
-              </div>
-            </section>))}
-      </main>
-    </div></div>
-  );
-}

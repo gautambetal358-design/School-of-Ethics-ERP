@@ -25,6 +25,8 @@ import erp_years
 import erp_attdash
 import erp_users
 import erp_exams
+import erp_app
+import whatsapp
 
 
 ROOT_DIR = Path(__file__).parent
@@ -37,6 +39,14 @@ db = client[os.environ['DB_NAME']]
 
 # One entry per collection: every field a route filters, sorts or dedupes on. Add the index in the same edit as the query.
 INDEXES: dict[str, list[IndexModel]] = {
+    "notifications": [IndexModel([("user_id", ASCENDING), ("created_at", DESCENDING)], name="user_created")],
+    "staff_requests": [IndexModel([("id", ASCENDING)], name="id", unique=True), IndexModel([("user_id", ASCENDING), ("created_at", DESCENDING)], name="user_created")],
+    "app_notices": [IndexModel([("id", ASCENDING)], name="id", unique=True)],
+    "app_threads": [IndexModel([("id", ASCENDING)], name="id", unique=True), IndexModel([("student_id", ASCENDING), ("staff_user_id", ASCENDING)], name="student_staff", unique=True)],
+    "app_messages": [IndexModel([("thread_id", ASCENDING), ("at", ASCENDING)], name="thread_at")],
+    "class_groups": [IndexModel([("class_name", ASCENDING), ("section", ASCENDING)], name="class_section", unique=True)],
+    "student_faces": [IndexModel([("student_id", ASCENDING)], name="student", unique=True)],
+    "whatsapp_log": [IndexModel([("ref_id", ASCENDING)], name="ref"), IndexModel([("wamid", ASCENDING)], name="wamid")],
     "enquiries": [IndexModel([("id", ASCENDING)], name="id", unique=True), IndexModel([("created_at", DESCENDING)], name="created_desc")],
     "users": [IndexModel([("user_id", ASCENDING)], name="user_id", unique=True)],
     "students": [
@@ -192,6 +202,8 @@ app.include_router(erp_years.router)
 app.include_router(erp_attdash.router)
 app.include_router(erp_users.router)
 app.include_router(erp_exams.router)
+app.include_router(erp_app.router)
+app.include_router(whatsapp.router)
 app.include_router(erp_more.cron_router)
 
 app.add_middleware(

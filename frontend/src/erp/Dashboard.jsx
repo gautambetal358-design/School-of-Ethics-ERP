@@ -31,7 +31,7 @@ function Notifications() {
 
 export default function Dashboard() {
   const { can } = useOutletContext();
-  return can("dashboard:read") ? <AdminDashboard /> : <Navigate to="/erp/my-attendance" replace />;
+  return can("dashboard:read") ? <AdminDashboard /> : <Navigate to={can("request:create") ? "/erp/home" : "/erp/my-attendance"} replace />;
 }
 
 function AdminDashboard() {

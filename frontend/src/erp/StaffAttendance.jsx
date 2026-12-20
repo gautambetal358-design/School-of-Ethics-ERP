@@ -14,19 +14,19 @@ const findLocation = () => new Promise((resolve, reject) => {
 });
 
 // Live front-camera view. Photos can only be taken here, never picked from the gallery.
-function Selfie({ label, busy, onShot, onCancel }) {
+export function Selfie({ label, busy, onShot, onCancel, facing = "user", hint = "Hold the phone at eye level. Only your face should be in the oval." }) {
   const video = useRef(null);
   const [error, setError] = useState("");
   const [ready, setReady] = useState(false);
   useEffect(() => {
     let stream;
     let closed = false;
-    navigator.mediaDevices?.getUserMedia({ video: { facingMode: "user", width: { ideal: 720 }, height: { ideal: 720 } }, audio: false })
+    navigator.mediaDevices?.getUserMedia({ video: { facingMode: facing, width: { ideal: 720 }, height: { ideal: 720 } }, audio: false })
       .then((s) => { stream = s; if (closed) return s.getTracks().forEach((t) => t.stop()); video.current.srcObject = s; })
       .catch(() => setError("The camera could not be opened. Allow camera permission for this app and try again."));
     if (!navigator.mediaDevices) setError("This browser cannot open the camera.");
     return () => { closed = true; stream?.getTracks().forEach((t) => t.stop()); };
-  }, []);
+  }, [facing]);
   const shoot = () => {
     const v = video.current;
     const canvas = document.createElement("canvas");
@@ -37,7 +37,7 @@ function Selfie({ label, busy, onShot, onCancel }) {
   return (
     <div className="erp-selfie" data-testid="selfie-camera">
       {error ? <p className="err" data-testid="selfie-error">{error}</p> : <div className="frame"><video ref={video} autoPlay playsInline muted onLoadedData={() => setReady(true)} /><span /></div>}
-      <p>Hold the phone at eye level. Only your face should be in the oval.</p>
+      <p>{hint}</p>
       <div className="erp-inline">
         <button type="button" className="erp-btn ghost" onClick={onCancel} disabled={busy} data-testid="selfie-cancel-button">Cancel</button>
         <button type="button" className="erp-btn" onClick={shoot} disabled={busy || !ready || !!error} data-testid="selfie-capture-button"><Camera size={16} /> {busy ? "Checking…" : label}</button>
