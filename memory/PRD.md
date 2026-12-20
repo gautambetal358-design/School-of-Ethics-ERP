@@ -215,3 +215,4 @@ Build a complete modern School of Ethics website with a responsive homepage, Abo
 - Fees: Total Fees KPI on Defaulters & Payments (`total_fees`). All Payments: rows of deleted students have an admin Delete (`DELETE /payments/{id}/of-deleted-student`, settings:write, moved to `deleted_payments`, refused 409 if student exists).
 - Requests page title: "Leave & Requests".
 - Self-tested by screenshot/API. Not exercised: a real Class 10 promotion with stream (logic checked by direct function call only). New stream classes have no fee structure until set.
+- Dec 20, 2026: Certificates > New Application (students): step 1 Academic Year, step 2 Class (grouped), step 3 list of that class's students for that year (search within class). Staff flow unchanged. Self-tested by screenshot.

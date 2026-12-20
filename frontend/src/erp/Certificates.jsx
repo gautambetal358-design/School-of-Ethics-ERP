@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useOutletContext, useParams, useSearchParams } from "react-router-dom";
 import { Award, Check, FileText, Paperclip, Printer, Search, Send, X } from "lucide-react";
 import { toast } from "sonner";
 import { errorText, shortDate, todayIso, useApi, useLoad } from "@/erp/api";
-import { Badge, Card, Empty, Field, Kpi, Loading, PageHead, SchoolHead } from "@/erp/ui";
+import { Badge, Card, ClassOptions, Empty, Field, Kpi, Loading, PageHead, SchoolHead } from "@/erp/ui";
 
 const when = (iso) => (iso ? new Date(iso).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—");
 const printLink = (a) => (a.person_type === "student" ? `/erp/students/${a.person_id}/certificates?app=${a.id}` : `/erp/staff-certificates/${a.id}`);
@@ -23,9 +23,11 @@ function ApplyForm({ type, kinds, onDone }) {
   const [form, setForm] = useState({ kind: Object.keys(kinds)[0], purpose: "" });
   const [files, setFiles] = useState({ application: null, fir: null });
   const [busy, setBusy] = useState(false);
-  const { data } = useLoad(type === "student" ? `/students?q=${encodeURIComponent(q.trim())}` : "/staff");
+  const { meta } = useOutletContext();
+  const [pick, setPick] = useState({ year: meta.academic_year, class_name: "" });
+  const { data } = useLoad(type === "student" ? (pick.class_name ? `/students?year=${pick.year}&class_name=${encodeURIComponent(pick.class_name)}` : "") : "/staff");
   const { data: past } = useLoad(person && type === "student" ? `/certificates?person_type=student&person_id=${person.id}` : "");
-  const found = type === "student" ? data?.students || [] : (data?.staff || []).filter((p) => `${p.name} ${p.employee_no}`.toLowerCase().includes(q.toLowerCase()));
+  const found = (type === "student" ? data?.students || [] : data?.staff || []).filter((p) => `${p.name} ${p.employee_no || ""} ${p.admission_no || ""} ${p.roll_no || ""}`.toLowerCase().includes(q.toLowerCase()));
   const duplicate = form.kind === "leaving" && past?.applications.some((a) => a.kind === "leaving" && a.status === "Issued");
   const submit = async (e) => {
     e.preventDefault();
@@ -40,10 +42,13 @@ function ApplyForm({ type, kinds, onDone }) {
   return (
     <Card title="New Certificate Application" icon={FileText} testid="cert-apply-card"><form onSubmit={submit} data-testid="cert-apply-form">
       {person ? <p className="ap-state on" data-testid="cert-person-chosen"><b>{person.name}</b> · {person.admission_no || person.employee_no} · {type === "student" ? `${person.class_name} - ${person.section}` : person.designation || "Staff"} <button type="button" className="erp-link" onClick={() => setPerson(null)} data-testid="cert-person-change">Change</button></p> : (<>
-        <b style={{ display: "block", marginBottom: 8 }}>{type === "student" ? "Choose a student" : "Choose a teacher or staff member"}</b>
-        <div className="erp-search"><Search size={18} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={type === "student" ? "Type the student's name, roll or admission number…" : "Search teacher or staff by name…"} data-testid="cert-person-search" /></div>
-        {data && !found.length && <p className="erp-note" data-testid="cert-person-none">{type === "student" ? "No student matches. Check the name, or the academic year chosen at the top." : "No teacher or staff member matches. Add them first in Teachers & Staff."}</p>}
-        {found.length > 0 && <ul className="ct-pick" data-testid="cert-person-results">{found.slice(0, 8).map((p) => <li key={p.id}><button type="button" onClick={() => setPerson(p)} data-testid={`cert-person-${p.admission_no || p.employee_no}`}><b>{p.name}</b><span>{p.admission_no || p.employee_no} · {type === "student" ? `${p.class_name} - ${p.section}` : p.designation || "Staff"}</span></button></li>)}</ul>}</>)}
+        {type === "student" && <div className="erp-fields" style={{ marginBottom: 14 }}>
+          <Field label="1. Academic Year" required><select value={pick.year} onChange={(e) => setPick({ ...pick, year: e.target.value })} data-testid="cert-year-select">{meta.years.map((y) => <option key={y} value={y}>{y}{y === meta.current_year ? " (current)" : ""}</option>)}</select></Field>
+          <Field label="2. Class" required><select value={pick.class_name} onChange={(e) => setPick({ ...pick, class_name: e.target.value })} data-testid="cert-class-select"><option value="">Choose Class</option><ClassOptions meta={meta} /></select></Field></div>}
+        <b style={{ display: "block", marginBottom: 8 }}>{type === "student" ? (pick.class_name ? `3. Choose a student of ${pick.class_name} (${pick.year})` : "Choose the academic year and class to see the students") : "Choose a teacher or staff member"}</b>
+        {(type === "staff" || pick.class_name) && <div className="erp-search"><Search size={18} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={type === "student" ? "Search in this class by name, roll or admission number…" : "Search teacher or staff by name…"} data-testid="cert-person-search" /></div>}
+        {data && !found.length && <p className="erp-note" data-testid="cert-person-none">{type === "student" ? `No student found in ${pick.class_name} for ${pick.year}.` : "No teacher or staff member matches. Add them first in Teachers & Staff."}</p>}
+        {found.length > 0 && <ul className="ct-pick" style={{ maxHeight: 340, overflowY: "auto" }} data-testid="cert-person-results">{found.map((p) => <li key={p.id}><button type="button" onClick={() => setPerson(p)} data-testid={`cert-person-${p.admission_no || p.employee_no}`}><b>{p.name}</b><span>{p.admission_no || p.employee_no} · {type === "student" ? `${p.class_name} - ${p.section}` : p.designation || "Staff"}</span></button></li>)}</ul>}</>)}
       <div className="erp-fields" style={{ marginTop: 14 }}>
         <Field label="Certificate" required><select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })} data-testid="cert-kind-select">{Object.entries(kinds).map(([k, title]) => <option key={k} value={k}>{title}</option>)}</select></Field>
         <Field label="Purpose / Reason"><input maxLength={300} value={form.purpose} onChange={(e) => setForm({ ...form, purpose: e.target.value })} data-testid="cert-purpose-input" /></Field>
