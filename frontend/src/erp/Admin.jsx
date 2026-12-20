@@ -98,22 +98,6 @@ function useClassPick() {
   return { bar, query: new URLSearchParams({ class_name: params.get("class_name") || "", section: params.get("section") || "" }).toString(), chosen: params.get("class_name") };
 }
 
-export function GeneralRegister() {
-  const { bar, query } = useClassPick();
-  const { data, error } = useLoad(`/students?${query}`);
-  return (
-    <div data-testid="erp-general-register">
-      <PageHead icon={BookOpen} title="General Register" text="Register of all students as per school record"><PrintBtn /></PageHead>
-      {bar}
-      {!data ? <Loading error={error} /> : <Card className="flush" testid="general-register-card">{data.students.length ? <div className="erp-table-wrap"><table className="erp-table erp-grid-table" data-testid="general-register-table">
-        <thead><tr><th>Reg. No.</th><th>Student's Full Name</th><th>Father / Mother</th><th>Date of Birth</th><th>Birth Place</th><th>Religion / Caste</th><th>Aadhaar No.</th><th>Admission Date</th><th>Class</th><th>Previous School</th><th>Status</th></tr></thead>
-        <tbody>{data.students.map((s) => <tr key={s.id}><td>{s.admission_no}</td><td><b>{s.name}</b></td><td>{s.father_name || "—"}<small>{s.mother_name}</small></td><td>{s.dob ? shortDate(s.dob) : "—"}</td><td>{s.birth_place || "—"}</td>
-          <td>{[s.religion, s.caste, s.caste_category].filter(Boolean).join(" / ") || "—"}</td><td>{s.aadhaar_no || "—"}</td><td>{shortDate(s.admission_date)}</td><td>{s.class_name} - {s.section}</td><td>{s.previous_school || "—"}</td><td>{s.status}</td></tr>)}</tbody>
-      </table></div> : <Empty>No students.</Empty>}</Card>}
-    </div>
-  );
-}
-
 export function IdCards() {
   const { bar, query, chosen } = useClassPick();
   const { data, error } = useLoad(chosen ? `/students?${query}&status=Active` : "");

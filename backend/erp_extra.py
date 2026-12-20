@@ -13,6 +13,7 @@ import erp
 from erp import (CLASSES, IST, PAYMENT_MODES, SECTIONS, STATUSES, StudentIn, _check_student, current_member, fee_context, fee_summary,
                  get_student, log_activity, next_number, now_iso, profile_data, require, today, verified_emails)
 from storage import APP_NAME, MIME_TYPES, put_object
+MAX_BYTES = erp.MAX_BYTES
 
 router = APIRouter(prefix="/api/erp", dependencies=[Depends(erp.use_year)])
 LETTERHEAD_KINDS = ["leaving", "bonafide", "noc", "other"]
@@ -232,3 +233,70 @@ async def remove_concession(concession_id: str, _: dict = Depends(require("conce
     if not done.matched_count:
         raise HTTPException(status_code=404, detail="Concession not found")
     return {"deleted": True}
+
+
+# ---------- General register: Excel upload and scanned copies ----------
+_EXCEL_HEADS = {"gr_no": "admission_no", "general_register_no": "admission_no", "student_name": "name", "full_name": "name", "class": "class_name", "division": "section",
+                "mobile_no": "mobile", "phone": "mobile", "date_of_birth": "dob", "uid_no": "aadhaar_no", "aadhaar": "aadhaar_no", "aadhar_no": "aadhaar_no", "pen": "pen_no",
+                "cast": "caste", "sub_caste": "caste_category", "mother_tounge": "mother_tongue", "previous_school_name": "previous_school"}
+
+
+def _cell(value) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, datetime):
+        return value.date().isoformat()
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))
+    return str(value).strip()
+
+
+@router.post("/general-register/excel")
+async def import_register_excel(file: UploadFile = File(...), member: dict = Depends(require("student:write"))):
+    """Excel (.xlsx) with one heading row; each following row becomes a student of the selected academic year."""
+    from openpyxl import load_workbook
+    import io
+    data = await file.read()
+    if len(data) > MAX_BYTES or not (file.filename or "").lower().endswith(".xlsx"):
+        raise HTTPException(status_code=415, detail="Upload an Excel .xlsx file up to 8 MB")
+    try:
+        table = [list(r) for r in load_workbook(io.BytesIO(data), read_only=True, data_only=True).active.iter_rows(values_only=True)]
+    except Exception:
+        raise HTTPException(status_code=422, detail="This Excel file could not be read")
+    table = [r for r in table if any(_cell(c) for c in r)]
+    if len(table) < 2:
+        raise HTTPException(status_code=422, detail="The sheet needs a heading row and at least one student row")
+    if len(table) > 1001:
+        raise HTTPException(status_code=422, detail="Upload at most 1000 students at a time")
+    keys = [re.sub(r"[^a-z0-9]+", "_", _cell(h).lower()).strip("_") for h in table[0]]
+    keys = [_EXCEL_HEADS.get(k, k) for k in keys]
+    return await import_students(ImportIn(rows=[{k: _cell(v) for k, v in zip(keys, row) if k} for row in table[1:]]), member)
+
+
+@router.get("/general-register/scans")
+async def list_scans(_: dict = Depends(require("student:read"))):
+    return await erp.db.files.find({"kind": "gr_scan", "is_deleted": False}, {"_id": 0, "storage_path": 0}).sort("title", 1).to_list(500)
+
+
+@router.post("/general-register/scans")
+async def upload_scan(title: str, replace_id: str = "", file: UploadFile = File(...), member: dict = Depends(require("student:write"))):
+    """Stores a scanned page of the paper register. With replace_id the earlier scan is retired and this one takes its place."""
+    data = await file.read()
+    ext = file.filename.rsplit(".", 1)[-1].lower() if "." in (file.filename or "") else ""
+    if ext not in MIME_TYPES:
+        raise HTTPException(status_code=415, detail="Use a PDF, JPG, PNG or WEBP file")
+    if len(data) > MAX_BYTES:
+        raise HTTPException(status_code=413, detail="File is too large (8 MB maximum)")
+    if not 1 <= len(title.strip()) <= 80:
+        raise HTTPException(status_code=422, detail="Give the scan a short title, such as GR No. 1 to 200")
+    try:
+        result = await run_in_threadpool(put_object, f"{APP_NAME}/general-register/{uuid.uuid4()}.{ext}", data, MIME_TYPES[ext])
+    except (requests.RequestException, RuntimeError):
+        raise HTTPException(status_code=502, detail="File storage is unavailable. Try again shortly.")
+    record = {"id": str(uuid.uuid4()), "student_id": "", "kind": "gr_scan", "title": title.strip(), "storage_path": result["path"], "original_filename": file.filename,
+              "content_type": MIME_TYPES[ext], "size": result["size"], "is_deleted": False, "uploaded_by": member["user_id"], "created_at": now_iso()}
+    await erp.db.files.insert_one(record.copy())
+    if replace_id:
+        await erp.db.files.update_one({"id": replace_id, "kind": "gr_scan"}, {"$set": {"is_deleted": True, "replaced_by": record["id"]}})
+    record.pop("storage_path")
+    return record

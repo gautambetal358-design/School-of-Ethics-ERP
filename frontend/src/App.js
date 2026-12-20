@@ -23,7 +23,8 @@ import { Certificate, Reports, TimetableGrid } from "@/erp/More";
 import { MyAttendance } from "@/erp/StaffAttendance";
 import AttendanceHub from "@/erp/AttendanceHub";
 import { Promotion } from "@/erp/Promotion";
-import { Administration, AdmissionReceipt, GeneralRegister, IdCards, PrintDoc, Settings } from "@/erp/Admin";
+import { Administration, AdmissionReceipt, IdCards, PrintDoc, Settings } from "@/erp/Admin";
+import GeneralRegister from "@/erp/GeneralRegister";
 import "@/erp/erp.css";
 
 // Clerk loads only for the ERP and sign-in pages, so the public website never waits on it.

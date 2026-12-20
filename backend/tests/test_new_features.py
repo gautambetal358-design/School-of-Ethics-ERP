@@ -131,7 +131,7 @@ class TestAdmissions:
         assert r.status_code == 200
         body = r.json()
         assert "enquiries" in body and "stages" in body and "counts" in body
-        assert set(body["stages"]) == {"New", "Contacted", "Visited", "Admitted", "Closed"}
+        assert set(body["stages"]) == {"New", "Contacted", "Converted", "Rejected"}
 
     def test_patch_unknown_stage(self, admin):
         listing = requests.get(f"{API}/admissions", headers=admin, timeout=30).json()
@@ -147,9 +147,9 @@ class TestAdmissions:
 
     def test_patch_stage_roundtrip(self, admin):
         listing = requests.get(f"{API}/admissions", headers=admin, timeout=30).json()
-        candidate = next((e for e in listing["enquiries"] if e["stage"] != "Admitted" and "TEST_" in (e.get("name") or "")), None)
+        candidate = next((e for e in listing["enquiries"] if e["stage"] != "Converted" and "TEST_" in (e.get("name") or "")), None)
         if candidate is None:
-            candidate = next((e for e in listing["enquiries"] if e["stage"] != "Admitted"), None)
+            candidate = next((e for e in listing["enquiries"] if e["stage"] != "Converted"), None)
         if candidate is None:
             pytest.skip("no mutable enquiry")
         prev_stage = candidate["stage"]
