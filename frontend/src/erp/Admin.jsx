@@ -73,9 +73,8 @@ export function QuickActions({ students, onExport, reload, query }) {
 
 // ---------- Administration ----------
 export function Administration() {
-  const tiles = [["/erp/admissions", "Admissions", "Website enquiries and admit as student", Inbox], ["/erp/r/applications", "Applications & Verification", "Applications with document check", Inbox],
-    ["/erp/general-register", "General Register", "Printable register of all students", BookOpen], ["/erp/id-cards", "ID Cards", "Print ID cards for a class", IdIcon],
-    ["/erp/students", "Certificates", "Open a student, then choose Certificates or Admission Receipt", GraduationCap], ["/erp/r/transfers", "Transfers", "Students transferred out", RefreshCw],
+  const tiles = [["/erp/admissions", "Admissions", "Website enquiries and admit as student", Inbox],     ["/erp/general-register", "General Register", "Printable register of all students", BookOpen], ["/erp/id-cards", "ID Cards", "Student and staff ID cards, with issue record", IdIcon],
+    ["/erp/certificates", "Certificates", "Applications, principal approval and issue record", GraduationCap], ["/erp/r/transfers", "Transfers", "Leaving certificates issued and students transferred out", RefreshCw],
     ["/erp/promotion", "Promotion", "Publish the final result and promote to the next year", GraduationCap]];
   return (
     <div data-testid="erp-administration">
@@ -96,18 +95,6 @@ function useClassPick() {
     </div>
   );
   return { bar, query: new URLSearchParams({ class_name: params.get("class_name") || "", section: params.get("section") || "" }).toString(), chosen: params.get("class_name") };
-}
-
-export function IdCards() {
-  const { bar, query, chosen } = useClassPick();
-  const { data, error } = useLoad(chosen ? `/students?${query}&status=Active` : "");
-  return (
-    <div data-testid="erp-id-cards">
-      <PageHead icon={IdIcon} title="Generate ID Cards" text="Choose a class, then print all cards together"><PrintBtn label="Print ID Cards" /></PageHead>
-      {bar}
-      {!chosen ? <Empty>Choose a class to load its ID cards.</Empty> : !data ? <Loading error={error} /> : data.students.length ? <div className="erp-cardsheet" data-testid="id-cards-sheet">{data.students.map((s) => <CardFace key={s.id} s={s} />)}</div> : <Empty>No active students in this class.</Empty>}
-    </div>
-  );
 }
 
 // ---------- Admission confirmation receipt (office + student copy) ----------
@@ -186,6 +173,22 @@ function LetterheadSlot({ kind, label, fileId, editable, reload }) {
   );
 }
 
+function CleanUp() {
+  const api = useApi();
+  const { data, reload } = useLoad("/cleanup");
+  if (!data) return null;
+  const run = async () => {
+    if (!window.confirm(`Remove all ${data.enquiries} admission enquiries and ${data.payments} fee entries of deleted students? They disappear from every screen.`)) return;
+    try { const r = await api("post", "/cleanup"); toast.success(`${r.enquiries} enquiries and ${r.payments} fee entries removed`); reload(); } catch (err) { toast.error(errorText(err)); }
+  };
+  return (
+    <Card title="Data Clean-up" testid="settings-cleanup">
+      <p className="erp-note" style={{ marginTop: 0 }}>Removes <b>all admission enquiries</b> ({data.enquiries} now) and <b>fee entries shown as “(deleted)”</b> because their student was deleted ({data.payments} now). Use it once to clear test entries.</p>
+      <button type="button" className="erp-btn uc-off" disabled={!data.enquiries && !data.payments} onClick={run} data-testid="settings-cleanup-button">Remove enquiries and deleted-student fee entries</button>
+    </Card>
+  );
+}
+
 export function Settings() {
   const { can } = useOutletContext();
   const api = useApi();
@@ -213,6 +216,7 @@ export function Settings() {
           <div className="erp-letterheads">{LETTERHEADS.map(([kind, label]) => <LetterheadSlot key={kind} kind={kind} label={label} fileId={data.letterheads[kind]} editable={editable} reload={reload} />)}</div>
         </Card>
       </div>
+      {editable && <CleanUp />}
     </div>
   );
 }

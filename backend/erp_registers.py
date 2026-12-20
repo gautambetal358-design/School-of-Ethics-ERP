@@ -47,6 +47,11 @@ SPEC = {
 }
 
 
+# Taken off the More Modules page at the school's request (their own screens or not used). The records are kept.
+HIDDEN_GROUPS = {"Academics", "Attendance", "Inventory", "Examination", "Finance", "HR", "Library", "Hostel", "LMS", "Communication"}
+HIDDEN_KEYS = {"applications"}
+
+
 def _fields(key: str) -> list[dict]:
     out = []
     for spec in SPEC[key][3]:
@@ -102,7 +107,7 @@ async def _timetable_clash(data: dict, record_id: str = "") -> None:
 @router.get("/registers")
 async def list_registers(_: dict = Depends(require("register:read"))):
     counts = {r["_id"]: r["n"] async for r in erp.db.registers.aggregate([{"$match": {"is_deleted": False}}, {"$group": {"_id": "$module", "n": {"$sum": 1}}}])}
-    return [{"key": k, "group": g, "title": t, "description": d, "count": counts.get(k, 0)} for k, (g, t, d, _f) in SPEC.items()]
+    return [{"key": k, "group": g, "title": t, "description": d, "count": counts.get(k, 0)} for k, (g, t, d, _f) in SPEC.items() if g not in HIDDEN_GROUPS and k not in HIDDEN_KEYS]
 
 
 @router.get("/registers/{key}")
@@ -209,7 +214,7 @@ async def reports(_: dict = Depends(require("report:read"))):
         "academic": [{"class_name": c, "exam": e, "students": len(r["students"]), "average": round(r["got"] * 100 / r["max"], 1)} for (c, e), r in sorted(results.items(), key=lambda x: (CLASSES.index(x[0][0]), x[0][1]))],
         "attendance": [{"class_name": c, "percent": round(att[c]["p"] * 100 / att[c]["n"], 1), "days_marked": att[c]["n"]} for c in CLASSES if c in att],
         "operational": [{"label": label, "count": n} for label, n in [
-            ("Students", len(students)), ("Teachers & staff", await db.staff_members.count_documents({"is_deleted": {"$ne": True}})), ("Website enquiries", await db.enquiries.count_documents({})),
+            ("Students", len(students)), ("Teachers & staff", await db.staff_members.count_documents({"is_deleted": {"$ne": True}})), ("Admission enquiries", await db.enquiries.count_documents({"is_deleted": {"$ne": True}})),
             ("Library books", counts.get("books", 0)), ("Books issued", len(await _module_rows("book_issues", {"status": "Issued"}))), ("Vehicles", counts.get("vehicles", 0)),
             ("Hostel rooms", counts.get("hostel_rooms", 0)), ("Assets & stock items", counts.get("assets", 0)), ("Notices", counts.get("notices", 0))]],
     }

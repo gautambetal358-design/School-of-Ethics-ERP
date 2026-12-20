@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useOutletContext, useParams } from "react-router-dom";
+import { Link, useOutletContext, useParams, useSearchParams } from "react-router-dom";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { BarChart3, CalendarDays, Download, FileSpreadsheet, FileText, GraduationCap, Printer } from "lucide-react";
 import { toast } from "sonner";
@@ -27,6 +27,8 @@ const CERTS = {
     () => "Certified that the date of birth given above is as recorded in the admission register of this school.", "other"],
   migration: ["Migration Certificate", (s, x) => [...WHO(s), ["Last Class Studied", cls(s)], ["Academic Year", x.year], ["Date of Birth", dob(s)], ["Date of Leaving", x.leaving ? shortDate(x.leaving) : ""], ["Remarks", x.remarks]],
     (s) => `Certified that the school has no objection to ${s.name} migrating to another school or board.`, "other"],
+  travel: ["Travelling Pass", (s, x) => [...WHO(s), ["Class and Division", cls(s)], ["Academic Year", x.year], ["Date of Birth", dob(s)], ["Residence", s.address], ["Travelling From – To", x.reason], ["Valid Until", x.leaving ? shortDate(x.leaving) : ""]],
+    (s) => `Certified that ${s.name} is a bonafide student of this school and travels daily between home and school. This pass is issued for a travel concession.`, "other"],
 };
 
 const ORDINALS = ["", "First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth", "Eleventh", "Twelfth", "Thirteenth", "Fourteenth", "Fifteenth", "Sixteenth", "Seventeenth", "Eighteenth", "Nineteenth", "Twentieth",
@@ -50,7 +52,7 @@ function LeavingPaper({ s, x, head }) {
   return (
     <section className="erp-receipt erp-cert erp-lc-paper" data-testid="certificate-paper">
       {head}
-      <h3 className="erp-lc-title">SCHOOL LEAVING CERTIFICATE</h3>
+      <h3 className="erp-lc-title">SCHOOL LEAVING CERTIFICATE{x.copy_no > 1 && <span className="ct-dup-mark" data-testid="certificate-duplicate-mark"> — DUPLICATE COPY</span>}</h3>
       <p className="erp-lc-sr">Sr. No. : <b>{x.number || "________"}</b></p>
       <div className="erp-lc" data-testid="certificate-table">
         <div className="row"><Cell label="Student SARAL ID / PEN" value={s.pen_no} wide /><Cell label="UID (Aadhaar No.)" value={s.aadhaar_no} /></div>
@@ -96,29 +98,34 @@ function BonafidePaper({ s, x, head }) {
 export function Certificate() {
   const { id } = useParams();
   const { data: s, error } = useLoad(`/students/${id}`);
-  const [type, setType] = useState("bonafide");
+  const [params] = useSearchParams();
+  const appId = params.get("app") || "";
+  const { data: app, error: appError, reload: reloadApp } = useLoad(appId ? `/certificates/${appId}` : "");
+  const type = app?.kind || "bonafide";
   const api = useApi();
   const { data: settings } = useLoad("/settings");
   const [title, rowsOf, lineOf, head] = CERTS[type];
   const letterhead = useFileUrl(settings?.letterheads?.[head] || settings?.letterheads?.other);
   const [x, setX] = useState({ year: "", reason: "", leaving: todayIso(), progress: "Good", conduct: "Good", remarks: "", number: "", taluka: "", district: "", state: "Maharashtra", subcaste: "", since: "" });
-  if (!s || !settings) return <Loading error={error} />;
-  const values = { ...x, year: x.year || settings.academic_year };
+  if (!appId) return <Empty>A certificate is issued from an approved application. Open <Link className="erp-link" to="/erp/certificates" data-testid="cert-go-to-module">Certificates</Link>, upload the written application and print it here after the principal approves.</Empty>;
+  if (!s || !settings || !app) return <Loading error={error || appError} />;
+  if (app.person_id !== id || !["Approved", "Issued"].includes(app.status)) return <Empty>This certificate can be printed only after the principal approves the application. <Link className="erp-link" to="/erp/certificates">Open Certificates</Link></Empty>;
+  const issued = app.status === "Issued";
+  const values = { ...x, year: x.year || settings.academic_year, number: app.number || x.number, copy_no: app.copy_no, reason: x.reason || app.purpose };
   const bind = (k) => ({ value: x[k], onChange: (e) => setX({ ...x, [k]: e.target.value }), "data-testid": `cert-${k}-input` });
   const has = (...types) => types.includes(type);
   const headEl = letterhead ? <img src={letterhead} alt="" className="erp-letterhead" data-testid="certificate-letterhead" /> : <SchoolHead />;
   const issue = async () => {
-    try { const c = await api("post", `/students/${id}/certificates`, { kind: title, number: x.number }); setX((old) => ({ ...old, number: c.number })); toast.success(`Recorded on the student's profile (${c.number})`); setTimeout(() => window.print(), 400); } catch (err) { toast.error(errorText(err)); }
+    try { const c = await api("post", `/certificates/${appId}/issue`, { number: x.number }); toast.success(`Recorded on the student's profile (${c.number})`); reloadApp(); setTimeout(() => window.print(), 500); } catch (err) { toast.error(errorText(err)); }
   };
   return (
     <div data-testid="erp-certificate">
-      <p className="erp-crumbs no-print"><Link to="/erp/students">Students</Link> › <Link to={`/erp/students/${id}`}>{s.name}</Link> › Certificates</p>
-      <div className="no-print"><PageHead icon={FileText} title="Certificates" text="Pick a certificate, check the details, then print"><button className="erp-btn ghost" onClick={() => window.print()} data-testid="cert-print-button"><Printer size={16} /> Print only</button><button className="erp-btn" onClick={issue} data-testid="cert-issue-button"><Printer size={16} /> Record as Issued &amp; Print</button></PageHead>
+      <p className="erp-crumbs no-print"><Link to="/erp/certificates">Certificates</Link> › <Link to={`/erp/students/${id}`}>{s.name}</Link> › {title} ({app.app_no})</p>
+      <div className="no-print"><PageHead icon={FileText} title={title} text={issued ? `Issued as ${app.number}. You can print it again.` : "Approved by the principal. Check the details, then issue and print."}>{issued ? <button className="erp-btn" onClick={() => window.print()} data-testid="cert-print-button"><Printer size={16} /> Print again</button> : <button className="erp-btn" onClick={issue} data-testid="cert-issue-button"><Printer size={16} /> Record as Issued &amp; Print</button>}</PageHead>
         <div className="erp-filters">
-          <select value={type} onChange={(e) => setType(e.target.value)} data-testid="cert-type-select">{Object.entries(CERTS).map(([k, [name]]) => <option key={k} value={k}>{name}</option>)}</select>
-          <input placeholder="Certificate No." {...bind("number")} /><input placeholder={`Academic year (${settings.academic_year})`} {...bind("year")} />
-          {has("leaving", "noc", "bonafide") && <input placeholder={type === "leaving" ? "Reason for leaving" : type === "noc" ? "No objection for… (purpose)" : "Purpose (optional)"} {...bind("reason")} />}
-          {has("leaving", "migration") && <input type="date" {...bind("leaving")} />}
+          {!issued && <input placeholder="Certificate No. (automatic if blank)" {...bind("number")} />}<input placeholder={`Academic year (${settings.academic_year})`} {...bind("year")} />
+          {has("leaving", "noc", "bonafide", "travel") && <input placeholder={type === "leaving" ? "Reason for leaving" : type === "noc" ? "No objection for… (purpose)" : type === "travel" ? "Travelling from – to" : "Purpose (optional)"} {...bind("reason")} />}
+          {has("leaving", "migration", "travel") && <input type="date" title={type === "travel" ? "Valid until" : "Date of leaving"} {...bind("leaving")} />}
           {type === "leaving" && <input placeholder="Progress" {...bind("progress")} />}
           {has("leaving", "character") && <input placeholder="Conduct" {...bind("conduct")} />}
           {has("leaving", "migration") && <input placeholder="Remarks" {...bind("remarks")} />}
@@ -131,7 +138,7 @@ export function Certificate() {
         <table className="erp-cert-table" data-testid="certificate-table">
           <thead><tr><th>Sr. No.</th><th>Particulars</th><th>Details</th></tr></thead>
           <tbody>
-            <tr><td>1</td><td>Certificate No.</td><td>{x.number || "________"}</td></tr>
+            <tr><td>1</td><td>Certificate No.</td><td>{values.number || "________"}</td></tr>
             <tr><td>2</td><td>Date of Issue</td><td>{shortDate(todayIso())}</td></tr>
             {rowsOf(s, values).map(([label, value], i) => <tr key={label}><td>{i + 3}</td><td>{label}</td><td>{value || "—"}</td></tr>)}
           </tbody>

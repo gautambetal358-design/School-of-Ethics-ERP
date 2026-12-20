@@ -110,7 +110,7 @@ export default function StudentForm({ lockedYear = "", embedded = false, enquiry
             <div className="erp-fields">
               <Field label="Class" required><select {...bind("class_name")}>{meta.classes.map((c) => <option key={c}>{c}</option>)}</select></Field>
               <Field label="Section" required><select {...bind("section")}>{meta.sections.map((s) => <option key={s}>{s}</option>)}</select></Field>
-              <Field label="Roll Number"><input {...bind("roll_no")} /></Field>
+              <Field label="Roll Number"><input {...bind("roll_no")} placeholder="Automatic if left blank" /></Field>
               <Field label="Admission Date" required><input type="date" required {...bind("admission_date")} /></Field>
               <Field label="Admission Quota"><input {...bind("admission_quota")} placeholder="Regular, RTE, Management…" /></Field>
               <Field label="Previous School"><input {...bind("previous_school")} /></Field>

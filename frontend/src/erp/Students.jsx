@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
-import { BarChart3, CheckCircle2, Download, Eye, GraduationCap, PauseCircle, Pencil, Phone, Search, Trash2, UserPlus, Users, Wallet } from "lucide-react";
-import { toast } from "sonner";
-import { downloadCsv, errorText, useApi, useLoad } from "@/erp/api";
+import { BarChart3, CheckCircle2, Download, Eye, GraduationCap, PauseCircle, Pencil, Phone, Search, UserPlus, Users, Wallet } from "lucide-react";
+import { downloadCsv, useLoad } from "@/erp/api";
 import { ActivitiesCard, QuickActions } from "@/erp/Admin";
 import { AllYearsSearch } from "@/erp/Promotion";
 import { Badge, Card, Empty, Kpi, Loading, PageHead, Photo } from "@/erp/ui";
@@ -12,17 +11,12 @@ const COLORS = ["#1583d8", "#3b82f6", "#22b8a7", "#f59e42", "#ec4899", "#38bdf8"
 
 export default function Students() {
   const { meta, can } = useOutletContext();
-  const api = useApi();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [typed, setTyped] = useState(params.get("q") || "");
   const filters = ["q", "class_name", "section", "status"].map((k) => [k, params.get(k) || ""]);
   const { data, error, reload } = useLoad(`/students?${new URLSearchParams(filters)}`);
   const setFilter = (key, value) => { const next = new URLSearchParams(params); value ? next.set(key, value) : next.delete(key); setParams(next, { replace: true }); };
-  const remove = async (s) => {
-    if (!window.confirm(`Delete ${s.name}? This removes the student record.`)) return;
-    try { await api("delete", `/students/${s.id}`); toast.success("Student deleted"); reload(); } catch (err) { toast.error(errorText(err)); }
-  };
   const exportList = () => downloadCsv("students.csv", [["Admission No", "Name", "Class", "Section", "Roll No", "Mobile", "Father", "Mother", "Status"],
     ...data.students.map((s) => [s.admission_no, s.name, s.class_name, s.section, s.roll_no, s.mobile, s.father_name, s.mother_name, s.status])]);
   if (!data) return <Loading error={error} />;
@@ -56,14 +50,13 @@ export default function Students() {
           <tbody>{data.students.map((s, i) => (
             <tr key={s.id} data-testid={`student-row-${s.admission_no}`}>
               <td>{i + 1}</td>
-              <td><Link to={`/erp/students/${s.id}`} className="erp-person"><Photo name={s.name} size={38} /><span><b>{s.name}</b><small>{s.admission_no}</small></span></Link></td>
+              <td><Link to={`/erp/students/${s.id}`} className="erp-person"><Photo fileId={s.photo_file_id} name={s.name} size={40} lazy /><span><b>{s.name}</b><small>{s.admission_no}</small></span></Link></td>
               <td>{s.class_name} - {s.section}</td><td>{s.roll_no || "—"}</td>
               <td><Phone size={13} /> {s.mobile}</td><td><Badge>{s.status}</Badge></td>
               <td className="erp-actions">
                 <button title="View profile" onClick={() => navigate(`/erp/students/${s.id}`)} data-testid={`student-view-${s.admission_no}`}><Eye size={16} /></button>
                 <button title="Fee details" onClick={() => navigate(`/erp/students/${s.id}/fees`)} data-testid={`student-fees-${s.admission_no}`}><Wallet size={16} /></button>
                 <button title="Edit" onClick={() => navigate(`/erp/students/${s.id}/edit`)} data-testid={`student-edit-${s.admission_no}`}><Pencil size={16} /></button>
-                {can("student:delete") && <button title="Delete" className="danger" onClick={() => remove(s)} data-testid={`student-delete-${s.admission_no}`}><Trash2 size={16} /></button>}
               </td>
             </tr>))}</tbody>
         </table></div> : <Empty>No students match these filters.</Empty>}

@@ -156,8 +156,8 @@ export default function Staff() {
   if (!data) return <Loading error={error} />;
   const editable = can("staffmember:write");
   const remove = async (p) => {
-    if (!window.confirm(`Remove ${p.name} from the staff list?`)) return;
-    try { await api("delete", `/staff/${p.id}`); toast.success("Staff member removed"); reload(); } catch (err) { toast.error(errorText(err)); }
+    if (!window.confirm(`Remove ${p.name} from the staff list? Their login in User Control is deleted too.`)) return;
+    try { await api("delete", `/staff/${p.id}`); toast.success("Staff member and their login removed"); reload(); } catch (err) { toast.error(errorText(err)); }
   };
   const rows = data.staff.filter((p) => (!status || p.status === status) && `${p.name} ${p.employee_no} ${p.designation} ${p.department} ${p.subjects.join(" ")}`.toLowerCase().includes(query.toLowerCase()));
   const current = data.staff.find((p) => p.id === picked) || rows[0];

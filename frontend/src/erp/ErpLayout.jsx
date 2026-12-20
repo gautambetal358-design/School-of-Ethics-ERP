@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { Show, UserButton } from "@clerk/react";
-import { FileText, Megaphone, MessageSquare, Smartphone, BookOpen, Settings as SettingsIcon, BarChart3, Briefcase, LayoutGrid, CalendarCheck, ClipboardList, Inbox, Crown, Home, MapPin, Menu, ScanFace, Search, X, UserCog, Users, Wallet } from "lucide-react";
+import { Award, IdCard, FileText, Megaphone, MessageSquare, Smartphone, BookOpen, Settings as SettingsIcon, BarChart3, Briefcase, LayoutGrid, CalendarCheck, ClipboardList, Inbox, Crown, Home, MapPin, Menu, ScanFace, Search, X, UserCog, Users, Wallet } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 import { useLoad } from "@/erp/api";
 import { Loading, LOGO } from "@/erp/ui";
@@ -18,6 +18,8 @@ const LINKS = [
   ["/erp/admissions", "Admissions", Inbox, "admission:read"],
   ["/erp/students", "Students", Users, "student:read"],
   ["/erp/staff", "Teachers & Staff", Briefcase, "staffmember:read"],
+  ["/erp/id-cards", "ID Cards", IdCard, "student:write"],
+  ["/erp/certificates", "Certificates", Award, "certificate:apply|certificate:decide"],
   ["/erp/attendance", "Attendance", CalendarCheck, "attendance:read"],
   ["/erp/staff-attendance", "Staff Attendance", MapPin, "staffattendance:read"],
   ["/erp/requests", "Leave & Requests", FileText, "request:create|request:decide"],
@@ -49,7 +51,7 @@ function Shell() {
         <Link to="/erp" className="erp-brand" data-testid="erp-brand-logo"><img src={LOGO} alt="School of Ethics" /></Link>
         <nav>
           {links.map(([to, label, Icon]) => (
-            <NavLink key={to} to={to} end={to === "/erp"} data-testid={`erp-nav-${label.toLowerCase().split(" ")[0]}`}><Icon size={18} /><span>{label}</span></NavLink>
+            <NavLink key={to} to={to} end={to === "/erp"} data-testid={`erp-nav-${label.toLowerCase().split(" ")[0]}`} title={label}><Icon size={18} /><span>{label}</span></NavLink>
           ))}
         </nav>
         <div className="erp-role" data-testid="erp-role-badge"><Crown size={18} /><div><b>{me.name || me.email}</b><span>{{ admin: "Administrator", principal: "Principal", staff: "Office staff", teacher: "Teacher" }[me.role]}</span></div></div>

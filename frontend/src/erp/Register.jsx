@@ -14,7 +14,7 @@ export function Modules() {
   const groups = [...new Set(data.map((m) => m.group))];
   return (
     <div data-testid="erp-modules">
-      <PageHead icon={LayoutGrid} title="More Modules" text="Record registers for academics, HR, library, transport, hostel and more" />
+      <PageHead icon={LayoutGrid} title="More Modules" text="Transfers, timetable, transport and school settings registers" />
       {groups.map((g) => (
         <section key={g} className="erp-modgroup"><h2>{g}</h2>
           <div className="erp-modgrid">{data.filter((m) => m.group === g).map((m) => (

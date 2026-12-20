@@ -3,7 +3,7 @@ import { Link, useOutletContext } from "react-router-dom";
 import { AlertTriangle, CalendarClock, Coins, Download, MessageCircle, Plus, Save, Trash2, TrendingUp, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { downloadCsv, errorText, money, shortDate, useApi, useLoad } from "@/erp/api";
-import { AllPayments, Concessions, ExpenseLinks, PaidStudents } from "@/erp/FeeTabs";
+import { AllPayments, Concessions, PaidStudents, Receivable } from "@/erp/FeeTabs";
 import { Badge, Card, Empty, Kpi, Loading, PageHead } from "@/erp/ui";
 
 const notice = (r) => `https://wa.me/${r.mobile.replace(/\D/g, "")}?text=${encodeURIComponent(`Dear Parent, this is a reminder from School of Ethics that fees of ₹${Math.round(r.overdue).toLocaleString("en-IN")} for ${r.name} (${r.class_name} - ${r.section}) are overdue. Kindly pay at the school office. Thank you.`)}`;
@@ -76,28 +76,14 @@ function Structure() {
   );
 }
 
-function Reminders() {
-  const { data, error } = useLoad("/fee-reminders");
-  if (!data) return <Loading error={error} />;
-  return (
-    <>
-      <p className="erp-note" data-testid="reminders-note">Every morning at 9:00 am, parents are emailed a reminder {data.days_before} days before a fee head falls due, if that fee is still unpaid. Only students with a parent email on their record get it: currently <b>{data.students_with_email} of {data.students_total}</b> students. Add the email on the student's form to include them.</p>
-      <Card title="Reminder Emails Sent" icon={MessageCircle} className="flush" testid="reminders-card">
-        {data.reminders.length ? <div className="erp-table-wrap"><table className="erp-table"><thead><tr><th>Sent On</th><th>Student</th><th>Email</th><th>Fee Head</th><th>Due Date</th><th>Amount</th><th>Status</th></tr></thead>
-          <tbody>{data.reminders.map((r) => <tr key={r.student_id + r.head + r.due_date}><td>{shortDate(r.created_at)}</td><td>{r.student_name}</td><td>{r.email}</td><td>{r.head}</td><td>{shortDate(r.due_date)}</td><td>{money(r.amount)}</td><td><Badge>{r.status === "sent" ? "Sent" : r.status === "failed" ? "Failed" : "Sending"}</Badge></td></tr>)}</tbody></table></div> : <Empty>No reminder emails have been sent yet.</Empty>}
-      </Card>
-    </>
-  );
-}
-
 export default function Fees() {
   const [tab, setTab] = useState("defaulters");
   return (
     <div data-testid="erp-fees">
       <PageHead icon={Wallet} title="Fees & Finance" text="Outstanding fees, payments and class-wise fee structure" />
       <p className="erp-note">To collect a fee, open a student from the Students page (or a name below) and choose “Collect Fee”.</p>
-      <div className="erp-tabs"><button className={tab === "defaulters" ? "active" : ""} onClick={() => setTab("defaulters")} data-testid="fees-tab-defaulters">Defaulters &amp; Payments</button><button className={tab === "structure" ? "active" : ""} onClick={() => setTab("structure")} data-testid="fees-tab-structure">Fee Structure</button><button className={tab === "reminders" ? "active" : ""} onClick={() => setTab("reminders")} data-testid="fees-tab-reminders">Reminder Emails</button>{[["payments", "All Payments"], ["paid", "Paid Students"], ["expenses", "Expenses & Salary"], ["concessions", "Fee Concessions"]].map(([k, label]) => <button key={k} className={tab === k ? "active" : ""} onClick={() => setTab(k)} data-testid={`fees-tab-${k}`}>{label}</button>)}</div>
-      {{ defaulters: <Defaulters />, structure: <Structure />, reminders: <Reminders />, payments: <AllPayments />, paid: <PaidStudents />, expenses: <ExpenseLinks />, concessions: <Concessions /> }[tab]}
+      <div className="erp-tabs"><button className={tab === "defaulters" ? "active" : ""} onClick={() => setTab("defaulters")} data-testid="fees-tab-defaulters">Defaulters &amp; Payments</button><button className={tab === "structure" ? "active" : ""} onClick={() => setTab("structure")} data-testid="fees-tab-structure">Fee Structure</button>{[["receivable", "All Receivable Fees"], ["payments", "All Payments"], ["paid", "Paid Students"], ["concessions", "Fee Concessions"]].map(([k, label]) => <button key={k} className={tab === k ? "active" : ""} onClick={() => setTab(k)} data-testid={`fees-tab-${k}`}>{label}</button>)}</div>
+      {{ defaulters: <Defaulters />, structure: <Structure />, receivable: <Receivable />, payments: <AllPayments />, paid: <PaidStudents />, concessions: <Concessions /> }[tab]}
     </div>
   );
 }

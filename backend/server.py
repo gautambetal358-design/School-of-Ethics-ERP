@@ -27,6 +27,7 @@ import erp_users
 import erp_exams
 import erp_app
 import erp_field
+import erp_office
 import whatsapp
 
 
@@ -42,6 +43,9 @@ db = client[os.environ['DB_NAME']]
 INDEXES: dict[str, list[IndexModel]] = {
     "notifications": [IndexModel([("user_id", ASCENDING), ("created_at", DESCENDING)], name="user_created")],
     "staff_requests": [IndexModel([("id", ASCENDING)], name="id", unique=True), IndexModel([("user_id", ASCENDING), ("created_at", DESCENDING)], name="user_created")],
+    "login_attempts": [IndexModel([("at", ASCENDING)], name="expire", expireAfterSeconds=1800), IndexModel([("key", ASCENDING)], name="key")],
+    "cert_applications": [IndexModel([("person_type", ASCENDING), ("created_at", DESCENDING)], name="type_created")],
+    "id_card_issues": [IndexModel([("person_type", ASCENDING), ("issued_at", DESCENDING)], name="type_issued")],
     "field_visits": [IndexModel([("user_id", ASCENDING), ("date", DESCENDING)], name="user_date")],
     "survey_responses": [IndexModel([("survey", ASCENDING), ("created_at", DESCENDING)], name="survey_created")],
     "app_notices": [IndexModel([("id", ASCENDING)], name="id", unique=True)],
@@ -207,6 +211,7 @@ app.include_router(erp_users.router)
 app.include_router(erp_exams.router)
 app.include_router(erp_app.router)
 app.include_router(erp_field.router)
+app.include_router(erp_office.router)
 app.include_router(whatsapp.router)
 app.include_router(erp_more.cron_router)
 
@@ -236,6 +241,7 @@ async def seed_erp():
         await db.meta.create_index("name", unique=True)  # two workers cannot both seed
         await erp.seed_sample_data()
         await erp.migrate_years()
+        await erp.fill_roll_numbers()
         await erp_exams.migrate_register_exams()
     except Exception as exc:
         logging.getLogger(__name__).error("ERP sample seed: %s", exc)

@@ -1,5 +1,8 @@
 import { BrowserRouter, Link, Navigate, Outlet, Route, Routes } from "react-router-dom";
-import { SignIn, SignUp } from "@clerk/react";
+import { SignUp } from "@clerk/react";
+import Login from "@/erp/Login";
+import Certificates, { StaffCertificate } from "@/erp/Certificates";
+import IdCards from "@/erp/IdCards";
 import ClerkAuthProvider from "@/components/auth/ClerkAuthProvider";
 import Site from "@/pages/Site";
 import SetPassword from "@/erp/SetPassword";
@@ -28,7 +31,7 @@ import { Certificate, Reports, TimetableGrid } from "@/erp/More";
 import { MyAttendance } from "@/erp/StaffAttendance";
 import AttendanceHub from "@/erp/AttendanceHub";
 import { Promotion } from "@/erp/Promotion";
-import { Administration, AdmissionReceipt, IdCards, PrintDoc, Settings } from "@/erp/Admin";
+import { Administration, AdmissionReceipt, PrintDoc, Settings } from "@/erp/Admin";
 import GeneralRegister from "@/erp/GeneralRegister";
 import "@/erp/erp.css";
 
@@ -56,7 +59,7 @@ const AuthPage = ({ children, title = "Login to ERP", help = true }) => (
           <p>Official school account only</p>
           {children}
           <InstallButton className="erp-install wide" />
-          {help && <Link to="/set-password" className="erp-login-first" data-testid="login-first-time-link"><b>First time here or forgot password?</b><span>Set your password with an OTP sent to your email</span></Link>}
+          {help && <Link to="/set-password" className="erp-login-first" data-testid="login-first-time-link"><b>First time here or forgot password?</b><span>Ask the school office to set your password, or use an OTP sent to your email</span></Link>}
         </section>
         <section className="erp-login-art" style={{ backgroundImage: `url("${LOGIN_PHOTO}")` }}>
           <h2 data-testid="login-welcome">Welcome.</h2>
@@ -75,7 +78,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Site />} />
         <Route element={<WithAuth />}>
-          <Route path="/sign-in/*" element={<AuthPage><SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" withSignUp fallbackRedirectUrl="/erp" appearance={flatForm} /></AuthPage>} />
+          <Route path="/sign-in/*" element={<AuthPage><Login /></AuthPage>} />
           <Route path="/set-password" element={<AuthPage title="Set Your Password" help={false}><SetPassword /></AuthPage>} />
           <Route path="/sign-up/*" element={<AuthPage><SignUp routing="path" path="/sign-up" signInUrl="/sign-in" fallbackRedirectUrl="/erp" appearance={flatForm} /></AuthPage>} />
           <Route path="/erp" element={<ErpLayout />}>
@@ -114,6 +117,8 @@ export default function App() {
             <Route path="administration" element={<Administration />} />
             <Route path="general-register" element={<GeneralRegister />} />
             <Route path="id-cards" element={<IdCards />} />
+            <Route path="certificates" element={<Certificates />} />
+            <Route path="staff-certificates/:id" element={<StaffCertificate />} />
             <Route path="settings" element={<Settings />} />
             <Route path="print/:key/:id" element={<PrintDoc />} />
             <Route path="students/:id/admission-receipt" element={<AdmissionReceipt />} />

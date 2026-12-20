@@ -71,14 +71,14 @@ RANK = {r: len(ROLES) - i for i, r in enumerate(ROLES)}
 STAFF_PERMS = {
     "dashboard:read", "student:read", "student:write", "fee:read", "payment:create",
     "attendance:read", "attendance:write", "marks:read", "marks:write", "file:read", "file:write",
-    "staffmember:read", "admission:read", "admission:write", "reminder:read", "register:read", "register:write", "report:read", "exam:manage",
+    "certificate:apply", "staffmember:read", "admission:read", "admission:write", "reminder:read", "register:read", "register:write", "report:read", "exam:manage",
 }
 # Phone-app permissions: request:create (ask for leave), request:decide (approve or reject), notice:send, message:send (write to parents).
 TALK = {"notice:send", "message:send"}
 PERMS = {
     "principal": {"dashboard:read", "student:read", "staffmember:read", "attendance:read", "marks:read", "fee:read", "file:read", "report:read", "reminder:read",
-                  "staffattendance:read", "request:decide", "notice:school", "field:report"} | TALK,
-    "admin": STAFF_PERMS | TALK | {"request:decide", "notice:school", "field:report", "student:delete", "feestructure:write", "user:manage", "sample:delete", "file:delete", "staffmember:write", "staffmember:delete", "register:delete", "settings:write", "concession:write", "staffattendance:read", "promotion:manage"},
+                  "staffattendance:read", "request:decide", "notice:school", "field:report", "certificate:decide"} | TALK,
+    "admin": STAFF_PERMS | TALK | {"certificate:decide", "request:decide", "notice:school", "field:report", "student:delete", "feestructure:write", "user:manage", "sample:delete", "file:delete", "staffmember:write", "staffmember:delete", "register:delete", "settings:write", "concession:write", "staffattendance:read", "promotion:manage"},
     "staff": STAFF_PERMS | TALK | {"selfattendance:mark", "request:create", "field:work"},
     "teacher": {"attendance:read", "attendance:write", "marks:read", "marks:write", "selfattendance:mark", "request:create", "field:work"} | TALK,
     "pending": set(),
@@ -92,6 +92,7 @@ MODULES = {
     "Attendance": {"attendance:read", "attendance:write", "staffattendance:read"},
     "Examinations": {"marks:read", "marks:write", "exam:manage"},
     "Fee Management": {"fee:read", "payment:create", "feestructure:write", "concession:write"},
+    "Certificates": {"certificate:apply", "certificate:decide"},
     "Reports": {"report:read"},
     "More Modules": {"register:read", "register:write", "register:delete"},
     "Settings": {"settings:write"},
@@ -112,7 +113,7 @@ def perms_of(member: dict) -> set:
         allowed = set().union(set(), *(MODULES[m] for m in member["modules"] if m in MODULES))
         perms = {p for p in perms if p not in _IN_A_MODULE or p in allowed}
     if member.get("access_level") == "view":
-        perms = {p for p in perms if p.endswith(":read") or p in ("selfattendance:mark", "request:create", "field:report")}
+        perms = {p for p in perms if p.endswith(":read") or p in ("selfattendance:mark", "request:create", "field:report", "certificate:decide")}
     return perms
 
 
@@ -151,8 +152,8 @@ async def class_scope(member: dict):
     if member["role"] != "teacher":
         return None
     emails, scope = await verified_emails(member), set()
-    async for p in db.staff_members.find({"is_deleted": {"$ne": True}, "email": {"$nin": ["", None]}}, {"_id": 0, "email": 1, "assignments": 1, "class_teacher_of": 1}):
-        if p["email"].strip().lower() in emails:
+    async for p in db.staff_members.find({"is_deleted": {"$ne": True}}, {"_id": 0, "id": 1, "email": 1, "assignments": 1, "class_teacher_of": 1}):
+        if p["id"] == member.get("staff_id") or (p.get("email") or "").strip().lower() in emails:
             scope |= {(a["class_name"], a["section"]) for a in p.get("assignments", [])}
             if " - " in p.get("class_teacher_of", ""):
                 scope.add(tuple(p["class_teacher_of"].rsplit(" - ", 1)))
@@ -403,7 +404,7 @@ async def dashboard(_: dict = Depends(require("dashboard:read"))):
         "enrollment": [{"class_name": c, "count": n} for c, n in by_class.items() if n],
         "attendance_trend": trend,
         "activities": await db.activities.find({}, {"_id": 0}).sort("created_at", -1).to_list(8),
-        "enquiries": await db.enquiries.find({}, {"_id": 0, "name": 1, "phone": 1, "programme": 1, "created_at": 1}).sort("created_at", -1).to_list(5),
+        "enquiries": await db.enquiries.find({"is_deleted": {"$ne": True}}, {"_id": 0, "name": 1, "phone": 1, "programme": 1, "created_at": 1}).sort("created_at", -1).to_list(5),
     }
 
 
@@ -478,6 +479,20 @@ async def list_students(q: str = "", class_name: str = "", section: str = "", st
             "distribution": [{"class_name": c, "count": dist[c]} for c in CLASSES if c in dist]}
 
 
+async def next_roll(class_name: str, section: str, year: str) -> str:
+    """Roll numbers run 1, 2, 3… within a class and section of an academic year."""
+    used = [int(s["roll_no"]) for s in await roster(class_name, section, year=year) if str(s.get("roll_no", "")).isdigit()]
+    return str(max(used, default=0) + 1)
+
+
+async def fill_roll_numbers() -> None:
+    """Students saved without a roll number get the next free one in their class (by name)."""
+    year = await settings_year()
+    blanks = await db.students.find({"academic_year": year, "roll_no": {"$in": ["", None]}}, {"_id": 0, "id": 1, "class_name": 1, "section": 1}).sort("name", 1).to_list(20000)
+    for s in blanks:
+        await db.students.update_one({"id": s["id"]}, {"$set": {"roll_no": await next_roll(s["class_name"], s["section"], year)}})
+
+
 async def admit_student(data: dict, member: dict) -> dict:
     """Creates a student in the chosen academic year. A past year for a student already on record adds that year to their history."""
     enquiry_id, year = data.pop("enquiry_id"), data.pop("academic_year") or await active_year()
@@ -494,6 +509,8 @@ async def admit_student(data: dict, member: dict) -> dict:
                                              "section": data["section"], "roll_no": data["roll_no"], "result": "", "created_at": now_iso()})
             await log_activity("student", f"Previous year {year} added for {existing['name']} ({data['class_name']} - {data['section']})", existing["id"])
             return {**existing, "added_year": year}
+    if not data["roll_no"]:
+        data["roll_no"] = await next_roll(data["class_name"], data["section"], year)
     if not data["admission_no"]:
         data["admission_no"] = f"SOE{datetime.now(IST).year}/{await next_number('admission'):04d}"
     student = {"id": str(uuid.uuid4()), **data, "academic_year": year, "admission_date": data["admission_date"] or today(),

@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 from pymongo.errors import DuplicateKeyError
 
 import erp
+import erp_users
 from email_service import send_email
 from erp import CLASSES, IST, SECTIONS, fee_context, fee_summary, log_activity, next_number, now_iso, require
 
@@ -101,6 +102,7 @@ async def update_staff(staff_id: str, body: StaffIn, _: dict = Depends(require("
         raise HTTPException(status_code=404, detail="Staff member not found")
     data["employee_no"] = data["employee_no"] or current["employee_no"]
     await erp.db.staff_members.update_one({"id": staff_id}, {"$set": data})
+    await erp.db.users.update_one({"staff_id": staff_id}, {"$set": {"name": data["name"], "department": data["department"], "designation": data["designation"], "employee_no": data["employee_no"]}})
     return {**current, **data}
 
 
@@ -134,10 +136,12 @@ async def staff_photo(staff_id: str, _: dict = Depends(require("staffmember:read
 
 @router.delete("/staff/{staff_id}")
 async def delete_staff(staff_id: str, _: dict = Depends(require("staffmember:delete"))):
-    done = await erp.db.staff_members.update_one({"id": staff_id, "is_deleted": {"$ne": True}}, {"$set": {"is_deleted": True, "deleted_at": now_iso()}})
-    if not done.matched_count:
+    person = await erp.db.staff_members.find_one({"id": staff_id, "is_deleted": {"$ne": True}}, {"_id": 0})
+    if not person:
         raise HTTPException(status_code=404, detail="Staff member not found")
-    return {"deleted": True}
+    login_removed = await erp_users.remove_staff_login(person, _)
+    await erp.db.staff_members.update_one({"id": staff_id}, {"$set": {"is_deleted": True, "deleted_at": now_iso()}})
+    return {"deleted": True, "login_removed": login_removed}
 
 
 # ---------- Admissions pipeline (website enquiries) ----------

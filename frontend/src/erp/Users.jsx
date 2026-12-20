@@ -68,9 +68,9 @@ export function UserForm() {
     setSaving(true);
     try {
       const { confirm, ...body } = form;
-      const user = await api("post", "/user-control", body);
+      const user = await api("post", "/user-control", { ...body, email: body.email.trim() || null });
       if (photo) await sendPhoto(api, user.user_id, photo).catch(() => toast.warning("The user was created, but the photo could not be saved. Add it from User Details."));
-      toast.success(`${user.name} can now sign in with ${user.email} and the password you typed`);
+      toast.success(`${user.name} can now log in with mobile number ${user.phone} and the password you typed`);
       navigate("/erp/users");
     } catch (err) { toast.error(errorText(err)); } finally { setSaving(false); }
   };
@@ -83,8 +83,8 @@ export function UserForm() {
             <label className="erp-btn ghost"><Camera size={15} /> {photo ? "Change Photo" : "Upload Photo"}<input type="file" hidden accept="image/jpeg,image/png,image/webp" onChange={(e) => { const f = e.target.files[0]; if (f && PHOTO_OK(f)) setPhoto(f); e.target.value = ""; }} data-testid="user-photo-input" /></label><small>JPG, PNG (Max 2MB)</small></div>
           <div className="erp-fields">
             <Field label="Full Name" required><input required minLength={2} {...bind("name")} /></Field>
-            <Field label="Email Address" required><input type="email" required {...bind("email")} placeholder="name@schoolofethics.in" /></Field>
-            <Field label="Phone Number"><input {...bind("phone")} placeholder="+91" /></Field>
+            <Field label="Mobile Number (used to log in)" required><input required inputMode="tel" pattern="[+0-9][0-9 \-]{9,16}" title="Enter a 10-digit mobile number" {...bind("phone")} placeholder="10-digit mobile number" /></Field>
+            <Field label="Email Address (optional)"><input type="email" {...bind("email")} placeholder="name@schoolofethics.in" /></Field>
             <Field label="Date of Birth"><input type="date" {...bind("dob")} /></Field>
             <Field label="Address"><input {...bind("address")} /></Field>
             <Field label="Gender"><select {...bind("gender")}><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select></Field>
@@ -97,7 +97,7 @@ export function UserForm() {
             <Field label="Designation"><input {...bind("designation")} placeholder="e.g. Assistant Teacher" /></Field>
             <Field label="Employee ID"><input {...bind("employee_no")} /></Field>
           </div>
-          {form.role === "teacher" && <p className="erp-note">A teacher’s classes come from Teachers &amp; Staff: add a staff record with this same email and its class assignments.</p>}
+          {form.role === "teacher" && <p className="erp-note">A teacher’s classes come from Teachers &amp; Staff: add the teacher in Teachers &amp; Staff instead; they then appear here and you only set a password.</p>}
           {form.role === "pending" && <p className="erp-note">A parent or student sees a child only when this same email is saved on that student’s record.</p>}
         </Card>
       </div>
@@ -108,7 +108,7 @@ export function UserForm() {
             <Field label="Confirm Password" required><PasswordInput required value={form.confirm} onChange={(e) => setForm({ ...form, confirm: e.target.value })} testid="user-confirm-input" /></Field>
           </div>
           <div className="uc-strength" data-testid="user-password-strength"><span>Password Strength:</span><div><i style={{ width: `${s.score * 20}%`, background: s.tone }} /></div><b style={{ color: s.tone }}>{form.password ? s.label : "—"}</b></div>
-          <p className="erp-note">The user signs in with the email address above and this password. Tell them the password yourself; it is not emailed. They can change it later from “First time here or forgot password?” on the login page.</p>
+          <p className="erp-note">The user logs in with the mobile number above and this password. Tell them the password yourself; it is not sent by SMS or email. You can change it any time from User Details › Password.</p>
         </Card>
         <Card className="panel" title="Module Permissions" icon={LayoutGrid}><ModuleSwitches catalog={data.modules} role={form.role} modules={form.modules} onChange={(modules) => setForm({ ...form, modules })} /></Card>
       </div>
@@ -122,6 +122,25 @@ export function UserForm() {
           <button className="erp-btn" disabled={saving} data-testid="user-create-button"><UserPlus size={16} /> {saving ? "Creating…" : "Create User"}</button></div>
       </Card>
     </form>
+  );
+}
+
+// A Teachers & Staff record that has no login yet: the administrator only types a password.
+function StaffLogin({ user, onSaved }) {
+  const api = useApi();
+  const [password, setPassword] = useState("");
+  const create = async (e) => {
+    e.preventDefault();
+    try { await api("post", `/user-control/staff/${user.staff_id}/login`, { password }); toast.success(`${user.name} can now log in with mobile number ${user.phone}`); onSaved(); } catch (err) { toast.error(errorText(err)); }
+  };
+  return (
+    <Card className="panel" title="User Details" icon={User} testid="staff-login-card">
+      <div className="uc-head"><span className="uc-avatar big">{initials(user.name)}</span><div><h3>{user.name} <span className="erp-badge inactive">No login yet</span></h3>
+        <dl><dt>Role</dt><dd>{ROLE[user.role]}</dd><dt>Mobile</dt><dd>{user.phone || "—"}</dd><dt>Designation</dt><dd>{user.designation || "—"}</dd><dt>Employee ID</dt><dd>{user.employee_no || "—"}</dd></dl></div></div>
+      <p className="erp-note">Added from Teachers &amp; Staff. Type a password to let this person log in with their mobile number{user.phone ? ` ${user.phone}` : " (add the mobile number on the staff record first)"}. Deleting the staff record deletes this login too.</p>
+      <form onSubmit={create} data-testid="staff-login-form"><Field label="Password" required><PasswordInput required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} testid="staff-login-password-input" /></Field>
+        <div className="erp-formactions"><button className="erp-btn" disabled={!user.phone} data-testid="staff-login-create-button"><KeyRound size={16} /> Set Password &amp; Create Login</button></div></form>
+    </Card>
   );
 }
 
@@ -152,7 +171,7 @@ function Details({ user, catalog, roles, onSaved }) {
     <Card className="panel" title="User Details" icon={User} testid="user-details">
       <div className="uc-head"><div className="uc-photo"><Avatar user={user} big /><label className="erp-btn ghost"><Camera size={15} /> Change Photo<input type="file" hidden accept="image/jpeg,image/png,image/webp" onChange={changePhoto} data-testid="detail-photo-input" /></label></div>
         <div><h3>{user.name || "—"} <span className={`erp-badge ${user.active ? "active" : "inactive"}`}>{user.active ? "Active" : "Inactive"}</span></h3>
-          <dl><dt>Role</dt><dd>{ROLE[user.role]}</dd><dt>Email</dt><dd>{user.email}</dd><dt>Phone</dt><dd>{user.phone || "—"}</dd><dt>Department</dt><dd>{user.department || "—"}</dd><dt>Employee ID</dt><dd>{user.employee_no || "—"}</dd><dt>Joined</dt><dd>{shortDate(user.created_at)}</dd></dl></div></div>
+          <dl><dt>Role</dt><dd>{ROLE[user.role]}</dd><dt>Login Mobile</dt><dd>{user.phone || "Not saved (uses email)"}</dd><dt>Email</dt><dd>{user.email}</dd><dt>Department</dt><dd>{user.department || "—"}</dd><dt>Employee ID</dt><dd>{user.employee_no || "—"}</dd><dt>Joined</dt><dd>{shortDate(user.created_at)}</dd></dl></div></div>
       <div className="erp-tabs" role="tablist">{TABS.map(([k, label, Icon]) => <button type="button" key={k} role="tab" className={tab === k ? "on" : ""} onClick={() => setTab(k)} data-testid={`detail-tab-${k}`}><Icon size={15} /> {label}</button>)}</div>
       {tab === "permissions" && <>
         <div className="erp-fields"><Field label="Role"><select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value, modules: null })} data-testid="detail-role-input">{roles.map((r) => <option key={r} value={r}>{ROLE[r]}</option>)}</select></Field>
@@ -161,7 +180,7 @@ function Details({ user, catalog, roles, onSaved }) {
         <h4 className="uc-sub">Module Access</h4>
         <ModuleSwitches catalog={catalog} role={form.role} modules={form.modules} onChange={(modules) => setForm({ ...form, modules })} />
       </>}
-      {tab === "profile" && <div className="erp-fields"><Field label="Full Name" required><input {...bind("name")} /></Field><Field label="Phone Number"><input {...bind("phone")} /></Field><Field label="Date of Birth"><input type="date" {...bind("dob")} /></Field>
+      {tab === "profile" && <div className="erp-fields"><Field label="Full Name" required><input {...bind("name")} /></Field><Field label="Mobile Number (used to log in)"><input inputMode="tel" {...bind("phone")} /></Field><Field label="Date of Birth"><input type="date" {...bind("dob")} /></Field>
         <Field label="Gender"><select {...bind("gender")}><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select></Field><Field label="Address"><input {...bind("address")} /></Field>
         <Field label="Department"><input {...bind("department")} /></Field><Field label="Designation"><input {...bind("designation")} /></Field><Field label="Employee ID"><input {...bind("employee_no")} /></Field></div>}
       {tab === "password" && <><Field label="New Password (leave blank to keep the current one)"><PasswordInput value={form.password} minLength={8} onChange={(e) => setForm({ ...form, password: e.target.value })} testid="detail-password-input" /></Field>
@@ -180,7 +199,7 @@ export default function UserControl() {
   const [role, setRole] = useState("");
   const [picked, setPicked] = useState("");
   if (!data) return <Loading error={error} />;
-  const users = data.users.filter((u) => (!role || u.role === role) && `${u.name} ${u.email} ${u.department}`.toLowerCase().includes(q.toLowerCase()));
+  const users = data.users.filter((u) => (!role || u.role === role) && `${u.name} ${u.email} ${u.phone} ${u.department}`.toLowerCase().includes(q.toLowerCase()));
   const current = data.users.find((u) => u.user_id === picked) || users[0];
   const c = data.counts;
   return (
@@ -196,14 +215,14 @@ export default function UserControl() {
           action={<div className="erp-inline" style={{ margin: 0 }}><div className="erp-search small"><Search size={16} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search users…" data-testid="users-search-input" /></div>
             <select value={role} onChange={(e) => setRole(e.target.value)} data-testid="users-role-filter"><option value="">All Roles</option>{data.roles.map((r) => <option key={r} value={r}>{ROLE[r]}</option>)}</select></div>}>
           {users.length ? <div className="erp-table-wrap"><table className="erp-table" data-testid="users-table"><thead><tr><th>Name</th><th>Role</th><th>Department</th><th>Status</th><th>Actions</th></tr></thead>
-            <tbody>{users.map((u) => <tr key={u.user_id} className={current && u.user_id === current.user_id ? "picked" : ""} onClick={() => setPicked(u.user_id)} data-testid={`user-row-${u.email}`}>
-              <td><div className="uc-name"><Avatar user={u} /><span><b>{u.name || "—"}</b><small>{u.email}</small></span></div></td>
+            <tbody>{users.map((u) => <tr key={u.user_id} className={current && u.user_id === current.user_id ? "picked" : ""} onClick={() => setPicked(u.user_id)} data-testid={`user-row-${u.email || u.user_id}`}>
+              <td><div className="uc-name"><Avatar user={u} /><span><b>{u.name || "—"}</b><small>{u.phone || u.email}</small></span></div></td>
               <td><span className={`uc-role ${u.role}`}>{ROLE[u.role]}</span></td><td>{u.department || "—"}</td>
-              <td><span className={`uc-dot ${u.active ? "on" : ""}`}>{u.active ? "Active" : "Inactive"}</span></td>
-              <td><button className="erp-iconbtn" title="Edit" onClick={() => setPicked(u.user_id)} data-testid={`user-edit-${u.email}`}><Pencil size={15} /></button></td></tr>)}</tbody></table></div> : <Empty>No users match.</Empty>}
+              <td><span className={`uc-dot ${u.active ? "on" : ""}`}>{u.no_login ? "No login yet" : u.active ? "Active" : "Inactive"}</span></td>
+              <td><button className="erp-iconbtn" title="Edit" onClick={() => setPicked(u.user_id)} data-testid={`user-edit-${u.email || u.user_id}`}><Pencil size={15} /></button></td></tr>)}</tbody></table></div> : <Empty>No users match.</Empty>}
           <p className="uc-count">Showing {users.length} of {c.total} users</p>
         </Card>
-        {current ? <Details user={current} catalog={data.modules} roles={data.roles} onSaved={reload} /> : <Card className="panel" title="User Details" icon={User}><Empty>Choose a user from the list.</Empty></Card>}
+        {current?.no_login ? <StaffLogin user={current} onSaved={reload} /> : current ? <Details user={current} catalog={data.modules} roles={data.roles} onSaved={reload} /> : <Card className="panel" title="User Details" icon={User}><Empty>Choose a user from the list.</Empty></Card>}
       </div>
     </div>
   );

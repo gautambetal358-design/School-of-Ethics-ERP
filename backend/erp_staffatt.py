@@ -67,8 +67,8 @@ async def campus() -> dict:
 async def staff_record(member: dict) -> dict:
     """The Teachers & Staff record whose email matches the signed-in person (for name and employee number)."""
     emails = await verified_emails(member)
-    async for p in erp.db.staff_members.find({"is_deleted": {"$ne": True}, "email": {"$nin": ["", None]}}, {"_id": 0, "id": 1, "name": 1, "email": 1, "employee_no": 1, "designation": 1}):
-        if p["email"].strip().lower() in emails:
+    async for p in erp.db.staff_members.find({"is_deleted": {"$ne": True}}, {"_id": 0, "id": 1, "name": 1, "email": 1, "employee_no": 1, "designation": 1}):
+        if p["id"] == member.get("staff_id") or (p.get("email") or "").strip().lower() in emails:
             return p
     return {}
 

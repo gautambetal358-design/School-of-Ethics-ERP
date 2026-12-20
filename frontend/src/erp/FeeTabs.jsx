@@ -34,12 +34,26 @@ export function PaidStudents() {
   );
 }
 
-export const ExpenseLinks = () => (
-  <div className="erp-modgrid" data-testid="expense-links">
-    <Link className="erp-modcard" to="/erp/r/expenses" data-testid="link-expenses"><b>Expense Payments & Cash Vouchers</b><span>Record each expense, then print its cash voucher from the list</span><small>Open →</small></Link>
-    <Link className="erp-modcard" to="/erp/r/payroll" data-testid="link-payroll"><b>Salary Payments</b><span>Monthly salary per employee, with a printable salary slip</span><small>Open →</small></Link>
-  </div>
-);
+export function Receivable() {
+  const { meta } = useOutletContext();
+  const [className, setClassName] = useState("");
+  const [onlyDue, setOnlyDue] = useState(false);
+  const { data, error } = useLoad(`/fees/receivable?class_name=${encodeURIComponent(className)}`);
+  if (!data) return <Loading error={error} />;
+  const rows = data.students.filter((s) => !onlyDue || s.receivable > 0);
+  const t = data.totals;
+  return (
+    <>
+      <div className="erp-filters"><select value={className} onChange={(e) => setClassName(e.target.value)} data-testid="receivable-class-filter"><option value="">All Classes</option>{meta.classes.map((c) => <option key={c}>{c}</option>)}</select>
+        <label className="erp-inline" style={{ margin: 0 }}><input type="checkbox" checked={onlyDue} onChange={(e) => setOnlyDue(e.target.checked)} data-testid="receivable-only-due" /> Only students with a balance</label>
+        <button className="erp-btn ghost" onClick={() => downloadCsv("receivable-fees.csv", [["Admission No", "Student", "Class", "Section", "Mobile", "Total Fees", "Concession", "Received", "Receivable"], ...rows.map((s) => [s.admission_no, s.name, s.class_name, s.section, s.mobile, s.total, s.concession, s.paid, s.receivable])])} data-testid="receivable-export"><Download size={15} /> Export</button></div>
+      <Card className="flush" title={`Total fees ${money(t.total)} · Received ${money(t.paid)} · Concession ${money(t.concession)} · Receivable ${money(t.receivable)}`} testid="receivable-card">
+        {rows.length ? <div className="erp-table-wrap"><table className="erp-table" data-testid="receivable-table"><thead><tr><th>#</th><th>Admission No.</th><th>Student</th><th>Class</th><th>Total Fees</th><th>Concession</th><th>Received</th><th>Receivable</th></tr></thead>
+          <tbody>{rows.map((s, i) => <tr key={s.id}><td>{i + 1}</td><td>{s.admission_no}</td><td><Link className="erp-link" to={`/erp/students/${s.id}/fees`}>{s.name}</Link></td><td>{s.class_name} - {s.section}</td><td>{money(s.total)}</td><td>{money(s.concession)}</td><td>{money(s.paid)}</td><td><b>{money(s.receivable)}</b></td></tr>)}</tbody></table></div> : <Empty>No students for this filter.</Empty>}
+      </Card>
+    </>
+  );
+}
 
 export function Concessions() {
   const { can } = useOutletContext();

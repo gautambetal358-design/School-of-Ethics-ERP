@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { User } from "lucide-react";
 import { useFileUrl } from "@/erp/api";
 
@@ -33,12 +33,21 @@ export const Field = ({ label, required, children, wide }) => (
   </label>
 );
 
-export function Photo({ fileId, name, size = 96 }) {
-  const url = useFileUrl(fileId);
+// `lazy` loads the picture only when the row scrolls into view (long lists).
+export function Photo({ fileId, name, size = 96, lazy = false }) {
+  const box = useRef(null);
+  const [seen, setSeen] = useState(!lazy);
+  useEffect(() => {
+    if (seen || !box.current) return undefined;
+    const watch = new IntersectionObserver(([e]) => e.isIntersecting && setSeen(true), { rootMargin: "200px" });
+    watch.observe(box.current);
+    return () => watch.disconnect();
+  }, [seen]);
+  const url = useFileUrl(seen ? fileId : "");
   const [broken, setBroken] = useState(false);
   const initials = (name || "").split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase();
   return (
-    <div className="erp-photo" style={{ width: size, height: size, fontSize: size / 2.8 }}>
+    <div ref={box} className={`erp-photo${lazy ? " round" : ""}`} style={{ width: size, height: size, fontSize: size / 2.8 }}>
       {url && !broken ? <img src={url} alt="" onError={() => setBroken(true)} /> : initials || <User size={size / 2} />}
     </div>
   );
