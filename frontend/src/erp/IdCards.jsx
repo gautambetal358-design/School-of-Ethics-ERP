@@ -34,7 +34,7 @@ const shrink = (file) => new Promise((resolve, reject) => {
   img.src = URL.createObjectURL(file);
 });
 
-function PhotoButton({ person, onDone }) {
+function PhotoButton({ person, type, onDone }) {
   const api = useApi();
   const [busy, setBusy] = useState(false);
   const take = async (e) => {
@@ -44,13 +44,14 @@ function PhotoButton({ person, onDone }) {
     setBusy(true);
     try {
       const body = new FormData();
+      if (type === "student") body.append("kind", "photo");
       body.append("file", await shrink(file), "photo.jpg");
-      await api("post", `/staff/${person.id}/photo`, body);
+      await api("post", type === "student" ? `/students/${person.id}/files` : `/staff/${person.id}/photo`, body);
       toast.success(`Photo saved for ${person.name}`); onDone();
     } catch (err) { toast.error(err.message === "photo" ? "This picture could not be read. Try again." : errorText(err)); } finally { setBusy(false); }
   };
-  return <label className="erp-btn ghost sm" style={{ position: "relative", overflow: "hidden" }}><Camera size={14} /> {busy ? "Saving…" : person.has_photo ? "Retake Photo" : "Take Photo"}
-    <input type="file" accept="image/*" capture="user" disabled={busy} onChange={take} style={{ position: "absolute", inset: 0, opacity: 0 }} data-testid={`id-card-photo-${person.employee_no}`} /></label>;
+  return <label className="erp-btn ghost sm" style={{ position: "relative", overflow: "hidden" }}><Camera size={14} /> {busy ? "Saving…" : person.has_photo || person.photo_file_id ? "Retake Photo" : "Take Photo"}
+    <input type="file" accept="image/*" capture={type === "student" ? "environment" : "user"} disabled={busy} onChange={take} style={{ position: "absolute", inset: 0, opacity: 0 }} data-testid={`id-card-photo-${person.admission_no || person.employee_no}`} /></label>;
 }
 
 function CardList({ type }) {
@@ -95,7 +96,7 @@ function CardList({ type }) {
             <td>{issue && <input type="checkbox" checked={chosen.includes(p.id)} onChange={() => toggle(p.id)} aria-label={`Select ${p.name}`} data-testid={`id-card-check-${p.admission_no || p.employee_no}`} />}</td>
             <td><div className="erp-person">{type === "student" ? <Photo fileId={p.photo_file_id} name={p.name} size={38} lazy /> : <BlobImg path={p.has_photo ? `/staff/${p.id}/photo?v=${p.photo_version}` : ""} name={p.name} />}<span><b>{p.name}</b><small>{p.admission_no || p.employee_no}</small></span></div></td>
             <td>{type === "student" ? `${p.class_name} - ${p.section} · ${p.roll_no || "—"}` : p.designation || "—"}</td><td>{p.card_no || "Not issued"}</td><td>{when(p.issued_at)}</td><td>{p.times_issued}</td>
-            <td>{issue && <button className="erp-btn ghost sm" onClick={() => generate([p.id])} data-testid={`id-card-generate-${p.admission_no || p.employee_no}`}><IdIcon size={14} /> Generate</button>}{type === "staff" && can("staffmember:write") && <> <PhotoButton person={p} onDone={reload} /></>}</td></tr>)}</tbody></table></div> : <Empty>Nobody found for this filter.</Empty>}
+            <td>{issue && <button className="erp-btn ghost sm" onClick={() => generate([p.id])} data-testid={`id-card-generate-${p.admission_no || p.employee_no}`}><IdIcon size={14} /> Generate</button>}{can(type === "student" ? "file:write" : "staffmember:write") && <> <PhotoButton person={p} type={type} onDone={reload} /></>}</td></tr>)}</tbody></table></div> : <Empty>Nobody found for this filter.</Empty>}
       </Card>
       <Card className="flush" title="ID Card Issue Record" icon={History} testid="id-cards-record">
         {data.issues.length ? <div className="erp-table-wrap"><table className="erp-table" data-testid="id-cards-record-table"><thead><tr><th>Card No.</th><th>Name</th><th>{type === "student" ? "Admission No." : "Employee ID"}</th><th>Issued On</th><th>Time</th><th>Issued By</th></tr></thead>

@@ -206,3 +206,4 @@ Build a complete modern School of Ethics website with a responsive homepage, Abo
 - Teacher phone app shell (ErpLayout, `.ap-navy`): logo + school name header, bottom nav Home / Notifications / Profile / More, 3-column tiles, navy footer. Inner teacher pages keep existing layouts.
 - Self-tested by screenshot (390px teacher, principal + admin dashboard, photo upload). Not run through testing agent.
 - Preview data note: test staff TEST Anjali Deshmukh (EMP-0023) photo was replaced by a plain blue test image.
+- Dec 20, 2026: ID Cards > Student tab also has Take Photo / Retake Photo per row (rear camera, shrunk to 900px JPEG, posts to existing `/students/{id}/files` kind=photo, needs `file:write`). Self-tested by screenshot. Preview: sample student Vivaan Mehta (SAMPLE/004) now has a plain blue test photo.
