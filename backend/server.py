@@ -23,6 +23,8 @@ import erp_reports
 import erp_staffatt
 import erp_years
 import erp_attdash
+import erp_users
+import erp_exams
 
 
 ROOT_DIR = Path(__file__).parent
@@ -188,6 +190,8 @@ app.include_router(erp_reports.router)
 app.include_router(erp_staffatt.router)
 app.include_router(erp_years.router)
 app.include_router(erp_attdash.router)
+app.include_router(erp_users.router)
+app.include_router(erp_exams.router)
 app.include_router(erp_more.cron_router)
 
 app.add_middleware(
@@ -216,6 +220,7 @@ async def seed_erp():
         await db.meta.create_index("name", unique=True)  # two workers cannot both seed
         await erp.seed_sample_data()
         await erp.migrate_years()
+        await erp_exams.migrate_register_exams()
     except Exception as exc:
         logging.getLogger(__name__).error("ERP sample seed: %s", exc)
 

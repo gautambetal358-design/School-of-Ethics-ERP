@@ -300,3 +300,33 @@ async def upload_scan(title: str, replace_id: str = "", file: UploadFile = File(
         await erp.db.files.update_one({"id": replace_id, "kind": "gr_scan"}, {"$set": {"is_deleted": True, "replaced_by": record["id"]}})
     record.pop("storage_path")
     return record
+
+
+class RegisterEntry(BaseModel):
+    """General Register details of one student."""
+    nationality: str = Field(default="", max_length=60)
+    mother_tongue: str = Field(default="", max_length=60)
+    religion: str = Field(default="", max_length=60)
+    caste: str = Field(default="", max_length=80)
+    caste_category: str = Field(default="", max_length=80)
+    birth_place: str = Field(default="", max_length=120)
+    pen_no: str = Field(default="", max_length=30)
+    aadhaar_no: str = Field(default="", max_length=20)
+    previous_school: str = Field(default="", max_length=200)
+    previous_class: str = Field(default="", max_length=40)
+    admission_date: str = Field(default="", pattern=r"^(\d{4}-\d{2}-\d{2})?$")
+    gr_progress: str = Field(default="", max_length=80)
+    gr_conduct: str = Field(default="", max_length=80)
+    leaving_reason: str = Field(default="", max_length=200)
+    left_class: str = Field(default="", max_length=40)
+    leaving_date: str = Field(default="", pattern=r"^(\d{4}-\d{2}-\d{2})?$")
+
+
+@router.put("/general-register/{student_id}")
+async def save_register_entry(student_id: str, body: RegisterEntry, _: dict = Depends(require("student:write"))):
+    student = await get_student(student_id)
+    data = {k: v.strip() for k, v in body.model_dump().items()}
+    data["admission_date"] = data["admission_date"] or student.get("admission_date", "")
+    await erp.db.students.update_one({"id": student_id}, {"$set": data})
+    await log_activity("student", f"General Register entry updated for {student['name']}", student_id)
+    return {**student, **data}

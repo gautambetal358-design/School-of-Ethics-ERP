@@ -22,7 +22,7 @@ const LINKS = [
   ["/erp/fees", "Fees & Finance", Wallet, "fee:read"],
   ["/erp/reports", "Reports", BarChart3, "report:read"],
   ["/erp/modules", "More Modules", LayoutGrid, "register:read"],
-  ["/erp/users", "Users", UserCog, "user:manage"],
+  ["/erp/users", "User Control", UserCog, "user:manage"],
   ["/erp/settings", "Settings", SettingsIcon, "student:read"],
 ];
 

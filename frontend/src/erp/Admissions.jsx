@@ -6,7 +6,7 @@ import { downloadCsv, errorText, parseCsv, shortDate, useApi, useLoad } from "@/
 import StudentForm from "@/erp/StudentForm";
 import { Badge, Card, Empty, Field, Loading, PageHead } from "@/erp/ui";
 
-const TABS = [["enquiries", "Online Admission Enquiries"], ["add", "Add New Student"], ["new", "New Admissions"]];
+const TABS = [["enquiries", "Online Admission Enquiries"], ["add", "Add New Student"], ["new", "Old Student"]];
 const BLANK = { name: "", student_name: "", phone: "", email: "", programme: "", source: "School Level", reference_name: "", message: "" };
 const PAST_TEMPLATE = ["academic_year", "admission_no", "name", "class_name", "section", "roll_no", "mobile", "father_name", "mother_name", "dob", "gender", "status"];
 
@@ -106,10 +106,10 @@ function NewAdmissions() {
       reload();
     } catch (err) { toast.error(errorText(err)); }
   };
-  if (form) return (<><button className="erp-btn ghost" onClick={() => setForm(false)} data-testid="past-student-back">← Back to New Admissions</button><StudentForm embedded lockedYear={pastYear} /></>);
+  if (form) return (<><button className="erp-btn ghost" onClick={() => setForm(false)} data-testid="past-student-back">← Back to Old Student</button><StudentForm embedded lockedYear={pastYear} /></>);
   return (
     <>
-      <Card title="Previous Year Records" testid="past-year-card">
+      <Card title="Old Student · Previous Year Records" testid="past-year-card">
         <p className="erp-note" style={{ marginTop: 0 }}>Add students of an earlier academic year. If the admission number already belongs to a student, that year is added to the student’s history; otherwise a new record is created in that year.</p>
         <div className="erp-inline">
           <select value={pastYear} onChange={(e) => setPastYear(e.target.value)} data-testid="past-year-select">{pastYears.map((y) => <option key={y}>{y}</option>)}</select>

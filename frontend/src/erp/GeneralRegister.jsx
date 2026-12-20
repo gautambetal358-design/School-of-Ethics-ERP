@@ -4,8 +4,7 @@ import { BookOpen, ChevronDown, FileSpreadsheet, Printer, RefreshCw, Search, Upl
 import { toast } from "sonner";
 import { downloadCsv, errorText, shortDate, useApi, useLoad } from "@/erp/api";
 import { dateInWords } from "@/erp/More";
-import StudentForm from "@/erp/StudentForm";
-import { Card, Empty, Loading, LOGO, PageHead } from "@/erp/ui";
+import { Card, Empty, Field, Loading, LOGO, PageHead } from "@/erp/ui";
 
 const PER_PAGE = 200;
 const EXCEL_HEADS = ["admission_no", "name", "father_name", "mother_name", "class_name", "section", "mobile", "dob", "gender", "nationality", "mother_tongue", "religion", "caste", "caste_category",
@@ -36,7 +35,7 @@ function RegisterTable({ students, start, fullName }) {
               <dt>PEN</dt><dd className="plain"><Boxes value={s.pen_no} size={19} /></dd><dt>UID No</dt><dd className="plain"><Boxes value={s.aadhaar_no} size={12} /></dd></dl></td>
             <td><Stack items={[s.nationality, s.mother_tongue]} /></td><td><Stack items={[s.religion, s.caste_category, s.caste]} /></td><td>{s.birth_place || "-"}</td>
             <td>{dmy(s.dob)}{s.dob && <small>({titleCase(dateInWords(s.dob))})</small>}</td>
-            <td><Stack items={[s.previous_school, s.previous_class]} /></td><td>{dmy(s.admission_date)}</td><td>{s.class_name}</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td /></tr>); })}</tbody>
+            <td><Stack items={[s.previous_school, s.previous_class]} /></td><td>{dmy(s.admission_date)}</td><td>{s.class_name}</td><td>{s.gr_progress || "-"}</td><td>{s.gr_conduct || "-"}</td><td>{s.leaving_reason || "-"}</td><td>{s.left_class || "-"}</td><td>{dmy(s.leaving_date)}</td><td /></tr>); })}</tbody>
       </table>
     </section>
   );
@@ -68,6 +67,54 @@ function SearchTab() {
         <button className="erp-btn" onClick={() => window.print()} data-testid="gr-print-button">Print <Printer size={16} /></button>
       </div>
       {rows.length ? <RegisterTable students={rows.slice(current * PER_PAGE, (current + 1) * PER_PAGE)} start={current * PER_PAGE} fullName={fullName} /> : <Empty>No students match in academic year {meta.academic_year}.</Empty>}
+    </>
+  );
+}
+
+const ENTRY = [["nationality", "Nationality"], ["mother_tongue", "Mother Tongue"], ["religion", "Religion"], ["caste_category", "Caste"], ["caste", "Sub Caste"], ["birth_place", "Birth Place"], ["pen_no", "Student Id (PEN)"], ["aadhaar_no", "UID No. (Aadhaar No.)"],
+  ["previous_school", "Previous School Name"], ["previous_class", "Previous Class"], ["admission_date", "Admission Date", "date"], ["gr_progress", "Progress"], ["gr_conduct", "Conduct"], ["leaving_reason", "Reason for Leaving School"], ["left_class", "Class From Which Left"], ["leaving_date", "Leaving Date", "date"]];
+
+// Step 1: the register list of the selected academic year. Step 2: the chosen student's General Register details.
+function EntryTab() {
+  const api = useApi();
+  const { meta } = useOutletContext();
+  const [pick, setPick] = useState({ q: "", class_name: "" });
+  const [typed, setTyped] = useState("");
+  const [student, setStudent] = useState(null);
+  const [form, setForm] = useState({});
+  const { data, error, reload } = useLoad(`/students?${new URLSearchParams(pick)}`);
+  if (!data) return <Loading error={error} />;
+  const choose = (s) => { setStudent(s); setForm(Object.fromEntries(ENTRY.map(([k]) => [k, s[k] || ""]))); };
+  const save = async (e) => {
+    e.preventDefault();
+    try { await api("put", `/general-register/${student.id}`, form); toast.success(`General Register entry saved for ${student.name}`); setStudent(null); reload(); } catch (err) { toast.error(errorText(err)); }
+  };
+  if (student) return (
+    <form onSubmit={save} data-testid="gr-entry-form">
+      <button type="button" className="erp-btn ghost" onClick={() => setStudent(null)} data-testid="gr-entry-back">← Back to register list</button>
+      <Card className="panel" title={`General Register Entry · GR No. ${student.admission_no}`} icon={BookOpen}>
+        <p className="erp-yearnote"><b>{student.name}</b> · {student.class_name} - {student.section} · Academic year {meta.academic_year} · Father: {student.father_name || "—"} · Mother: {student.mother_name || "—"} · Date of birth: {dmy(student.dob)}</p>
+        <div className="erp-fields four">{ENTRY.map(([k, label, type]) => <Field key={k} label={label}><input type={type || "text"} value={form[k]} onChange={(e) => setForm({ ...form, [k]: e.target.value })} data-testid={`gr-entry-${k}`} /></Field>)}</div>
+        <p className="erp-note">Name, parents, date of birth and class are changed from the student’s own form (Students → Edit).</p>
+        <div className="erp-formactions"><button type="button" className="erp-btn ghost" onClick={() => setStudent(null)}>Cancel</button><button className="erp-btn" data-testid="gr-entry-save">Save Register Entry</button></div>
+      </Card>
+    </form>
+  );
+  const rows = [...data.students].sort((a, b) => a.admission_no.localeCompare(b.admission_no, undefined, { numeric: true }));
+  return (
+    <>
+      <p className="erp-yearnote" data-testid="gr-entry-year">Register list of academic year <b>{meta.academic_year}</b>. Change the year with the Academic Year box at the top, then choose a student to fill the General Register details.</p>
+      <form className="erp-filters" onSubmit={(e) => { e.preventDefault(); setPick({ ...pick, q: typed }); }}>
+        <div className="erp-search"><Search size={18} /><input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Search by student name or GR number" data-testid="gr-entry-search" /></div>
+        <select value={pick.class_name} onChange={(e) => setPick({ ...pick, class_name: e.target.value })} data-testid="gr-entry-class"><option value="">All Classes</option>{meta.classes.map((c) => <option key={c}>{c}</option>)}</select>
+        <button className="erp-btn">Search</button>
+      </form>
+      <Card className="flush" title={`${rows.length} students in ${meta.academic_year}`} testid="gr-entry-list">
+        {rows.length ? <div className="erp-table-wrap"><table className="erp-table" data-testid="gr-entry-table"><thead><tr><th>GR No</th><th>Student Name</th><th>Class</th><th>Date of Birth</th><th>Admission Date</th><th>Register Entry</th><th /></tr></thead>
+          <tbody>{rows.map((s) => { const filled = ENTRY.filter(([k]) => s[k]).length; return <tr key={s.id} data-testid={`gr-entry-row-${s.admission_no}`}><td><b>{s.admission_no}</b></td><td>{s.name}</td><td>{s.class_name} - {s.section}</td><td>{dmy(s.dob)}</td><td>{dmy(s.admission_date)}</td>
+            <td><span className={`erp-badge ${filled >= 8 ? "active" : "on-hold"}`}>{filled} of {ENTRY.length} filled</span></td><td><button className="erp-btn ghost" onClick={() => choose(s)} data-testid={`gr-entry-choose-${s.admission_no}`}>Choose</button></td></tr>; })}</tbody></table></div>
+          : <Empty>No students in academic year {meta.academic_year}.</Empty>}
+      </Card>
     </>
   );
 }
@@ -155,7 +202,7 @@ export default function GeneralRegister() {
             {menu && <div data-testid="gr-scan-menu"><button onClick={() => go("scan-upload")} data-testid="gr-menu-upload">Upload GR Scan Copy</button><button onClick={() => go("scan-change")} data-testid="gr-menu-change">Change GR Scan Copy</button></div>}</div>
           {can("student:write") && <Tab id="excel">Upload General Register Excel</Tab>}
         </div></div>
-      {tab === "entry" && <StudentForm embedded />}
+      {tab === "entry" && <EntryTab />}
       {tab === "search" && <SearchTab />}
       {tab === "scan-upload" && <ScanTab mode="upload" />}
       {tab === "scan-change" && <ScanTab mode="change" />}

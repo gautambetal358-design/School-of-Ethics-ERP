@@ -70,7 +70,7 @@ RANK = {r: len(ROLES) - i for i, r in enumerate(ROLES)}
 STAFF_PERMS = {
     "dashboard:read", "student:read", "student:write", "fee:read", "payment:create",
     "attendance:read", "attendance:write", "marks:read", "marks:write", "file:read", "file:write",
-    "staffmember:read", "admission:read", "admission:write", "reminder:read", "register:read", "register:write", "report:read",
+    "staffmember:read", "admission:read", "admission:write", "reminder:read", "register:read", "register:write", "report:read", "exam:manage",
 }
 PERMS = {
     "admin": STAFF_PERMS | {"student:delete", "feestructure:write", "user:manage", "sample:delete", "file:delete", "staffmember:write", "staffmember:delete", "register:delete", "settings:write", "concession:write", "staffattendance:read", "promotion:manage"},
@@ -78,6 +78,39 @@ PERMS = {
     "teacher": {"attendance:read", "attendance:write", "marks:read", "marks:write", "selfattendance:mark"},
     "pending": set(),
 }
+# Modules an administrator can switch off for one user. A permission outside every module is never switched off.
+MODULES = {
+    "Dashboard": {"dashboard:read", "reminder:read"},
+    "Admissions": {"admission:read", "admission:write"},
+    "Students": {"student:read", "student:write", "student:delete", "file:read", "file:write", "file:delete", "promotion:manage", "sample:delete"},
+    "Teachers & Staff": {"staffmember:read", "staffmember:write", "staffmember:delete"},
+    "Attendance": {"attendance:read", "attendance:write", "staffattendance:read"},
+    "Examinations": {"marks:read", "marks:write", "exam:manage"},
+    "Fee Management": {"fee:read", "payment:create", "feestructure:write", "concession:write"},
+    "Reports": {"report:read"},
+    "More Modules": {"register:read", "register:write", "register:delete"},
+    "Settings": {"settings:write"},
+    "User Control": {"user:manage"},
+}
+_IN_A_MODULE = set().union(*MODULES.values())
+
+
+def is_usable(member: dict) -> bool:
+    """False when the administrator deactivated the account or its Valid Until date has passed."""
+    return member.get("active", True) is not False and not (member.get("valid_until") and member["valid_until"] < today())
+
+
+def perms_of(member: dict) -> set:
+    """What this person may do: their role's permissions, narrowed by the modules and access level set for them."""
+    perms = set(PERMS.get(member["role"], set()))
+    if isinstance(member.get("modules"), list):
+        allowed = set().union(set(), *(MODULES[m] for m in member["modules"] if m in MODULES))
+        perms = {p for p in perms if p not in _IN_A_MODULE or p in allowed}
+    if member.get("access_level") == "view":
+        perms = {p for p in perms if p.endswith(":read") or p == "selfattendance:mark"}
+    return perms
+
+
 ENV = "live" if os.environ.get("CLERK_PUBLISHABLE_KEY", "").startswith("pk_live_") else "preview"
 IN_ENV = {"env": {"$in": [ENV, None]}}
 
@@ -153,13 +186,14 @@ async def current_member(user: dict = Depends(require_user)) -> dict:
             member = await db.users.find_one({"user_id": uid}, {"_id": 0})
     if member.get("env") != ENV:
         await db.users.update_one({"user_id": uid}, {"$set": {"env": ENV}})
-    return {**member, "env": ENV, "role": effective_role(member["role"])}
+    role = effective_role(member["role"])
+    return {**member, "env": ENV, "role": role if is_usable(member) else DEFAULT_ROLE}
 
 
 def require(action: str):
     """The one authorization check: role read from the database on every request, deny by default."""
     async def check(member: dict = Depends(current_member)) -> dict:
-        if action not in PERMS.get(member["role"], set()):
+        if action not in perms_of(member):
             logger.warning("DENY %s %s (%s)", member["user_id"], action, member["role"])
             raise HTTPException(status_code=403, detail="Not allowed")
         return member
@@ -169,7 +203,7 @@ def require(action: str):
 @router.get("/me")
 async def me(member: dict = Depends(current_member)):
     return {"user_id": member["user_id"], "role": member["role"], "email": member.get("email", ""),
-            "name": member.get("name", ""), "perms": sorted(PERMS[member["role"]])}
+            "name": member.get("name", ""), "perms": sorted(perms_of(member))}
 
 
 @router.get("/users")
@@ -323,7 +357,9 @@ async def find_duplicate(name: str, mobile: str) -> Optional[dict]:
 
 # ---------- Meta + dashboard ----------
 @router.get("/meta")
-async def meta(member: dict = Depends(require("attendance:read"))):
+async def meta(member: dict = Depends(current_member)):
+    if not perms_of(member):
+        raise HTTPException(status_code=403, detail="Not allowed")
     return {"classes": CLASSES, "sections": SECTIONS, "statuses": STATUSES, "payment_modes": PAYMENT_MODES,
             "doc_kinds": DOC_KINDS, "my_classes": await my_classes(member), "has_sample": await db.students.count_documents({"is_sample": True}) > 0,
             **await year_options()}
@@ -750,7 +786,9 @@ class MarksIn(BaseModel):
 @router.get("/marks/options")
 async def marks_options(_: dict = Depends(require("marks:read"))):
     year = {"academic_year": await active_year()}
-    return {"exams": sorted(await db.marks.distinct("exam", year)), "subjects": sorted(await db.marks.distinct("subject", year))}
+    plans = await db.exam_plans.find({**year, "is_deleted": False, "status": {"$ne": "Draft"}}, {"_id": 0, "name": 1, "subjects": 1}).to_list(500)
+    return {"exams": sorted(set(await db.marks.distinct("exam", year)) | {p["name"] for p in plans}),
+            "subjects": sorted(set(await db.marks.distinct("subject", year)) | {x["name"] for p in plans for x in p["subjects"]})}
 
 
 @router.get("/marks")
