@@ -490,3 +490,8 @@
 .ap-navy .ap-list li.unread { background: #eef2fb; } .ap-navy .ap-balance b, .ap-navy .ap-due b { color: var(--p2); } .ap-navy .fw-banner { background: linear-gradient(135deg, #1c459c, #0c2360); border-bottom: 4px solid var(--gold); } .ap-navy .erp-foot { display: none; }
 .ap-footer { display: grid; justify-items: center; gap: 2px; padding: 16px 12px 92px; background: #0c2360; color: #fff; border-top: 5px solid #f6b81a; border-radius: 50% 50% 0 0 / 18px 18px 0 0; font-size: 13px; } .ap-footer em { font-family: Georgia, serif; font-size: 12px; color: #ffe08a; } .ap-parent .erp-content { padding-bottom: 28px; }
 .fw-menu button.out { color: #dc2f45; }
+
+/* Teacher phone app shell + dashboard alerts */
+.ap-navy .erp-top > .erp-search, .ap-navy .erp-top > .erp-year, .ap-navy .erp-top > .erp-install, .ap-navy .erp-top > .erp-site-link { display: none !important; }
+.ap-navy .ap-tiles { grid-template-columns: repeat(3, 1fr); gap: 10px; } .ap-navy .ap-tiles > * { padding: 16px 6px; font-size: 12.5px; border-radius: 16px; } .ap-navy .erp-content { padding-bottom: 24px; } .ap-navy .erp-main > .ap-footer { margin-top: 8px; }
+.erp-notifs a.cert { border-color: #f6b81a; background: #fff8e1; }

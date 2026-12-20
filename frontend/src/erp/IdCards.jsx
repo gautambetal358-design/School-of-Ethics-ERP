@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
-import { IdCard as IdIcon, Printer, History } from "lucide-react";
+import { Camera, IdCard as IdIcon, Printer, History } from "lucide-react";
 import { toast } from "sonner";
 import { errorText, shortDate, useApi, useLoad } from "@/erp/api";
 import { BlobImg } from "@/erp/AppCommon";
@@ -18,6 +18,40 @@ const StaffCard = ({ p }) => (
     <footer>STAFF IDENTITY CARD · +91 94047 05804</footer>
   </section>
 );
+
+// Phone photos are large: shrink to a 900px JPEG before upload (the server accepts up to 2 MB).
+const shrink = (file) => new Promise((resolve, reject) => {
+  const img = new Image();
+  img.onload = () => {
+    const scale = Math.min(1, 900 / Math.max(img.width, img.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(img.width * scale); canvas.height = Math.round(img.height * scale);
+    canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+    URL.revokeObjectURL(img.src);
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("photo"))), "image/jpeg", 0.85);
+  };
+  img.onerror = () => reject(new Error("photo"));
+  img.src = URL.createObjectURL(file);
+});
+
+function PhotoButton({ person, onDone }) {
+  const api = useApi();
+  const [busy, setBusy] = useState(false);
+  const take = async (e) => {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    setBusy(true);
+    try {
+      const body = new FormData();
+      body.append("file", await shrink(file), "photo.jpg");
+      await api("post", `/staff/${person.id}/photo`, body);
+      toast.success(`Photo saved for ${person.name}`); onDone();
+    } catch (err) { toast.error(err.message === "photo" ? "This picture could not be read. Try again." : errorText(err)); } finally { setBusy(false); }
+  };
+  return <label className="erp-btn ghost sm" style={{ position: "relative", overflow: "hidden" }}><Camera size={14} /> {busy ? "Saving…" : person.has_photo ? "Retake Photo" : "Take Photo"}
+    <input type="file" accept="image/*" capture="user" disabled={busy} onChange={take} style={{ position: "absolute", inset: 0, opacity: 0 }} data-testid={`id-card-photo-${person.employee_no}`} /></label>;
+}
 
 function CardList({ type }) {
   const { meta, can } = useOutletContext();
@@ -59,9 +93,9 @@ function CardList({ type }) {
           <th>{type === "student" ? "Student" : "Name"}</th><th>{type === "student" ? "Class & Roll No." : "Designation"}</th><th>Last Card No.</th><th>Issued On (date &amp; time)</th><th>Times Issued</th><th>Action</th></tr></thead>
           <tbody>{people.map((p) => <tr key={p.id} data-testid={`id-card-row-${p.admission_no || p.employee_no}`}>
             <td>{issue && <input type="checkbox" checked={chosen.includes(p.id)} onChange={() => toggle(p.id)} aria-label={`Select ${p.name}`} data-testid={`id-card-check-${p.admission_no || p.employee_no}`} />}</td>
-            <td><div className="erp-person">{type === "student" ? <Photo fileId={p.photo_file_id} name={p.name} size={38} lazy /> : <BlobImg path={p.has_photo ? `/staff/${p.id}/photo` : ""} name={p.name} />}<span><b>{p.name}</b><small>{p.admission_no || p.employee_no}</small></span></div></td>
+            <td><div className="erp-person">{type === "student" ? <Photo fileId={p.photo_file_id} name={p.name} size={38} lazy /> : <BlobImg path={p.has_photo ? `/staff/${p.id}/photo?v=${p.photo_version}` : ""} name={p.name} />}<span><b>{p.name}</b><small>{p.admission_no || p.employee_no}</small></span></div></td>
             <td>{type === "student" ? `${p.class_name} - ${p.section} · ${p.roll_no || "—"}` : p.designation || "—"}</td><td>{p.card_no || "Not issued"}</td><td>{when(p.issued_at)}</td><td>{p.times_issued}</td>
-            <td>{issue && <button className="erp-btn ghost sm" onClick={() => generate([p.id])} data-testid={`id-card-generate-${p.admission_no || p.employee_no}`}><IdIcon size={14} /> Generate</button>}</td></tr>)}</tbody></table></div> : <Empty>Nobody found for this filter.</Empty>}
+            <td>{issue && <button className="erp-btn ghost sm" onClick={() => generate([p.id])} data-testid={`id-card-generate-${p.admission_no || p.employee_no}`}><IdIcon size={14} /> Generate</button>}{type === "staff" && can("staffmember:write") && <> <PhotoButton person={p} onDone={reload} /></>}</td></tr>)}</tbody></table></div> : <Empty>Nobody found for this filter.</Empty>}
       </Card>
       <Card className="flush" title="ID Card Issue Record" icon={History} testid="id-cards-record">
         {data.issues.length ? <div className="erp-table-wrap"><table className="erp-table" data-testid="id-cards-record-table"><thead><tr><th>Card No.</th><th>Name</th><th>{type === "student" ? "Admission No." : "Employee ID"}</th><th>Issued On</th><th>Time</th><th>Issued By</th></tr></thead>

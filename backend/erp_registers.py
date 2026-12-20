@@ -178,12 +178,12 @@ async def notifications(_: dict = Depends(require("dashboard:read"))):
     students = await erp.roster(active_only=True)
     overdue = sum(1 for s in students if fee_summary(structures.get(s["class_name"], []), paid.get(s["id"], 0), conc.get(s["id"], 0))["overdue"] > 0)
     items = [
-        (await db.enquiries.count_documents({"stage": {"$in": [None, "New"]}, "is_deleted": {"$ne": True}}), "new admission enquiries to follow up", "/erp/admissions"),
+        (await db.enquiries.count_documents({"stage": {"$in": [None, "New"]}, "is_deleted": {"$ne": True}}) if "admission:read" in erp.perms_of(_) else 0, "new admission enquiries to follow up", "/erp/admissions"),
         (overdue, "students with overdue fees", "/erp/fees"),
-        (len(await _module_rows("leave_requests", {"status": "Pending"})), "leave requests waiting for approval", "/erp/r/leave_requests"),
-        (len(await _module_rows("applications", {"status": {"$in": ["Submitted", "Under Review"]}})), "admission applications to review", "/erp/r/applications"),
-        (len(await _module_rows("purchase_orders", {"status": "Pending"})), "purchase orders waiting for approval", "/erp/r/purchase_orders"),
-        (await db.users.count_documents({"role": "pending", "env": {"$in": [erp.ENV, None]}}), "people waiting for ERP access", "/erp/users"),
+        (await db.cert_applications.count_documents({"status": "Pending", **erp.IN_ENV}) if "certificate:decide" in erp.perms_of(_) else 0, "certificate applications waiting for your approval", "/erp/certificates"),
+        (await db.cert_applications.count_documents({"status": "Approved", **erp.IN_ENV}) if "certificate:apply" in erp.perms_of(_) else 0, "approved certificates ready to issue and print", "/erp/certificates?status=Approved"),
+        (await db.staff_requests.count_documents({"status": "Pending", **erp.IN_ENV}) if "request:decide" in erp.perms_of(_) else 0, "staff leave and other requests to decide", "/erp/requests"),
+        (await db.users.count_documents({"role": "pending", "env": {"$in": [erp.ENV, None]}}) if "user:manage" in erp.perms_of(_) else 0, "people waiting for ERP access", "/erp/users"),
     ]
     return [{"count": n, "text": text, "link": link} for n, text, link in items if n]
 

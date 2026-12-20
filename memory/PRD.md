@@ -199,3 +199,10 @@ Build a complete modern School of Ethics website with a responsive homepage, Abo
 - Look: login / set-password / sign-up page and the Parent App are navy + gold (`.lg-*`, `.ap-navy`); teacher screens use navy + gold on phones (<900px); office ERP stays light blue. Parent App: banner, My Profile tab, footer.
 - Tested: iteration_11 (40 new backend tests, UI flows) — no defects. Navy/gold restyle and Parent profile self-checked by screenshot only.
 - Stale tests to update: iter8 user-control email-only creation, test_new_features TestRegisters groups, old free certificate issue.
+
+## Update — Dec 20, 2026 (alerts, staff ID photo, teacher phone shell)
+- Dashboard `/api/erp/notifications`: added certificate applications waiting for approval (needs `certificate:decide`), approved certificates ready to issue (`certificate:apply`, links to `/erp/certificates?status=Approved`), pending staff requests (`request:decide`). Removed alerts for the retired leave_requests and purchase_orders registers. Enquiry and pending-user alerts now shown only to roles with `admission:read` / `user:manage`.
+- ID Cards > Teacher & Staff: Take Photo / Retake Photo button per row (phone camera via file input `capture`), image shrunk to 900px JPEG client-side, posted to existing `/staff/{id}/photo`. Needs `staffmember:write`.
+- Teacher phone app shell (ErpLayout, `.ap-navy`): logo + school name header, bottom nav Home / Notifications / Profile / More, 3-column tiles, navy footer. Inner teacher pages keep existing layouts.
+- Self-tested by screenshot (390px teacher, principal + admin dashboard, photo upload). Not run through testing agent.
+- Preview data note: test staff TEST Anjali Deshmukh (EMP-0023) photo was replaced by a plain blue test image.

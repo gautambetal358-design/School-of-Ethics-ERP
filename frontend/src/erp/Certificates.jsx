@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Award, Check, FileText, Paperclip, Printer, Search, Send, X } from "lucide-react";
 import { toast } from "sonner";
 import { errorText, shortDate, todayIso, useApi, useLoad } from "@/erp/api";
@@ -60,7 +60,8 @@ function CertList({ type }) {
   const { data, error, reload } = useLoad(`/certificates?person_type=${type}`);
   const [adding, setAdding] = useState(false);
   const [q, setQ] = useState("");
-  const [status, setStatus] = useState("");
+  const [params] = useSearchParams();
+  const [status, setStatus] = useState(params.get("status") || "");
   if (!data) return <Loading error={error} />;
   if (adding) return <ApplyForm type={type} kinds={data.kinds} onDone={() => { setAdding(false); reload(); }} />;
   const rows = data.applications.filter((a) => (!status || a.status === status) && `${a.person_name} ${a.person_ref} ${a.title} ${a.number}`.toLowerCase().includes(q.toLowerCase()));

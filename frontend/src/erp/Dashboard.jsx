@@ -26,7 +26,7 @@ function SampleBanner({ onRemoved }) {
 function Notifications() {
   const { data } = useLoad("/notifications");
   if (!data?.length) return null;
-  return <div className="erp-notifs" data-testid="dashboard-notifications">{data.map((n) => <Link key={n.link} to={n.link} data-testid={`notification-${n.link.split("/").pop()}`}><b>{n.count}</b> {n.text}</Link>)}</div>;
+  return <div className="erp-notifs" data-testid="dashboard-notifications">{data.map((n) => <Link key={n.link} to={n.link} className={n.link.startsWith("/erp/certificates") ? "cert" : ""} data-testid={`notification-${n.link.split("/").pop().replace(/[?=]/g, "-")}`}><b>{n.count}</b> {n.text}</Link>)}</div>;
 }
 
 export default function Dashboard() {

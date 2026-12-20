@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { Show, UserButton } from "@clerk/react";
-import { Award, IdCard, FileText, Megaphone, MessageSquare, Smartphone, BookOpen, Settings as SettingsIcon, BarChart3, Briefcase, LayoutGrid, CalendarCheck, ClipboardList, Inbox, Crown, Home, MapPin, Menu, ScanFace, Search, X, UserCog, Users, Wallet } from "lucide-react";
+import { Bell as BellIcon, LayoutGrid as MoreIcon, User, Award, IdCard, FileText, Megaphone, MessageSquare, Smartphone, BookOpen, Settings as SettingsIcon, BarChart3, Briefcase, LayoutGrid, CalendarCheck, ClipboardList, Inbox, Crown, Home, MapPin, Menu, ScanFace, Search, X, UserCog, Users, Wallet } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 import { useLoad } from "@/erp/api";
 import { Loading, LOGO } from "@/erp/ui";
@@ -59,6 +59,7 @@ function Shell() {
       </aside>
       <div className="erp-main">
         <header className="erp-top">
+          {phoneApp && <><img src={LOGO} alt="School of Ethics" className="ap-logo" /><span className="ap-school"><b>School of Ethics, Kangaon</b><small>Learn • Grow • Excel</small></span></>}
           <form onSubmit={search} className="erp-search" style={can("student:read") ? undefined : { visibility: "hidden" }}><Search size={18} /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search students by name, roll or admission no…" data-testid="erp-global-search" /></form>
           <label className="erp-year" title="Academic year shown on every screen"><span>Academic Year</span>
             <select value={meta.academic_year} onChange={(e) => chooseYear(e.target.value, meta.current_year)} data-testid="erp-year-select">{meta.years.map((y) => <option key={y} value={y}>{y}{y === meta.current_year ? " (current)" : ""}</option>)}</select></label>
@@ -66,11 +67,12 @@ function Shell() {
           <UserButton />
         </header>
         <main className="erp-content"><Outlet context={{ me, meta, can }} /></main>
+        {phoneApp && <footer className="ap-footer"><b>School of Ethics, Kangaon</b><em>Generation Making</em></footer>}
         <footer className="erp-foot">© 2026 School of Ethics. All rights reserved.</footer>
       </div>
       <nav className="erp-bottom" data-testid="erp-bottom-nav">
-        {links.slice(0, 4).map(([to, label, Icon]) => <NavLink key={to} to={to} end={to === "/erp"} onClick={() => setMenu(false)}><Icon size={20} /><span>{label.split(" ")[0]}</span></NavLink>)}
-        {links.length > 4 && <button type="button" className={menu ? "active" : ""} onClick={() => setMenu(!menu)} data-testid="erp-mobile-menu-button"><Menu size={20} /><span>Menu</span></button>}
+        {(phoneApp ? [["/erp/home", "Home", Home], ["/erp/notifications", "Notifications", BellIcon], ["/erp/profile", "Profile", User]] : links.slice(0, 4)).map(([to, label, Icon]) => <NavLink key={to} to={to} end={to === "/erp"} onClick={() => setMenu(false)}><Icon size={20} /><span>{label.split(" ")[0]}</span></NavLink>)}
+        {links.length > 4 && <button type="button" className={menu ? "active" : ""} onClick={() => setMenu(!menu)} data-testid="erp-mobile-menu-button">{phoneApp ? <MoreIcon size={20} /> : <Menu size={20} />}<span>{phoneApp ? "More" : "Menu"}</span></button>}
       </nav>
       {menu && (
         <div className="erp-sheet" onClick={() => setMenu(false)} data-testid="erp-mobile-menu">

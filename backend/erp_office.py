@@ -175,7 +175,7 @@ async def id_card_people(person_type: Literal["student", "staff"] = "student", c
         people = [{k: s.get(k, "") for k in ("id", "name", "admission_no", "class_name", "section", "roll_no", "photo_file_id", "dob", "blood_group", "father_name", "mother_name", "mobile", "address")}
                   for s in await erp.roster(class_name, section, status="Active")]
     else:
-        people = [{**{k: p.get(k, "") for k in ("id", "name", "employee_no", "designation", "department", "mobile", "blood_group", "dob", "address", "joining_date")}, "has_photo": bool(p.get("photo_path"))}
+        people = [{**{k: p.get(k, "") for k in ("id", "name", "employee_no", "designation", "department", "mobile", "blood_group", "dob", "address", "joining_date")}, "has_photo": bool(p.get("photo_path")), "photo_version": p.get("photo_version", "")}
                   async for p in erp.db.staff_members.find({"is_deleted": {"$ne": True}}, {"_id": 0}).sort("name", 1)]
     issues = await erp.db.id_card_issues.find({"person_type": person_type, **IN_ENV}, {"_id": 0, "env": 0}).sort("issued_at", -1).to_list(5000)
     last, count = {}, {}
