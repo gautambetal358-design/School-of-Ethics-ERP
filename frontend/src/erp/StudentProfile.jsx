@@ -3,7 +3,7 @@ import { Link, useOutletContext, useParams } from "react-router-dom";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Mail, MapPin, Phone, CalendarCheck, ClipboardList, FileText, Pencil, Printer, Trash2, Upload, User, Users, Wallet, Zap } from "lucide-react";
 import { toast } from "sonner";
-import { errorText, money, shortDate, timeAgo, useApi, useLoad } from "@/erp/api";
+import { chooseYear, errorText, money, shortDate, timeAgo, useApi, useLoad } from "@/erp/api";
 import { Badge, Card, Empty, Loading, Photo } from "@/erp/ui";
 
 const DOC_LABEL = { photo: "Student Photo", birth_certificate: "Birth Certificate", transfer_certificate: "Transfer Certificate", identity: "Identity Document", other: "Other Document" };
@@ -50,6 +50,7 @@ function Documents({ studentId, files, reload }) {
 
 export default function StudentProfile() {
   const { id } = useParams();
+  const { meta, can } = useOutletContext();
   const { data, error, reload } = useLoad(`/students/${id}/profile`);
   if (!data) return <Loading error={error} />;
   const { student: s, fees, payments, attendance, marks, files, activities, certificates } = data;
@@ -61,7 +62,10 @@ export default function StudentProfile() {
         <Photo fileId={s.photo_file_id} name={s.name} size={110} />
         <Badge>{s.status}</Badge>
         <div><h1 data-testid="profile-student-name">{s.name}</h1>
-          <p>Roll No. : <b>{s.roll_no || "—"}</b> &nbsp;|&nbsp; Class : <b>{s.class_name} - {s.section}</b> &nbsp;|&nbsp; Adm. No. : <b>{s.admission_no}</b></p></div>
+          <p>Roll No. : <b>{s.roll_no || "—"}</b> &nbsp;|&nbsp; Class : <b>{s.class_name} - {s.section}</b> &nbsp;|&nbsp; Adm. No. : <b>{s.admission_no}</b></p>
+          <p className="erp-yearchips no-print" data-testid="profile-years">{data.years.map((y) => <button key={y.academic_year} className={y.academic_year === data.academic_year ? "on" : ""} onClick={() => chooseYear(y.academic_year, meta.current_year)} title={`${y.class_name} - ${y.section}`} data-testid={`profile-year-${y.academic_year}`}>{y.academic_year} · {y.class_name}</button>)}
+            {data.result.published && <span className={`erp-badge ${data.result.result === "Pass" ? "active" : "overdue"}`} data-testid="profile-result">Result {data.academic_year}: {data.result.result === "Pass" ? "Passed" : "Failed"}</span>}
+            {data.result.published && !data.result.promoted && !s.past_year && can("promotion:manage") && <Link className="erp-link" to="/erp/promotion" data-testid="profile-promote-link">Promote to next year →</Link>}</p></div>
         <div className="erp-contact" data-testid="profile-contact"><span><Phone size={16} /> {s.mobile}</span><span><Mail size={16} /> {s.email || "No email"}</span><span><MapPin size={16} /> {s.address || "No address"}</span></div>
         <div className="erp-pagehead-actions no-print">
           <Link className="erp-btn" to={`/erp/students/${id}/edit`} data-testid="profile-edit-button"><Pencil size={15} /> Edit Profile</Link>

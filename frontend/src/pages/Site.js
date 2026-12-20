@@ -51,7 +51,8 @@ function EnquiryForm({ f, tid = "enquiry" }) {
     const form = event.currentTarget;
     setSending(true);
     try {
-      await axios.post(`${API}/enquiries`, Object.fromEntries(new FormData(form)));
+      const installed = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+      await axios.post(`${API}/enquiries`, { ...Object.fromEntries(new FormData(form)), source: installed ? "App" : "Website" });
       setStatus("ok");
       form.reset();
     } catch {
@@ -63,6 +64,7 @@ function EnquiryForm({ f, tid = "enquiry" }) {
   return (
     <form onSubmit={submit} data-testid={`${tid}-form`}>
       <h3>{f.title}</h3>
+      <label>{f.student}<input name="student_name" maxLength={120} placeholder={f.studentPlaceholder} data-testid={`${tid}-student-input`} /></label>
       <label>{f.name}<input name="name" required minLength={2} placeholder={f.namePlaceholder} data-testid={`${tid}-name-input`} /></label>
       <label>{f.phone}<input name="phone" required minLength={5} placeholder="+91" data-testid={`${tid}-phone-input`} /></label>
       <label>{f.classLabel}

@@ -47,7 +47,7 @@ function Structure() {
   const editable = can("feestructure:write");
   useEffect(() => {
     const found = data?.find((s) => s.class_name === selected);
-    if (found) setDraft({ academic_year: found.academic_year || "2026-27", heads: found.heads.map((h) => ({ ...h })) });
+    if (found) setDraft({ academic_year: found.academic_year, heads: found.heads.map((h) => ({ ...h })) });
   }, [data, selected]);
   if (!data || !draft) return <Loading error={error} />;
   const setHead = (i, key, value) => setDraft({ ...draft, heads: draft.heads.map((h, n) => (n === i ? { ...h, [key]: value } : h)) });
@@ -62,7 +62,7 @@ function Structure() {
       <Card title="Classes"><div className="erp-classlist">{data.map((s) => <button key={s.class_name} className={s.class_name === selected ? "active" : ""} onClick={() => setSelected(s.class_name)} data-testid={`structure-class-${s.class_name.replace(/[ .]+/g, "-")}`}>{s.class_name}</button>)}</div></Card>
       <Card title={`${selected} – Fee Structure`} className="flush" testid="fee-structure-card" action={editable && <button className="erp-btn ghost" onClick={() => setDraft({ ...draft, heads: [...draft.heads, { name: "", amount: "", due_date: "", description: "" }] })} data-testid="structure-add-head"><Plus size={15} /> Add Fee Head</button>}>
         {!editable && <p className="erp-note">Only an administrator can change the fee structure.</p>}
-        <div className="erp-inline pad"><label>Academic Year <input value={draft.academic_year} disabled={!editable} onChange={(e) => setDraft({ ...draft, academic_year: e.target.value })} data-testid="structure-year-input" /></label></div>
+        <div className="erp-inline pad"><label>Academic Year <input value={draft.academic_year} disabled onChange={(e) => setDraft({ ...draft, academic_year: e.target.value })} data-testid="structure-year-input" /></label></div>
         <div className="erp-table-wrap"><table className="erp-table inputs"><thead><tr><th>Fee Head</th><th>Amount (₹)</th><th>Due Date</th><th>Description</th><th /></tr></thead>
           <tbody>{draft.heads.map((h, i) => <tr key={i}>
             <td><input value={h.name} disabled={!editable} onChange={(e) => setHead(i, "name", e.target.value)} data-testid={`structure-head-name-${i}`} /></td>

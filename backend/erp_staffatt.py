@@ -61,7 +61,7 @@ def distance_m(lat1: float, lng1: float, lat2: float, lng2: float) -> int:
 
 async def campus() -> dict:
     doc = await erp.db.meta.find_one({"name": "erp_settings"}, {"_id": 0, "campus": 1}) or {}
-    return {"lat": None, "lng": None, "radius_m": 200, "restrict": False, **(doc.get("campus") or {})}
+    return {"lat": None, "lng": None, "radius_m": 200, "restrict": False, "late_after": "09:30", **(doc.get("campus") or {})}
 
 
 async def staff_record(member: dict) -> dict:
@@ -197,6 +197,7 @@ class CampusIn(BaseModel):
     lng: Optional[float] = Field(default=None, ge=-180, le=180)
     radius_m: int = Field(default=200, ge=30, le=5000)
     restrict: bool = False
+    late_after: str = Field(default="09:30", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
 
 
 @router.put("/staff-attendance/campus")

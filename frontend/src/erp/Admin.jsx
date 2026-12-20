@@ -75,7 +75,8 @@ export function QuickActions({ students, onExport, reload, query }) {
 export function Administration() {
   const tiles = [["/erp/admissions", "Admissions", "Website enquiries and admit as student", Inbox], ["/erp/r/applications", "Applications & Verification", "Applications with document check", Inbox],
     ["/erp/general-register", "General Register", "Printable register of all students", BookOpen], ["/erp/id-cards", "ID Cards", "Print ID cards for a class", IdIcon],
-    ["/erp/students", "Certificates", "Open a student, then choose Certificates or Admission Receipt", GraduationCap], ["/erp/r/transfers", "Transfers", "Students transferred out", RefreshCw]];
+    ["/erp/students", "Certificates", "Open a student, then choose Certificates or Admission Receipt", GraduationCap], ["/erp/r/transfers", "Transfers", "Students transferred out", RefreshCw],
+    ["/erp/promotion", "Promotion", "Publish the final result and promote to the next year", GraduationCap]];
   return (
     <div data-testid="erp-administration">
       <PageHead icon={BookOpen} title="Administration" text="Admissions, general register, ID cards & certificates" />

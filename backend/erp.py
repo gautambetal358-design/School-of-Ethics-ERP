@@ -1,9 +1,11 @@
 """School ERP: roles, students, fees, attendance, marks, files. Mounted at /api/erp."""
+from contextvars import ContextVar
 import logging
 import os
 import random
 import uuid
 from datetime import date, datetime, timedelta, timezone
+import re
 from typing import Literal, Optional
 from zoneinfo import ZoneInfo
 
@@ -18,7 +20,29 @@ from clerk_auth import require_user
 from storage import APP_NAME, MIME_TYPES, get_object, put_object
 
 logger = logging.getLogger(__name__)
-router = APIRouter(prefix="/api/erp")
+_YEAR: ContextVar = ContextVar("erp_year", default=None)
+
+
+async def settings_year() -> str:
+    doc = await db.meta.find_one({"name": "erp_settings"}, {"_id": 0, "academic_year": 1}) or {}
+    return doc.get("academic_year") or "2026-2027"
+
+
+async def use_year(year: str = Query(default="", max_length=12)) -> None:
+    """Every ERP request may carry ?year=2025-2026; without it the academic year from Settings is used."""
+    _YEAR.set(year.strip() or await settings_year())
+
+
+async def active_year() -> str:
+    return _YEAR.get() or await settings_year()
+
+
+def following_year(year: str) -> str:
+    start, end = year.split("-")
+    return f"{int(start) + 1}-{int(end) + 1}"
+
+
+router = APIRouter(prefix="/api/erp", dependencies=[Depends(use_year)])
 db = None  # set by server.py
 
 IST = ZoneInfo("Asia/Kolkata")
@@ -49,7 +73,7 @@ STAFF_PERMS = {
     "staffmember:read", "admission:read", "admission:write", "reminder:read", "register:read", "register:write", "report:read",
 }
 PERMS = {
-    "admin": STAFF_PERMS | {"student:delete", "feestructure:write", "user:manage", "sample:delete", "file:delete", "staffmember:write", "staffmember:delete", "register:delete", "settings:write", "concession:write", "staffattendance:read"},
+    "admin": STAFF_PERMS | {"student:delete", "feestructure:write", "user:manage", "sample:delete", "file:delete", "staffmember:write", "staffmember:delete", "register:delete", "settings:write", "concession:write", "staffattendance:read", "promotion:manage"},
     "staff": STAFF_PERMS | {"selfattendance:mark"},
     "teacher": {"attendance:read", "attendance:write", "marks:read", "marks:write", "selfattendance:mark"},
     "pending": set(),
@@ -108,8 +132,8 @@ async def my_classes(member: dict):
     return None if scope is None else [{"class_name": c, "section": s} for c, s in sorted(scope, key=lambda x: (CLASSES.index(x[0]), x[1]))]
 
 
-async def concession_of(student_id: str) -> float:
-    rows = await db.concessions.aggregate([{"$match": {"student_id": student_id, "is_deleted": False}}, {"$group": {"_id": None, "t": {"$sum": "$amount"}}}]).to_list(1)
+async def concession_of(student_id: str, year: str = "") -> float:
+    rows = await db.concessions.aggregate([{"$match": {"student_id": student_id, "is_deleted": False, "academic_year": year or await active_year()}}, {"$group": {"_id": None, "t": {"$sum": "$amount"}}}]).to_list(1)
     return rows[0]["t"] if rows else 0
 
 
@@ -214,23 +238,107 @@ def fee_summary(heads: list[dict], paid: float, concession: float = 0) -> dict:
             "overdue_since": overdue_since, "next_due": overdue_since or next_due, "dues": dues}
 
 
-async def fee_context() -> tuple[dict, dict, dict]:
-    structures = {s["class_name"]: s["heads"] async for s in db.fee_structures.find({}, {"_id": 0})}
-    paid = {p["_id"]: p["total"] async for p in db.payments.aggregate([{"$group": {"_id": "$student_id", "total": {"$sum": "$amount"}}}])}
-    conc = {c["_id"]: c["total"] async for c in db.concessions.aggregate([{"$match": {"is_deleted": False}}, {"$group": {"_id": "$student_id", "total": {"$sum": "$amount"}}}])}
-    return structures, paid, conc
+def _shift_date(day: str, years: int) -> str:
+    y, m, d = day.split("-")
+    return f"{int(y) + years}-{m}-{'28' if (m, d) == ('02', '29') else d}"
+
+
+async def structures_for(year: str) -> dict:
+    """Fee heads per class for one academic year. A new year starts as a copy of the latest earlier year."""
+    found = {s["class_name"]: s["heads"] async for s in db.fee_structures.find({"academic_year": year}, {"_id": 0})}
+    if found:
+        return found
+    earlier = [y for y in await db.fee_structures.distinct("academic_year") if y and y < year]
+    if not earlier:
+        return {}
+    source, gap = max(earlier), int(year[:4]) - int(max(earlier)[:4])
+    async for s in db.fee_structures.find({"academic_year": source}, {"_id": 0}):
+        heads = [{**h, "due_date": _shift_date(h["due_date"], gap)} for h in s["heads"]]
+        await db.fee_structures.update_one({"class_name": s["class_name"], "academic_year": year},
+                                           {"$setOnInsert": {"class_name": s["class_name"], "academic_year": year, "heads": heads, "updated_at": now_iso()}}, upsert=True)
+        found[s["class_name"]] = heads
+    return found
+
+
+async def fee_context(year: str = "") -> tuple[dict, dict, dict]:
+    """Fee structures, amount paid per student and concession per student, all for one academic year."""
+    year = year or await active_year()
+    paid = {p["_id"]: p["total"] async for p in db.payments.aggregate([{"$match": {"academic_year": year}}, {"$group": {"_id": "$student_id", "total": {"$sum": "$amount"}}}])}
+    conc = {c["_id"]: c["total"] async for c in db.concessions.aggregate([{"$match": {"is_deleted": False, "academic_year": year}}, {"$group": {"_id": "$student_id", "total": {"$sum": "$amount"}}}])}
+    return await structures_for(year), paid, conc
+
+
+# ---------- Year-wise enrolment ----------
+# A student document holds the latest enrolment (academic_year, class, section, roll no.). Each earlier year is one row in `enrollments`.
+def _as_enrolled(student: dict, row: dict) -> dict:
+    return {**student, "class_name": row["class_name"], "section": row["section"], "roll_no": row["roll_no"], "status": "Active",
+            "academic_year": row["academic_year"], "past_year": True}
+
+
+async def roster(class_name: str = "", section: str = "", status: str = "", active_only: bool = False, q: str = "", year: str = "") -> list[dict]:
+    """Students enrolled in an academic year, with the class, section and roll number they had in that year."""
+    year = year or await active_year()
+    search: dict = {}
+    if q.strip():
+        rx = {"$regex": re.escape(q.strip()), "$options": "i"}
+        search["$or"] = [{"name": rx}, {"roll_no": rx}, {"admission_no": rx}, {"mobile": rx}]
+    people = await db.students.find({"academic_year": year, **search}, {"_id": 0}).to_list(20000)
+    past = {e["student_id"]: e async for e in db.enrollments.find({"academic_year": year}, {"_id": 0})}
+    if past:
+        async for s in db.students.find({"id": {"$in": list(past)}, **search}, {"_id": 0}):
+            people.append(_as_enrolled(s, past[s["id"]]))
+    order = {c: i for i, c in enumerate(CLASSES)}
+    keep = [s for s in people if (not class_name or s["class_name"] == class_name) and (not section or s["section"] == section)
+            and (not status or s["status"] == status) and (not active_only or s["status"] != "Inactive")]
+    return sorted(keep, key=lambda s: (order.get(s["class_name"], 99), s["section"], s.get("roll_no", "")))
+
+
+async def student_in_year(student: dict, year: str) -> Optional[dict]:
+    """The student as enrolled in that year, or None when they were not enrolled."""
+    if student.get("academic_year") == year:
+        return student
+    row = await db.enrollments.find_one({"student_id": student["id"], "academic_year": year}, {"_id": 0})
+    return _as_enrolled(student, row) if row else None
+
+
+async def years_of(student: dict) -> list[dict]:
+    rows = [{"academic_year": e["academic_year"], "class_name": e["class_name"], "section": e["section"], "roll_no": e["roll_no"], "result": e.get("result", "")}
+            async for e in db.enrollments.find({"student_id": student["id"]}, {"_id": 0})]
+    rows.append({"academic_year": student.get("academic_year", ""), "class_name": student["class_name"], "section": student["section"], "roll_no": student.get("roll_no", ""), "current": True})
+    return sorted(rows, key=lambda r: r["academic_year"], reverse=True)
+
+
+def _same_phone(a: str, b: str) -> bool:
+    x, y = re.sub(r"\D", "", a or "")[-10:], re.sub(r"\D", "", b or "")[-10:]
+    return bool(x) and x == y
+
+
+async def find_duplicate(name: str, mobile: str) -> Optional[dict]:
+    """A student already on record with the same name and phone number."""
+    async for s in db.students.find({"name": {"$regex": f"^{re.escape(name.strip())}$", "$options": "i"}}, {"_id": 0, "id": 1, "name": 1, "admission_no": 1, "mobile": 1, "father_mobile": 1, "mother_mobile": 1}):
+        if any(_same_phone(mobile, s.get(k, "")) for k in ("mobile", "father_mobile", "mother_mobile")):
+            return s
+    return None
 
 
 # ---------- Meta + dashboard ----------
 @router.get("/meta")
 async def meta(member: dict = Depends(require("attendance:read"))):
     return {"classes": CLASSES, "sections": SECTIONS, "statuses": STATUSES, "payment_modes": PAYMENT_MODES,
-            "doc_kinds": DOC_KINDS, "my_classes": await my_classes(member), "has_sample": await db.students.count_documents({"is_sample": True}) > 0}
+            "doc_kinds": DOC_KINDS, "my_classes": await my_classes(member), "has_sample": await db.students.count_documents({"is_sample": True}) > 0,
+            **await year_options()}
+
+
+async def year_options() -> dict:
+    current = await settings_year()
+    start = int(current[:4])
+    years = {f"{start + n}-{start + n + 1}" for n in (-3, -2, -1, 0, 1)} | set(await db.students.distinct("academic_year")) | set(await db.enrollments.distinct("academic_year"))
+    return {"academic_year": await active_year(), "current_year": current, "years": sorted((y for y in years if y), reverse=True)}
 
 
 @router.get("/dashboard")
 async def dashboard(_: dict = Depends(require("dashboard:read"))):
-    students = await db.students.find({"status": {"$ne": "Inactive"}}, {"_id": 0, "id": 1, "class_name": 1, "admission_date": 1}).to_list(10000)
+    students = await roster(active_only=True)
     structures, paid, conc = await fee_context()
     collected = sum(paid.values())
     outstanding = sum(fee_summary(structures.get(s["class_name"], []), paid.get(s["id"], 0), conc.get(s["id"], 0))["outstanding"] for s in students)
@@ -241,7 +349,7 @@ async def dashboard(_: dict = Depends(require("dashboard:read"))):
     for s in students:
         by_class[s["class_name"]] = by_class.get(s["class_name"], 0) + 1
     trend_rows = await db.attendance.aggregate([
-        {"$group": {"_id": "$date", "present": {"$sum": {"$cond": [{"$eq": ["$status", "P"]}, 1, 0]}}, "total": {"$sum": 1}}},
+        {"$match": {"academic_year": await active_year()}}, {"$group": {"_id": "$date", "present": {"$sum": {"$cond": [{"$eq": ["$status", "P"]}, 1, 0]}}, "total": {"$sum": 1}}},
         {"$sort": {"_id": -1}}, {"$limit": 7}]).to_list(7)
     trend = [{"date": r["_id"], "percent": round(r["present"] * 100 / r["total"], 1)} for r in reversed(trend_rows)]
     return {
@@ -304,6 +412,7 @@ class StudentIn(BaseModel):
     mother_tongue: str = Field(default="", max_length=40)
     admission_quota: str = Field(default="Regular", max_length=40)
     enquiry_id: str = Field(default="", max_length=60)
+    academic_year: str = Field(default="", pattern=r"^(\d{4}-\d{4})?$")
 
 
 def _check_student(body: StudentIn) -> dict:
@@ -315,22 +424,9 @@ def _check_student(body: StudentIn) -> dict:
 @router.get("/students")
 async def list_students(q: str = "", class_name: str = "", section: str = "", status: str = "",
                         _: dict = Depends(require("student:read"))):
-    query: dict = {}
-    if class_name:
-        query["class_name"] = class_name
-    if section:
-        query["section"] = section
-    if status:
-        query["status"] = status
-    if q.strip():
-        import re
-        rx = {"$regex": re.escape(q.strip()), "$options": "i"}
-        query["$or"] = [{"name": rx}, {"roll_no": rx}, {"admission_no": rx}, {"mobile": rx}]
-    students = await db.students.find(query, {"_id": 0}).sort([("class_name", 1), ("section", 1), ("roll_no", 1)]).to_list(5000)
-    order = {c: i for i, c in enumerate(CLASSES)}
-    students.sort(key=lambda s: (order.get(s["class_name"], 99), s["section"], s["roll_no"]))
+    students = await roster(class_name, section, status, q=q)
     month_ago = (datetime.now(IST).date() - timedelta(days=30)).isoformat()
-    everyone = await db.students.find({}, {"_id": 0, "class_name": 1, "status": 1, "admission_date": 1}).to_list(10000)
+    everyone = await roster()
     dist: dict = {}
     for s in everyone:
         dist[s["class_name"]] = dist.get(s["class_name"], 0) + 1
@@ -341,22 +437,39 @@ async def list_students(q: str = "", class_name: str = "", section: str = "", st
             "distribution": [{"class_name": c, "count": dist[c]} for c in CLASSES if c in dist]}
 
 
-@router.post("/students")
-async def create_student(body: StudentIn, member: dict = Depends(require("student:write"))):
-    data = _check_student(body)
-    enquiry_id = data.pop("enquiry_id")
+async def admit_student(data: dict, member: dict) -> dict:
+    """Creates a student in the chosen academic year. A past year for a student already on record adds that year to their history."""
+    enquiry_id, year = data.pop("enquiry_id"), data.pop("academic_year") or await active_year()
+    if enquiry_id:
+        twin = await find_duplicate(data["name"], data["mobile"])
+        if twin:
+            raise HTTPException(status_code=409, detail=f"{twin['name']} with this phone number is already a student (admission no. {twin['admission_no']}).")
+    if data["admission_no"] and year != await settings_year():
+        existing = await db.students.find_one({"admission_no": data["admission_no"]}, {"_id": 0})
+        if existing:
+            if existing.get("academic_year", "") <= year or await db.enrollments.find_one({"student_id": existing["id"], "academic_year": year}):
+                raise HTTPException(status_code=409, detail=f"{existing['name']} ({existing['admission_no']}) already has a record for {year} or a later year")
+            await db.enrollments.insert_one({"id": str(uuid.uuid4()), "student_id": existing["id"], "academic_year": year, "class_name": data["class_name"],
+                                             "section": data["section"], "roll_no": data["roll_no"], "result": "", "created_at": now_iso()})
+            await log_activity("student", f"Previous year {year} added for {existing['name']} ({data['class_name']} - {data['section']})", existing["id"])
+            return {**existing, "added_year": year}
     if not data["admission_no"]:
         data["admission_no"] = f"SOE{datetime.now(IST).year}/{await next_number('admission'):04d}"
-    student = {"id": str(uuid.uuid4()), **data, "admission_date": data["admission_date"] or today(),
+    student = {"id": str(uuid.uuid4()), **data, "academic_year": year, "admission_date": data["admission_date"] or today(),
                "photo_file_id": "", "is_sample": False, "created_by": member["user_id"], "created_at": now_iso()}
     try:
         await db.students.insert_one(student.copy())
     except DuplicateKeyError:
         raise HTTPException(status_code=409, detail="That admission number is already used")
-    await log_activity("student", f"New student admitted: {student['name']} ({student['class_name']} - {student['section']})", student["id"])
-    if enquiry_id:  # came from the admissions pipeline
-        await db.enquiries.update_one({"id": enquiry_id}, {"$set": {"stage": "Admitted", "student_id": student["id"]}})
+    await log_activity("student", f"New student admitted: {student['name']} ({student['class_name']} - {student['section']}, {year})", student["id"])
+    if enquiry_id:  # came from the admissions enquiries
+        await db.enquiries.update_one({"id": enquiry_id}, {"$set": {"stage": "Converted", "student_id": student["id"]}})
     return student
+
+
+@router.post("/students")
+async def create_student(body: StudentIn, member: dict = Depends(require("student:write"))):
+    return await admit_student(_check_student(body), member)
 
 
 @router.get("/students/{student_id}")
@@ -368,7 +481,7 @@ async def read_student(student_id: str, _: dict = Depends(require("student:read"
 async def update_student(student_id: str, body: StudentIn, _: dict = Depends(require("student:write"))):
     current = await get_student(student_id)
     data = _check_student(body)
-    data.pop("enquiry_id")
+    data.pop("enquiry_id"); data.pop("academic_year")
     data["admission_no"] = data["admission_no"] or current["admission_no"]
     try:
         await db.students.update_one({"id": student_id}, {"$set": data})
@@ -396,24 +509,30 @@ async def student_profile(student_id: str, _: dict = Depends(require("student:re
     return await profile_data(await get_student(student_id))
 
 
-async def profile_data(student: dict) -> dict:
-    student_id = student["id"]
-    structure = await db.fee_structures.find_one({"class_name": student["class_name"]}, {"_id": 0})
-    payments = await db.payments.find({"student_id": student_id}, {"_id": 0}).sort("date", -1).to_list(500)
-    fees = fee_summary(structure["heads"] if structure else [], sum(p["amount"] for p in payments), await concession_of(student_id))
-    rows = await db.attendance.find({"student_id": student_id}, {"_id": 0, "date": 1, "status": 1}).to_list(2000)
+async def profile_data(student: dict, year: str = "") -> dict:
+    """Fees, attendance and marks of one student for one academic year (the asked year, or their latest when not enrolled in it)."""
+    student_id, year = student["id"], year or await active_year()
+    enrolled = await student_in_year(student, year)
+    if not enrolled:
+        year, enrolled = student.get("academic_year") or await settings_year(), student
+    live, student = student, enrolled
+    payments = await db.payments.find({"student_id": student_id, "academic_year": year}, {"_id": 0}).sort("date", -1).to_list(500)
+    fees = fee_summary((await structures_for(year)).get(student["class_name"], []), sum(p["amount"] for p in payments), await concession_of(student_id, year))
+    rows = await db.attendance.find({"student_id": student_id, "academic_year": year}, {"_id": 0, "date": 1, "status": 1}).to_list(2000)
     months: dict = {}
     for r in rows:
         m = months.setdefault(r["date"][:7], {"month": r["date"][:7], "present": 0, "absent": 0})
         m["present" if r["status"] == "P" else "absent"] += 1
     present = sum(1 for r in rows if r["status"] == "P")
+    result = await db.results.find_one({"student_id": student_id, "academic_year": year}, {"_id": 0, "result": 1, "published": 1, "promoted": 1}) or {}
     return {
-        "student": student, "fees": fees, "payments": payments,
+        "student": student, "fees": fees, "payments": payments, "academic_year": year, "years": await years_of(live),
+        "result": {"result": result.get("result", ""), "published": bool(result.get("published")), "promoted": bool(result.get("promoted"))},
         "certificates": await db.issued_certificates.find({"student_id": student_id}, {"_id": 0}).sort("created_at", -1).to_list(100),
         "attendance": {"present": present, "absent": len(rows) - present,
                        "percent": round(present * 100 / len(rows), 1) if rows else None,
                        "monthly": [months[k] for k in sorted(months)][-6:]},
-        "marks": await db.marks.find({"student_id": student_id}, {"_id": 0}).sort([("exam", 1), ("subject", 1)]).to_list(500),
+        "marks": await db.marks.find({"student_id": student_id, "academic_year": year}, {"_id": 0}).sort([("exam", 1), ("subject", 1)]).to_list(500),
         "files": await db.files.find({"student_id": student_id, "is_deleted": False}, {"_id": 0, "storage_path": 0}).sort("created_at", -1).to_list(100),
         "activities": await db.activities.find({"student_id": student_id}, {"_id": 0}).sort("created_at", -1).to_list(8),
     }
@@ -482,23 +601,26 @@ class FeeHead(BaseModel):
 
 
 class FeeStructureIn(BaseModel):
-    academic_year: str = Field(min_length=4, max_length=12)
+    academic_year: str = Field(default="", max_length=12)
     heads: list[FeeHead] = Field(max_length=20)
 
 
 @router.get("/fee-structures")
 async def list_fee_structures(_: dict = Depends(require("fee:read"))):
-    found = {s["class_name"]: s async for s in db.fee_structures.find({}, {"_id": 0})}
-    return [found.get(c, {"class_name": c, "academic_year": "", "heads": []}) for c in CLASSES]
+    year = await active_year()
+    found = await structures_for(year)
+    return [{"class_name": c, "academic_year": year, "heads": found.get(c, [])} for c in CLASSES]
 
 
 @router.put("/fee-structures/{class_name}")
 async def save_fee_structure(class_name: str, body: FeeStructureIn, _: dict = Depends(require("feestructure:write"))):
     if class_name not in CLASSES:
         raise HTTPException(status_code=404, detail="Unknown class")
-    doc = {"class_name": class_name, **body.model_dump(), "updated_at": now_iso()}
-    await db.fee_structures.update_one({"class_name": class_name}, {"$set": doc}, upsert=True)
-    await log_activity("fee", f"Fee structure updated for {class_name}")
+    year = await active_year()
+    await structures_for(year)  # first edit in a new year: the other classes still start from last year's fees
+    doc = {"class_name": class_name, **body.model_dump(), "academic_year": year, "updated_at": now_iso()}
+    await db.fee_structures.update_one({"class_name": class_name, "academic_year": year}, {"$set": doc}, upsert=True)
+    await log_activity("fee", f"Fee structure updated for {class_name} ({year})")
     return doc
 
 
@@ -516,14 +638,17 @@ async def record_payment(body: PaymentIn, member: dict = Depends(require("paymen
     student = await get_student(body.student_id)
     if body.mode not in PAYMENT_MODES:
         raise HTTPException(status_code=422, detail="Unknown payment mode")
-    structure = await db.fee_structures.find_one({"class_name": student["class_name"]}, {"_id": 0})
-    already = await db.payments.aggregate([{"$match": {"student_id": student["id"]}}, {"$group": {"_id": None, "t": {"$sum": "$amount"}}}]).to_list(1)
-    outstanding = fee_summary(structure["heads"] if structure else [], already[0]["t"] if already else 0, await concession_of(student["id"]))["outstanding"]
+    year = await active_year()
+    student = await student_in_year(student, year)
+    if not student:
+        raise HTTPException(status_code=409, detail=f"This student was not enrolled in {year}")
+    already = await db.payments.aggregate([{"$match": {"student_id": student["id"], "academic_year": year}}, {"$group": {"_id": None, "t": {"$sum": "$amount"}}}]).to_list(1)
+    outstanding = fee_summary((await structures_for(year)).get(student["class_name"], []), already[0]["t"] if already else 0, await concession_of(student["id"], year))["outstanding"]
     if body.amount > outstanding:
         raise HTTPException(status_code=409, detail=f"Amount is more than the outstanding balance of ₹{outstanding:,.0f}")
     payment = {"id": str(uuid.uuid4()), "receipt_no": f"RCP-{await next_number('receipt'):04d}", "student_id": student["id"],
                "amount": body.amount, "mode": body.mode, "reference": body.reference, "date": body.date or today(),
-               "note": body.note, "collected_by": member.get("name") or member.get("email", ""), "is_sample": False, "created_at": now_iso()}
+               "note": body.note, "collected_by": member.get("name") or member.get("email", ""), "is_sample": False, "academic_year": year, "created_at": now_iso()}
     await db.payments.insert_one(payment.copy())
     await log_activity("fee", f"Fee payment received: ₹{body.amount:,.0f} from {student['name']} ({payment['receipt_no']})", student["id"])
     return payment
@@ -534,16 +659,17 @@ async def read_receipt(payment_id: str, _: dict = Depends(require("fee:read"))):
     payment = await db.payments.find_one({"id": payment_id}, {"_id": 0})
     if not payment:
         raise HTTPException(status_code=404, detail="Receipt not found")
-    student = await db.students.find_one({"id": payment["student_id"]}, {"_id": 0}) or {}
-    structure = await db.fee_structures.find_one({"class_name": student.get("class_name")}, {"_id": 0})
-    paid = sum([p["amount"] async for p in db.payments.find({"student_id": payment["student_id"]}, {"amount": 1})])
-    return {"payment": payment, "student": student, "fees": fee_summary(structure["heads"] if structure else [], paid, await concession_of(payment["student_id"]))}
+    year = payment.get("academic_year") or await active_year()  # a receipt always shows the year it was paid for
+    live = await db.students.find_one({"id": payment["student_id"]}, {"_id": 0}) or {}
+    student = (await student_in_year(live, year) if live else None) or live
+    paid = sum([p["amount"] async for p in db.payments.find({"student_id": payment["student_id"], "academic_year": year}, {"amount": 1})])
+    heads = (await structures_for(year)).get(student.get("class_name"), [])
+    return {"payment": payment, "student": student, "academic_year": year, "fees": fee_summary(heads, paid, await concession_of(payment["student_id"], year))}
 
 
 @router.get("/fees/overview")
 async def fees_overview(class_name: str = "", _: dict = Depends(require("fee:read"))):
-    query = {"status": {"$ne": "Inactive"}, **({"class_name": class_name} if class_name else {})}
-    students = await db.students.find(query, {"_id": 0}).to_list(10000)
+    students = await roster(class_name, active_only=True)
     structures, paid, conc = await fee_context()
     rows, outstanding = [], 0.0
     for s in students:
@@ -555,14 +681,14 @@ async def fees_overview(class_name: str = "", _: dict = Depends(require("fee:rea
                          "mobile": s["mobile"], "overdue": f["overdue"], "outstanding": f["outstanding"], "days": days})
     rows.sort(key=lambda r: -r["overdue"])
     month = today()[:7]
-    this_month = await db.payments.aggregate([{"$match": {"date": {"$regex": f"^{month}"}}}, {"$group": {"_id": None, "t": {"$sum": "$amount"}}}]).to_list(1)
+    this_month = await db.payments.aggregate([{"$match": {"date": {"$regex": f"^{month}"}, "academic_year": await active_year()}}, {"$group": {"_id": None, "t": {"$sum": "$amount"}}}]).to_list(1)
     return {"defaulters": rows, "total_students": len(students), "total_outstanding": outstanding,
             "overdue_30": sum(1 for r in rows if r["days"] > 30), "collected_this_month": this_month[0]["t"] if this_month else 0,
             "recent_payments": await _recent_payments()}
 
 
 async def _recent_payments() -> list[dict]:
-    payments = await db.payments.find({}, {"_id": 0}).sort("created_at", -1).to_list(10)
+    payments = await db.payments.find({"academic_year": await active_year()}, {"_id": 0}).sort("created_at", -1).to_list(10)
     names = {s["id"]: s["name"] async for s in db.students.find({"id": {"$in": [p["student_id"] for p in payments]}}, {"_id": 0, "id": 1, "name": 1})}
     return [{**p, "student_name": names.get(p["student_id"], "")} for p in payments]
 
@@ -584,8 +710,7 @@ class AttendanceIn(BaseModel):
 async def read_attendance(class_name: str, section: str, date: str = Query(pattern=r"^\d{4}-\d{2}-\d{2}$"),
                           member: dict = Depends(require("attendance:read"))):
     await check_scope(member, class_name, section)
-    students = await db.students.find({"class_name": class_name, "section": section, "status": "Active"},
-                                      {"_id": 0, "id": 1, "name": 1, "roll_no": 1}).sort("roll_no", 1).to_list(500)
+    students = [{"id": s["id"], "name": s["name"], "roll_no": s.get("roll_no", "")} for s in await roster(class_name, section, status="Active")]
     marked = {r["student_id"]: r["status"] async for r in db.attendance.find({"date": date, "student_id": {"$in": [s["id"] for s in students]}}, {"_id": 0})}
     return {"saved": bool(marked), "students": [{**s, "status": marked.get(s["id"], "")} for s in students]}
 
@@ -595,12 +720,13 @@ async def save_attendance(body: AttendanceIn, member: dict = Depends(require("at
     await check_scope(member, body.class_name, body.section)
     if body.date > today():
         raise HTTPException(status_code=422, detail="Attendance cannot be marked for a future date")
-    allowed = {s["id"] async for s in db.students.find({"class_name": body.class_name, "section": body.section, "status": "Active"}, {"id": 1})}
+    year = await active_year()
+    allowed = {s["id"] for s in await roster(body.class_name, body.section, status="Active")}
     saved = 0
     for r in body.records:
         if r.student_id in allowed:
             await db.attendance.update_one({"date": body.date, "student_id": r.student_id},
-                                           {"$set": {"status": r.status, "class_name": body.class_name, "section": body.section}}, upsert=True)
+                                           {"$set": {"status": r.status, "class_name": body.class_name, "section": body.section, "academic_year": year}}, upsert=True)
             saved += 1
     await log_activity("attendance", f"Attendance updated for {body.class_name} - {body.section} ({body.date})")
     return {"saved": saved}
@@ -623,15 +749,15 @@ class MarksIn(BaseModel):
 
 @router.get("/marks/options")
 async def marks_options(_: dict = Depends(require("marks:read"))):
-    return {"exams": sorted(await db.marks.distinct("exam")), "subjects": sorted(await db.marks.distinct("subject"))}
+    year = {"academic_year": await active_year()}
+    return {"exams": sorted(await db.marks.distinct("exam", year)), "subjects": sorted(await db.marks.distinct("subject", year))}
 
 
 @router.get("/marks")
 async def read_marks(class_name: str, section: str, exam: str, subject: str, member: dict = Depends(require("marks:read"))):
     await check_scope(member, class_name, section)
-    students = await db.students.find({"class_name": class_name, "section": section, "status": "Active"},
-                                      {"_id": 0, "id": 1, "name": 1, "roll_no": 1}).sort("roll_no", 1).to_list(500)
-    found = {m["student_id"]: m async for m in db.marks.find({"exam": exam, "subject": subject, "student_id": {"$in": [s["id"] for s in students]}}, {"_id": 0})}
+    students = [{"id": s["id"], "name": s["name"], "roll_no": s.get("roll_no", "")} for s in await roster(class_name, section, status="Active")]
+    found = {m["student_id"]: m async for m in db.marks.find({"academic_year": await active_year(), "exam": exam, "subject": subject, "student_id": {"$in": [s["id"] for s in students]}}, {"_id": 0})}
     first = next(iter(found.values()), None)
     return {"max_marks": first["max_marks"] if first else None,
             "students": [{**s, "marks": found[s["id"]]["marks"] if s["id"] in found else None} for s in students]}
@@ -642,11 +768,12 @@ async def save_marks(body: MarksIn, member: dict = Depends(require("marks:write"
     await check_scope(member, body.class_name, body.section)
     if any(e.marks > body.max_marks for e in body.entries):
         raise HTTPException(status_code=422, detail="Marks cannot be more than the maximum marks")
-    allowed = {s["id"] async for s in db.students.find({"class_name": body.class_name, "section": body.section}, {"id": 1})}
+    year = await active_year()
+    allowed = {s["id"] for s in await roster(body.class_name, body.section)}
     saved = 0
     for e in body.entries:
         if e.student_id in allowed:
-            await db.marks.update_one({"student_id": e.student_id, "exam": body.exam.strip(), "subject": body.subject.strip()},
+            await db.marks.update_one({"student_id": e.student_id, "academic_year": year, "exam": body.exam.strip(), "subject": body.subject.strip()},
                                       {"$set": {"marks": e.marks, "max_marks": body.max_marks, "updated_at": now_iso()},
                                        "$setOnInsert": {"id": str(uuid.uuid4())}}, upsert=True)
             saved += 1
@@ -679,8 +806,8 @@ async def seed_sample_data() -> None:
     rnd, day = random.Random(7), datetime.now(IST).date()
     for i, class_name in enumerate(CLASSES):
         tuition = 9000 + i * 1500
-        await db.fee_structures.update_one({"class_name": class_name}, {"$setOnInsert": {
-            "class_name": class_name, "academic_year": "2026-27", "updated_at": now_iso(), "heads": [
+        await db.fee_structures.update_one({"class_name": class_name, "academic_year": "2026-2027"}, {"$setOnInsert": {
+            "class_name": class_name, "academic_year": "2026-2027", "updated_at": now_iso(), "heads": [
                 {"name": "Tuition Fee - Term 1", "amount": tuition, "due_date": "2026-07-15", "description": "Academic fee"},
                 {"name": "Development Fee", "amount": 4000, "due_date": "2026-08-15", "description": "Infrastructure"},
                 {"name": "Tuition Fee - Term 2", "amount": tuition, "due_date": "2026-11-15", "description": "Academic fee"},
@@ -722,3 +849,26 @@ async def seed_sample_data() -> None:
         if docs:
             await coll.insert_many(docs)
     await log_activity("student", "Sample students, fees, attendance and marks were added", sample=True)
+
+
+async def migrate_years() -> None:
+    """Idempotent: gives every older record an academic year and prepares the year-wise indexes."""
+    year = await settings_year()
+    for coll, old_index in ((db.marks, "student_exam_subject"), (db.fee_structures, "class_name")):
+        try:
+            await coll.drop_index(old_index)  # these were unique without the year
+        except Exception:
+            pass
+    await db.fee_structures.update_many({"academic_year": {"$not": {"$regex": r"^\d{4}-\d{4}$"}}}, {"$set": {"academic_year": year}})
+    for coll in (db.students, db.payments, db.attendance, db.marks, db.concessions):
+        await coll.update_many({"academic_year": {"$exists": False}}, {"$set": {"academic_year": year}})
+    await db.fee_structures.create_index([("class_name", 1), ("academic_year", 1)], name="class_year", unique=True)
+    await db.marks.create_index([("student_id", 1), ("academic_year", 1), ("exam", 1), ("subject", 1)], name="student_year_exam_subject", unique=True)
+    await db.enrollments.create_index([("student_id", 1), ("academic_year", 1)], name="student_year", unique=True)
+    await db.enrollments.create_index([("academic_year", 1)], name="year")
+    await db.results.create_index([("student_id", 1), ("academic_year", 1)], name="student_year", unique=True)
+    await db.students.create_index([("academic_year", 1)], name="year")
+    for old, new in (("Visited", "Contacted"), ("Admitted", "Converted"), ("Closed", "Rejected")):
+        await db.enquiries.update_many({"stage": old}, {"$set": {"stage": new}})
+    async for e in db.enquiries.find({"enquiry_no": {"$exists": False}}, {"id": 1}).sort("created_at", 1):
+        await db.enquiries.update_one({"id": e["id"], "enquiry_no": {"$exists": False}}, {"$set": {"enquiry_no": f"ENQ-{await next_number('enquiry'):04d}"}})

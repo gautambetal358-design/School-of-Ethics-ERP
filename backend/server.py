@@ -9,7 +9,7 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
-from typing import List
+from typing import List, Literal
 import uuid
 from datetime import datetime, timezone
 from email_service import send_email, enquiry_email
@@ -21,6 +21,8 @@ import erp_registers
 import erp_extra
 import erp_reports
 import erp_staffatt
+import erp_years
+import erp_attdash
 
 
 ROOT_DIR = Path(__file__).parent
@@ -49,9 +51,7 @@ INDEXES: dict[str, list[IndexModel]] = {
         IndexModel([("date", ASCENDING), ("student_id", ASCENDING)], name="date_student", unique=True),
         IndexModel([("student_id", ASCENDING)], name="student"),
     ],
-    "marks": [IndexModel([("student_id", ASCENDING), ("exam", ASCENDING), ("subject", ASCENDING)], name="student_exam_subject", unique=True)],
     "files": [IndexModel([("id", ASCENDING)], name="id", unique=True), IndexModel([("student_id", ASCENDING)], name="student")],
-    "fee_structures": [IndexModel([("class_name", ASCENDING)], name="class_name", unique=True)],
     "activities": [IndexModel([("created_at", DESCENDING)], name="created_desc"), IndexModel([("student_id", ASCENDING)], name="student")],
     "staff_members": [IndexModel([("id", ASCENDING)], name="id", unique=True)],
     "fee_reminders": [IndexModel([("created_at", DESCENDING)], name="created_desc")],
@@ -99,6 +99,8 @@ class EnquiryCreate(BaseModel):
     phone: str = Field(min_length=5, max_length=30)
     programme: str = Field(min_length=2, max_length=100)
     message: str = Field(default="", max_length=1200)
+    student_name: str = Field(default="", max_length=120)
+    source: Literal["Website", "App"] = "Website"
 
 class EnquiryResponse(BaseModel):
     id: str
@@ -123,6 +125,10 @@ async def create_enquiry(input: EnquiryCreate):
         "phone": input.phone.strip(),
         "programme": input.programme.strip(),
         "message": input.message.strip(),
+        "student_name": input.student_name.strip(),
+        "source": input.source,
+        "enquiry_no": f"ENQ-{await erp.next_number('enquiry'):04d}",
+        "stage": "New",
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
     await db.enquiries.insert_one(enquiry.copy())
@@ -180,6 +186,8 @@ app.include_router(erp_registers.router)
 app.include_router(erp_extra.router)
 app.include_router(erp_reports.router)
 app.include_router(erp_staffatt.router)
+app.include_router(erp_years.router)
+app.include_router(erp_attdash.router)
 app.include_router(erp_more.cron_router)
 
 app.add_middleware(
@@ -207,6 +215,7 @@ async def seed_erp():
     try:
         await db.meta.create_index("name", unique=True)  # two workers cannot both seed
         await erp.seed_sample_data()
+        await erp.migrate_years()
     except Exception as exc:
         logging.getLogger(__name__).error("ERP sample seed: %s", exc)
 

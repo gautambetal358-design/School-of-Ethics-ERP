@@ -4,11 +4,17 @@ import axios from "axios";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api/erp`;
 
+// "" means the current academic year from Settings.
+export const selectedYear = () => window.sessionStorage.getItem("erp_year") || "";
+export const chooseYear = (year, current) => { year && year !== current ? window.sessionStorage.setItem("erp_year", year) : window.sessionStorage.removeItem("erp_year"); window.location.reload(); };
+
 // Every ERP call carries the signed-in user's session token; the server decides what is allowed.
 export function useApi() {
   const { getToken } = useAuth();
   return useCallback(async (method, path, data, config = {}) => {
-    const res = await axios({ method, url: `${API}${path}`, data, ...config, headers: { Authorization: `Bearer ${await getToken()}` } });
+    const year = selectedYear();  // the Academic Year picked in the top bar applies to every screen
+    const params = year && !/[?&]year=/.test(path) ? { year, ...config.params } : config.params;
+    const res = await axios({ method, url: `${API}${path}`, data, ...config, params, headers: { Authorization: `Bearer ${await getToken()}` } });
     return res.data;
   }, [getToken]);
 }

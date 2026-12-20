@@ -17,7 +17,8 @@ const CATEGORIES = ["General", "OBC", "SC", "ST", "VJ/NT", "SBC", "EWS", "Other"
 const DOCS = [["birth_certificate", "Birth Certificate"], ["transfer_certificate", "Transfer Certificate"], ["identity", "Aadhaar / Identity Document"], ["other", "Other Document"]];
 const MAX_MB = 8;
 
-export default function StudentForm() {
+// `lockedYear`: the academic year a new student is saved in (Admissions tabs). Without it the year picked in the top bar is used.
+export default function StudentForm({ lockedYear = "", embedded = false, enquiry = "" }) {
   const { id } = useParams();
   const { meta } = useOutletContext();
   const api = useApi();
@@ -28,10 +29,12 @@ export default function StudentForm() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  const enquiryId = useSearchParams()[0].get("enquiry");
+  const enquiryId = useSearchParams()[0].get("enquiry") || enquiry;
+  const [twin, setTwin] = useState(null);
+  const year = lockedYear || meta.academic_year;
   useEffect(() => {  // coming from the Admissions page: start from the enquiry's details
     if (id || !enquiryId) return;
-    api("get", `/admissions/${enquiryId}`).then((e) => setForm((f) => ({ ...f, enquiry_id: e.id, mobile: e.phone, class_name: e.suggested_class, remarks: `Website enquiry by ${e.name}` }))).catch((err) => toast.error(errorText(err)));
+    api("get", `/admissions/${enquiryId}`).then((e) => { setTwin(e.duplicate); setForm((f) => ({ ...f, enquiry_id: e.id, name: e.student_name || "", father_name: e.name, mobile: e.phone, email: e.email || "", class_name: e.suggested_class, remarks: `${e.source} enquiry ${e.enquiry_no} by ${e.name}` })); }).catch((err) => toast.error(errorText(err)));
   }, [api, id, enquiryId]);
 
   useEffect(() => {
@@ -52,7 +55,8 @@ export default function StudentForm() {
     event.preventDefault();
     setSaving(true);
     try {
-      const student = id ? await api("put", `/students/${id}`, form) : await api("post", "/students", form);
+      const student = id ? await api("put", `/students/${id}`, form) : await api("post", `/students?year=${year}`, { ...form, academic_year: year });
+      if (student.added_year) { toast.success(`${student.added_year} added to the record of ${student.name} (${student.admission_no})`); navigate(`/erp/students/${student.id}`); return; }
       const failed = [];
       for (const [kind, file] of Object.entries(files)) {
         if (!file) continue;
@@ -73,8 +77,10 @@ export default function StudentForm() {
 
   return (
     <form onSubmit={save} data-testid="student-form">
-      <p className="erp-crumbs"><Link to="/erp/students">Students</Link> › {id ? "Edit Student" : "Add Student"}</p>
-      <PageHead icon={UserPlus} title={id ? "Edit Student" : "Add Student"} text={id ? "Update this student's record" : "Register a new student in School of Ethics"} />
+      {!embedded && <><p className="erp-crumbs"><Link to="/erp/students">Students</Link> › {id ? "Edit Student" : "Add Student"}</p>
+        <PageHead icon={UserPlus} title={id ? "Edit Student" : "Add Student"} text={id ? "Update this student's record" : "Register a new student in School of Ethics"} /></>}
+      {!id && <p className={`erp-yearnote ${year !== meta.current_year ? "past" : ""}`} data-testid="student-form-year">Academic Year: <b>{year}</b>{year !== meta.current_year ? " — previous year record. If the admission number already belongs to a student, this year is added to that student's history." : " (current year)"}</p>}
+      {twin && <p className="erp-yearnote past" data-testid="student-form-duplicate">A student named <b>{twin.name}</b> with this phone number already exists (admission no. {twin.admission_no}). <Link className="erp-link" to={`/erp/students/${twin.id}`}>Open that student</Link> instead of saving a second record.</p>}
       <div className="erp-formgrid">
         <Card title="Personal Information" icon={User}>
           <div className="erp-fields">

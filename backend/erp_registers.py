@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 import erp
 from erp import CLASSES, PAYMENT_MODES, PERMS, SECTIONS, fee_context, fee_summary, now_iso, require
 
-router = APIRouter(prefix="/api/erp")
+router = APIRouter(prefix="/api/erp", dependencies=[Depends(erp.use_year)])
 DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
 CLS, SEC = "select:" + "|".join(CLASSES), "select:" + "|".join(SECTIONS)
 
@@ -149,7 +149,7 @@ async def delete_record(key: str, record_id: str, _: dict = Depends(require("reg
 async def attendance_report(class_name: str, section: str, month: str, _: dict = Depends(require("attendance:read"))):
     await erp.check_scope(_, class_name, section)
     """Monthly present/absent count per student (month = YYYY-MM)."""
-    students = await erp.db.students.find({"class_name": class_name, "section": section, "status": {"$ne": "Inactive"}}, {"_id": 0, "id": 1, "name": 1, "roll_no": 1}).sort("roll_no", 1).to_list(500)
+    students = await erp.roster(class_name, section, active_only=True)
     tally: dict = {}
     async for r in erp.db.attendance.find({"student_id": {"$in": [s["id"] for s in students]}, "date": {"$gte": f"{month}-01", "$lte": f"{month}-31"}}, {"_id": 0, "student_id": 1, "status": 1}):
         t = tally.setdefault(r["student_id"], {"P": 0, "A": 0})
@@ -170,10 +170,10 @@ async def _module_rows(key: str, query: dict | None = None) -> list[dict]:
 async def notifications(_: dict = Depends(require("dashboard:read"))):
     db = erp.db
     structures, paid, conc = await fee_context()
-    students = await db.students.find({"status": {"$ne": "Inactive"}}, {"_id": 0, "id": 1, "class_name": 1}).to_list(10000)
+    students = await erp.roster(active_only=True)
     overdue = sum(1 for s in students if fee_summary(structures.get(s["class_name"], []), paid.get(s["id"], 0), conc.get(s["id"], 0))["overdue"] > 0)
     items = [
-        (await db.enquiries.count_documents({"stage": {"$in": [None, "New"]}}), "new website enquiries to follow up", "/erp/admissions"),
+        (await db.enquiries.count_documents({"stage": {"$in": [None, "New"]}, "is_deleted": {"$ne": True}}), "new admission enquiries to follow up", "/erp/admissions"),
         (overdue, "students with overdue fees", "/erp/fees"),
         (len(await _module_rows("leave_requests", {"status": "Pending"})), "leave requests waiting for approval", "/erp/r/leave_requests"),
         (len(await _module_rows("applications", {"status": {"$in": ["Submitted", "Under Review"]}})), "admission applications to review", "/erp/r/applications"),
@@ -187,20 +187,21 @@ async def notifications(_: dict = Depends(require("dashboard:read"))):
 async def reports(_: dict = Depends(require("report:read"))):
     db = erp.db
     months: dict = {}
-    async for p in db.payments.find({}, {"_id": 0, "date": 1, "amount": 1}):
+    year = await erp.active_year()
+    async for p in db.payments.find({"academic_year": year}, {"_id": 0, "date": 1, "amount": 1}):
         months.setdefault(p["date"][:7], {"collected": 0, "expenses": 0})["collected"] += p["amount"]
     for e in await _module_rows("expenses"):
         months.setdefault(e["date"][:7], {"collected": 0, "expenses": 0})["expenses"] += e["amount"] or 0
     structures, paid, conc = await fee_context()
-    students = await db.students.find({"status": {"$ne": "Inactive"}}, {"_id": 0, "id": 1, "class_name": 1}).to_list(10000)
+    students = await erp.roster(active_only=True)
     class_of = {s["id"]: s["class_name"] for s in students}
     outstanding = sum(fee_summary(structures.get(s["class_name"], []), paid.get(s["id"], 0), conc.get(s["id"], 0))["outstanding"] for s in students)
     results: dict = {}
-    async for m in db.marks.find({}, {"_id": 0, "student_id": 1, "exam": 1, "marks": 1, "max_marks": 1}):
+    async for m in db.marks.find({"academic_year": year}, {"_id": 0, "student_id": 1, "exam": 1, "marks": 1, "max_marks": 1}):
         if m["student_id"] in class_of:
             r = results.setdefault((class_of[m["student_id"]], m["exam"]), {"got": 0, "max": 0, "students": set()})
             r["got"] += m["marks"]; r["max"] += m["max_marks"]; r["students"].add(m["student_id"])
-    att = {r["_id"]: r async for r in db.attendance.aggregate([{"$group": {"_id": "$class_name", "p": {"$sum": {"$cond": [{"$eq": ["$status", "P"]}, 1, 0]}}, "n": {"$sum": 1}}}])}
+    att = {r["_id"]: r async for r in db.attendance.aggregate([{"$match": {"academic_year": year}}, {"$group": {"_id": "$class_name", "p": {"$sum": {"$cond": [{"$eq": ["$status", "P"]}, 1, 0]}}, "n": {"$sum": 1}}}])}
     counts = {r["_id"]: r["n"] async for r in db.registers.aggregate([{"$match": {"is_deleted": False}}, {"$group": {"_id": "$module", "n": {"$sum": 1}}}])}
     return {
         "finance": {"months": [{"month": k, **months[k], "net": months[k]["collected"] - months[k]["expenses"]} for k in sorted(months)], "outstanding": outstanding,

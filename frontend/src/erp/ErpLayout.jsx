@@ -5,6 +5,7 @@ import { BookOpen, Settings as SettingsIcon, BarChart3, Briefcase, LayoutGrid, C
 import { Toaster } from "@/components/ui/sonner";
 import { useLoad } from "@/erp/api";
 import { Loading, LOGO } from "@/erp/ui";
+import { chooseYear } from "@/erp/api";
 import { Portal } from "@/erp/Admin";
 import { InstallButton } from "@/erp/Install";
 
@@ -51,6 +52,8 @@ function Shell() {
       <div className="erp-main">
         <header className="erp-top">
           <form onSubmit={search} className="erp-search" style={can("student:read") ? undefined : { visibility: "hidden" }}><Search size={18} /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search students by name, roll or admission no…" data-testid="erp-global-search" /></form>
+          <label className="erp-year" title="Academic year shown on every screen"><span>Academic Year</span>
+            <select value={meta.academic_year} onChange={(e) => chooseYear(e.target.value, meta.current_year)} data-testid="erp-year-select">{meta.years.map((y) => <option key={y} value={y}>{y}{y === meta.current_year ? " (current)" : ""}</option>)}</select></label>
           <InstallButton /><Link to="/" className="erp-site-link" data-testid="erp-view-website">View website</Link>
           <UserButton />
         </header>

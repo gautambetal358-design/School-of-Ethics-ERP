@@ -294,3 +294,27 @@
 .erp-selfie-large { max-width: min(92vw, 520px); max-height: 86vh; border-radius: 18px; }
 #erp-staff-missing .erp-chips, [data-testid="staff-attendance-missing"] .erp-chips { max-width: none; }
 @media (max-width: 560px) { .erp-stamp { padding: 12px; } .erp-stamp b { font-size: 19px; } }
+
+/* Academic year, admissions tabs, attendance dashboard */
+.erp-year { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: var(--muted); } .erp-year select { height: 36px; border-color: #a9d4f7; background: #eaf5ff; color: #0b6cbd; font-weight: 700; }
+.erp-yearnote { margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; background: #eaf5ff; color: #0f4c81; font-size: 13px; } .erp-yearnote.past { background: #fff7ed; color: #9a4b00; border: 1px solid #fed7aa; }
+.erp-yearchips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; } .erp-yearchips button { padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font: inherit; font-size: 12px; font-weight: 700; color: var(--muted); cursor: pointer; } .erp-yearchips button.on { background: var(--p); border-color: var(--p); color: #fff; }
+.erp-tabs { flex-wrap: wrap; } .erp-tabs button.on { background: var(--p); border-color: var(--p); color: #fff; }
+.erp-inline.between { display: flex; justify-content: space-between; margin: 0 0 14px; } .erp-chips.big { max-width: none; } .erp-chips.big span { padding: 6px 12px; font-size: 12px; }
+.erp-actions .go { color: #17803d; background: #e3f8ea; } .erp-actions { align-items: center; }
+.erp-iconbtn { width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 10px; background: #eaf5ff; color: #0f4c81; cursor: pointer; }
+.erp-dl { display: grid; gap: 0; margin: 14px 0 0; } .erp-dl > div { display: grid; grid-template-columns: 150px 1fr; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; } .erp-dl dt { color: var(--muted); font-weight: 600; } .erp-dl dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.erp-kpis.five { grid-template-columns: repeat(5, 1fr); } .erp-kpi.red .erp-kpi-icon { background: #ffe3e8; color: #e11d48; } .erp-kpi.teal { background: #f0fdf9; } .erp-kpi.red { background: #fff5f6; } .erp-kpi.orange { background: #fffaf2; } .erp-kpi.blue { background: #f3f8ff; }
+.erp-grid.att { grid-template-columns: 1.6fr 1fr; margin-bottom: 16px; } .erp-dateinput { height: 42px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; font: inherit; font-weight: 700; color: var(--ink); }
+.erp-status { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; }
+.erp-att-donut { display: grid; grid-template-columns: 170px 1fr; gap: 6px 16px; align-items: center; } .erp-att-donut > b { grid-column: 1 / -1; font-size: 14px; } .erp-att-donut .ring { position: relative; }
+.erp-att-donut .ring > span { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; font-size: 24px; font-weight: 800; color: #0f4c81; pointer-events: none; } .erp-att-donut .ring small { display: block; font-size: 11px; font-weight: 600; color: var(--muted); }
+.erp-att-donut ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 13px; } .erp-att-donut li { display: flex; align-items: center; gap: 8px; } .erp-att-donut li i { width: 10px; height: 10px; border-radius: 50%; } .erp-att-donut li b { margin-left: auto; }
+.erp-cal-nav { display: flex; align-items: center; justify-content: center; gap: 18px; margin-bottom: 10px; } .erp-cal-nav button { width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 50%; background: #eaf5ff; color: #0f4c81; cursor: pointer; } .erp-cal-nav button:disabled { opacity: .35; }
+.erp-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 12px; } .erp-cal .head { font-size: 12px; font-weight: 700; color: var(--muted); text-align: center; padding: 4px 0; }
+.erp-cal button { aspect-ratio: 1; max-height: 44px; justify-self: center; width: 100%; max-width: 44px; border: 0; border-radius: 50%; background: none; font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; transition: background-color .2s, transform .15s; } .erp-cal button:hover:not(:disabled) { transform: scale(1.08); }
+.erp-cal button.good { background: #d8f5e1; color: #17803d; } .erp-cal button.warn { background: #ffeccc; color: #b86200; } .erp-cal button.bad { background: #ffd9df; color: #c0263f; } .erp-cal button.on { background: var(--p); color: #fff; border-radius: 12px; } .erp-cal button:disabled { color: #b6c4d2; cursor: default; }
+.erp-feed { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; font-size: 13px; } .erp-feed li { display: grid; grid-template-columns: 18px 1fr auto; gap: 10px; align-items: start; } .erp-feed svg { color: #16a34a; margin-top: 2px; } .erp-feed small { color: var(--muted); white-space: nowrap; }
+@media (max-width: 1200px) { .erp-kpis.five { grid-template-columns: repeat(3, 1fr); } .erp-grid.att { grid-template-columns: 1fr; } }
+@media (max-width: 980px) { .erp-year span { display: none; } .erp-year select { height: 34px; padding: 0 6px; font-size: 12px; color: #0b6cbd; } }
+@media (max-width: 700px) { .erp-kpis.five { grid-template-columns: 1fr 1fr; } .erp-att-donut { grid-template-columns: 1fr; justify-items: center; } .erp-att-donut ul { width: 100%; } .erp-dl > div { grid-template-columns: 110px 1fr; } }

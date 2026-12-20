@@ -16,7 +16,7 @@ import erp
 from erp import CLASSES, IST, fee_context, fee_summary, require, today
 from erp_registers import SPEC, _fields
 
-router = APIRouter(prefix="/api/erp")
+router = APIRouter(prefix="/api/erp", dependencies=[Depends(erp.use_year)])
 FONTS = Path(__file__).parent / "fonts"
 _DATE_PATTERN = r"^(\d{4}-\d{2}-\d{2})?$"
 ORDER = {c: i for i, c in enumerate(CLASSES)}
@@ -32,9 +32,7 @@ def _in_range(value: str, f: dict) -> bool:
 
 
 async def _students(f: dict, extra: dict | None = None) -> list[dict]:
-    rows = await erp.db.students.find({**_class_query(f), **(extra or {})}, {"_id": 0}).to_list(10000)
-    rows.sort(key=lambda s: (ORDER.get(s["class_name"], 99), s["section"], s.get("roll_no", "")))
-    return rows
+    return await erp.roster(f["class_name"], f["section"], active_only=bool(extra))
 
 
 def _cls(s: dict) -> str:
@@ -54,14 +52,14 @@ async def register_report(f):
 
 
 async def enquiries_report(f):
-    rows = await erp.db.enquiries.find({}, {"_id": 0}).sort("created_at", -1).to_list(5000)
+    rows = await erp.db.enquiries.find({"is_deleted": {"$ne": True}}, {"_id": 0}).sort("created_at", -1).to_list(5000)
     return ["Received", "Parent / Guardian", "Phone", "Class Asked", "Message", "Stage", "Note"], [
         [r["created_at"][:10], r["name"], r.get("phone"), r.get("programme"), r.get("message"), r.get("stage") or "New", r.get("note")] for r in rows if _in_range(r["created_at"], f)]
 
 
 async def payments_report(f):
     people = {s["id"]: s for s in await _students(f)}
-    rows = await erp.db.payments.find({}, {"_id": 0}).sort("date", -1).to_list(20000)
+    rows = await erp.db.payments.find({"academic_year": await erp.active_year()}, {"_id": 0}).sort("date", -1).to_list(20000)
     out = [[p["receipt_no"], p["date"], people[p["student_id"]]["admission_no"], people[p["student_id"]]["name"], _cls(people[p["student_id"]]), p["mode"], p.get("reference"), p["amount"], p.get("collected_by")]
            for p in rows if p["student_id"] in people and _in_range(p["date"], f)]
     return ["Receipt No.", "Date", "Admission No.", "Student", "Class", "Mode", "Reference", "Amount", "Collected By"], out
@@ -84,7 +82,7 @@ async def defaulters_report(f):
 
 
 async def concessions_report(f):
-    rows = await erp.db.concessions.find({"is_deleted": False}, {"_id": 0}).sort("created_at", -1).to_list(5000)
+    rows = await erp.db.concessions.find({"is_deleted": False, "academic_year": await erp.active_year()}, {"_id": 0}).sort("created_at", -1).to_list(5000)
     return ["Date", "Admission No.", "Student", "Class", "Reason", "Amount", "Approved By"], [
         [r["date"], r.get("admission_no"), r.get("student_name"), r.get("class_label"), r.get("reason"), r["amount"], r.get("approved_by")] for r in rows if _in_range(r["date"], f)]
 
@@ -93,7 +91,7 @@ async def attendance_report(f):
     students = await _students(f, {"status": {"$ne": "Inactive"}})
     day = {**({"$gte": f["date_from"]} if f["date_from"] else {}), **({"$lte": f["date_to"]} if f["date_to"] else {})}
     tally: dict = {}
-    async for r in erp.db.attendance.find({"student_id": {"$in": [s["id"] for s in students]}, **({"date": day} if day else {})}, {"_id": 0, "student_id": 1, "status": 1}):
+    async for r in erp.db.attendance.find({"academic_year": await erp.active_year(), "student_id": {"$in": [s["id"] for s in students]}, **({"date": day} if day else {})}, {"_id": 0, "student_id": 1, "status": 1}):
         tally.setdefault(r["student_id"], {"P": 0, "A": 0})[r["status"]] += 1
     out = []
     for s in students:
@@ -105,7 +103,7 @@ async def attendance_report(f):
 
 async def marks_report(f):
     people = {s["id"]: s for s in await _students(f)}
-    rows = await erp.db.marks.find({"student_id": {"$in": list(people)}}, {"_id": 0}).sort([("exam", 1), ("subject", 1)]).to_list(50000)
+    rows = await erp.db.marks.find({"academic_year": await erp.active_year(), "student_id": {"$in": list(people)}}, {"_id": 0}).sort([("exam", 1), ("subject", 1)]).to_list(50000)
     rows.sort(key=lambda m: (ORDER.get(people[m["student_id"]]["class_name"], 99), people[m["student_id"]]["section"], m["exam"], people[m["student_id"]]["name"], m["subject"]))
     return ["Class", "Exam", "Admission No.", "Student", "Subject", "Marks", "Maximum", "Percent"], [
         [_cls(people[m["student_id"]]), m["exam"], people[m["student_id"]]["admission_no"], people[m["student_id"]]["name"], m["subject"], m["marks"], m["max_marks"],
@@ -280,7 +278,7 @@ async def export_report(key: str, fmt: str = Query(pattern="^(xlsx|pdf)$"), clas
         head, rows = await register_rows(key[9:], f)
     else:
         raise HTTPException(status_code=404, detail="Unknown report")
-    parts = [f"Generated on {today()}", f"{len(rows)} records"]
+    parts = [f"Academic year {await erp.active_year()}", f"Generated on {today()}", f"{len(rows)} records"]
     if f["class_name"]:
         parts.append(f"Class: {f['class_name']}{' - ' + section if section else ''}")
     if date_from or date_to:

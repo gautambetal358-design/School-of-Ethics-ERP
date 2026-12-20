@@ -105,7 +105,7 @@ export function MyAttendance() {
         </Card>
       )}
       <Card title="My Last 30 Days" className="flush" testid="my-attendance-history">
-        {data.recent.length ? <div className="erp-tablewrap"><table className="erp-table"><thead><tr><th>Date</th><th>Check In</th><th>Check Out</th></tr></thead>
+        {data.recent.length ? <div className="erp-table-wrap"><table className="erp-table"><thead><tr><th>Date</th><th>Check In</th><th>Check Out</th></tr></thead>
           <tbody>{data.recent.map((r) => <tr key={r.id}><td>{shortDate(r.date)}</td><td>{clock(r.in.time)}</td><td>{r.out ? clock(r.out.time) : "—"}</td></tr>)}</tbody></table></div> : <Empty>No attendance marked yet.</Empty>}
       </Card>
     </div>
@@ -188,7 +188,7 @@ export function StaffAttendance() {
         <input type="date" value={range.date_to} min={range.date_from} max={todayIso()} onChange={set("date_to")} data-testid="staff-attendance-to" />
       </div>
       <Card className="flush" title={`${data.rows.length} attendance record${data.rows.length === 1 ? "" : "s"}`} testid="staff-attendance-card">
-        {data.rows.length ? <div className="erp-tablewrap"><table className="erp-table" data-testid="staff-attendance-table"><thead><tr><th>Date</th><th>Name</th><th>Check In</th><th>Check Out</th></tr></thead>
+        {data.rows.length ? <div className="erp-table-wrap"><table className="erp-table" data-testid="staff-attendance-table"><thead><tr><th>Date</th><th>Name</th><th>Check In</th><th>Check Out</th></tr></thead>
           <tbody>{data.rows.map((r) => <tr key={r.id} data-testid={`staff-attendance-row-${r.id}`}><td>{shortDate(r.date)}</td><td><b>{r.name}</b><small style={{ display: "block" }}>{[r.employee_no, r.designation || (r.role === "teacher" ? "Teacher" : "Office staff")].filter(Boolean).join(" · ")}</small></td><StampCell row={r} kind="in" /><StampCell row={r} kind="out" /></tr>)}</tbody></table></div>
           : <Empty>No one has marked attendance for these dates.</Empty>}
       </Card>
@@ -196,7 +196,7 @@ export function StaffAttendance() {
       <div className="erp-grid two">
         <CampusCard campus={data.campus} reload={reload} />
         <Card title="Registered Faces" icon={ScanFace} className="flush" testid="faces-card">
-          {data.people.length ? <div className="erp-tablewrap"><table className="erp-table"><thead><tr><th>Person</th><th>Face</th><th /></tr></thead>
+          {data.people.length ? <div className="erp-table-wrap"><table className="erp-table"><thead><tr><th>Person</th><th>Face</th><th /></tr></thead>
             <tbody>{data.people.map((p) => <tr key={p.user_id}><td><b>{p.name || p.email}</b><small style={{ display: "block" }}>{p.email}</small></td>
               <td>{p.face_registered_at ? <div className="erp-stampcell" style={{ minWidth: 0 }}><Photo path={`/staff-attendance/faces/${p.user_id}/photo`} alt={`${p.name || p.email} registered face`} /><small>since {shortDate(p.face_registered_at)}</small></div> : <span className="erp-badge on-hold">Not registered</span>}</td>
               <td>{p.face_registered_at && <button className="erp-btn ghost" onClick={() => reset(p)} data-testid={`face-reset-${p.user_id}`}>Reset</button>}</td></tr>)}</tbody></table></div>

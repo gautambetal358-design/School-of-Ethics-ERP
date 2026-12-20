@@ -90,6 +90,8 @@ export const content = {
     },
     form: {
       title: "Request an enquiry",
+      student: "Student Name",
+      studentPlaceholder: "Child's full name",
       name: "Parent / Guardian Name",
       namePlaceholder: "Your name",
       phone: "Phone Number",
@@ -201,6 +203,8 @@ export const content = {
     },
     form: {
       title: "चौकशी नोंदवा",
+      student: "विद्यार्थ्याचे नाव",
+      studentPlaceholder: "मुलाचे / मुलीचे पूर्ण नाव",
       name: "पालकांचे नाव",
       namePlaceholder: "तुमचे नाव",
       phone: "फोन नंबर",

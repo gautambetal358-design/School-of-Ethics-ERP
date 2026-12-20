@@ -5,6 +5,7 @@ import { BarChart3, CheckCircle2, Download, Eye, GraduationCap, PauseCircle, Pen
 import { toast } from "sonner";
 import { downloadCsv, errorText, useApi, useLoad } from "@/erp/api";
 import { ActivitiesCard, QuickActions } from "@/erp/Admin";
+import { AllYearsSearch } from "@/erp/Promotion";
 import { Badge, Card, Empty, Kpi, Loading, PageHead, Photo } from "@/erp/ui";
 
 const COLORS = ["#1583d8", "#3b82f6", "#22b8a7", "#f59e42", "#ec4899", "#38bdf8", "#06b6d4", "#84cc16"];
@@ -34,6 +35,7 @@ export default function Students() {
     <div data-testid="erp-students">
       <PageHead icon={Users} title="Student Management" text="Manage student records and academic details">
         <button className="erp-btn ghost" onClick={exportList} data-testid="students-export-button"><Download size={16} /> Export List</button>
+        {can("promotion:manage") && <Link className="erp-btn ghost" to="/erp/promotion" data-testid="students-promotion-link">Results &amp; Promotion</Link>}
         <Link className="erp-btn" to="/erp/students/new" data-testid="add-student-button"><UserPlus size={16} /> Add New Student</Link>
       </PageHead>
       <div className="erp-kpis four">
@@ -47,6 +49,7 @@ export default function Students() {
         {select("class_name", "All Classes", meta.classes)}{select("section", "All Sections", meta.sections)}{select("status", "All Status", meta.statuses)}
         <button className="erp-btn" type="submit" data-testid="students-search-button">Search</button>
       </form>
+      <p className={`erp-yearnote ${meta.academic_year !== meta.current_year ? "past" : ""}`} data-testid="students-year-note">Showing academic year <b>{meta.academic_year}</b>{meta.academic_year === meta.current_year ? " (current)" : " — class, section and roll number are as they were in that year"}. Change it with the Academic Year box at the top.</p>
       <Card className="flush" testid="students-table-card">
         {data.students.length ? <div className="erp-table-wrap"><table className="erp-table" data-testid="students-table">
           <thead><tr><th>#</th><th>Student</th><th>Class &amp; Section</th><th>Roll No.</th><th>Contact</th><th>Status</th><th>Actions</th></tr></thead>
@@ -66,6 +69,7 @@ export default function Students() {
         </table></div> : <Empty>No students match these filters.</Empty>}
       </Card>
       <div className="erp-grid two"><ActivitiesCard /><QuickActions students={data.students} onExport={exportList} reload={reload} query={new URLSearchParams(filters.filter(([k]) => k !== "q" && k !== "status")).toString()} /></div>
+      <AllYearsSearch />
       <Card title="Class-wise Student Distribution" icon={BarChart3} testid="students-distribution">
         {data.distribution.length ? <div className="erp-dist">
           <div className="erp-donut"><ResponsiveContainer width="100%" height={210}><PieChart><Pie data={data.distribution} dataKey="count" nameKey="class_name" innerRadius={62} outerRadius={92} paddingAngle={2}>{data.distribution.map((d, i) => <Cell key={d.class_name} fill={COLORS[i % COLORS.length]} />)}</Pie><Tooltip /></PieChart></ResponsiveContainer><div className="erp-donut-center"><b>{data.stats.total}</b><span>Total</span></div></div>

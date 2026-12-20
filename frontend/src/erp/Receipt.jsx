@@ -59,7 +59,7 @@ export default function Receipt() {
   const { data: settings } = useLoad("/settings");
   if (!data || !settings) return <Loading error={error} />;
   const { payment: p, student: s, fees } = data;
-  const copy = { p, s, fees, year: settings.academic_year };
+  const copy = { p, s, fees, year: data.academic_year || settings.academic_year };
   return (
     <div data-testid="erp-receipt">
       <p className="erp-crumbs no-print"><Link to="/erp/fees">Fees &amp; Finance</Link> › <Link to={`/erp/students/${s.id}/fees`}>{s.name}</Link> › Fee Receipt</p>

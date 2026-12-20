@@ -14,7 +14,7 @@ from erp import (CLASSES, IST, PAYMENT_MODES, SECTIONS, STATUSES, StudentIn, _ch
                  get_student, log_activity, next_number, now_iso, profile_data, require, today, verified_emails)
 from storage import APP_NAME, MIME_TYPES, put_object
 
-router = APIRouter(prefix="/api/erp")
+router = APIRouter(prefix="/api/erp", dependencies=[Depends(erp.use_year)])
 LETTERHEAD_KINDS = ["leaving", "bonafide", "noc", "other"]
 DEFAULT_SETTINGS = {"upi_id": "", "upi_name": "School of Ethics", "academic_year": "2026-2027", "letterhead_file_id": ""}
 
@@ -33,7 +33,7 @@ async def get_settings() -> dict:
 class SettingsIn(BaseModel):
     upi_id: str = Field(default="", max_length=80, pattern=r"^([\w.\-]+@[\w.\-]+)?$")
     upi_name: str = Field(default="School of Ethics", max_length=80)
-    academic_year: str = Field(min_length=4, max_length=12)
+    academic_year: str = Field(pattern=r"^\d{4}-\d{4}$")
 
 
 @router.get("/settings")
@@ -118,15 +118,11 @@ async def import_students(body: ImportIn, member: dict = Depends(require("studen
         except HTTPException as exc:
             errors.append(f"Row {line}: {exc.detail}")
             continue
-        data.pop("enquiry_id")
-        data["admission_no"] = data["admission_no"] or f"SOE{datetime.now(IST).year}/{await next_number('admission'):04d}"
-        student = {"id": str(uuid.uuid4()), **data, "admission_date": data["admission_date"] or today(), "photo_file_id": "",
-                   "is_sample": False, "created_by": member["user_id"], "created_at": now_iso()}
         try:
-            await erp.db.students.insert_one(student)
+            await erp.admit_student(data, member)
             created += 1
-        except DuplicateKeyError:
-            errors.append(f"Row {line}: admission number {data['admission_no']} is already used")
+        except HTTPException as exc:
+            errors.append(f"Row {line}: {exc.detail}")
     if created:
         await log_activity("student", f"{created} students imported from a file")
     return {"created": created, "errors": errors}
@@ -175,13 +171,13 @@ async def record_certificate(student_id: str, body: CertificateIn, member: dict 
 # ---------- Payments lists, paid students, concessions ----------
 @router.get("/payments")
 async def list_payments(date_from: str = "", date_to: str = "", mode: str = "", _: dict = Depends(require("fee:read"))):
-    query: dict = {}
+    query: dict = {"academic_year": await erp.active_year()}
     if date_from or date_to:
         query["date"] = {**({"$gte": date_from} if date_from else {}), **({"$lte": date_to} if date_to else {})}
     if mode in PAYMENT_MODES:
         query["mode"] = mode
     payments = await erp.db.payments.find(query, {"_id": 0}).sort("date", -1).to_list(5000)
-    people = {s["id"]: s async for s in erp.db.students.find({"id": {"$in": list({p["student_id"] for p in payments})}}, {"_id": 0, "id": 1, "name": 1, "class_name": 1, "section": 1, "admission_no": 1})}
+    people = {s["id"]: s for s in await erp.roster()}
     rows = [{**p, "student_name": people.get(p["student_id"], {}).get("name", "(deleted)"), "admission_no": people.get(p["student_id"], {}).get("admission_no", ""),
              "class_label": "{class_name} - {section}".format(**people[p["student_id"]]) if p["student_id"] in people else ""} for p in payments]
     return {"payments": rows, "total": sum(p["amount"] for p in payments)}
@@ -191,7 +187,8 @@ async def list_payments(date_from: str = "", date_to: str = "", mode: str = "", 
 async def paid_students(_: dict = Depends(require("fee:read"))):
     structures, paid, conc = await fee_context()
     rows = []
-    async for s in erp.db.students.find({"status": {"$ne": "Inactive"}}, {"_id": 0, "id": 1, "name": 1, "class_name": 1, "section": 1, "admission_no": 1, "mobile": 1}):
+    for s in await erp.roster(active_only=True):
+        s = {k: s.get(k, "") for k in ("id", "name", "class_name", "section", "admission_no", "mobile")}
         f = fee_summary(structures.get(s["class_name"], []), paid.get(s["id"], 0), conc.get(s["id"], 0))
         if f["total"] and not f["outstanding"]:
             rows.append({**s, "total": f["total"], "paid": f["paid"], "concession": f["concession"]})
@@ -206,7 +203,7 @@ class ConcessionIn(BaseModel):
 
 @router.get("/concessions")
 async def list_concessions(_: dict = Depends(require("fee:read"))):
-    return await erp.db.concessions.find({"is_deleted": False}, {"_id": 0}).sort("created_at", -1).to_list(2000)
+    return await erp.db.concessions.find({"is_deleted": False, "academic_year": await erp.active_year()}, {"_id": 0}).sort("created_at", -1).to_list(2000)
 
 
 @router.post("/concessions")
@@ -214,12 +211,16 @@ async def add_concession(body: ConcessionIn, member: dict = Depends(require("con
     student = await erp.db.students.find_one({"admission_no": body.admission_no.strip()}, {"_id": 0})
     if not student:
         raise HTTPException(status_code=404, detail="No student has that admission number")
-    outstanding = (await profile_data(student))["fees"]["outstanding"]
+    year = await erp.active_year()
+    student = await erp.student_in_year(student, year)
+    if not student:
+        raise HTTPException(status_code=409, detail=f"This student was not enrolled in {year}")
+    outstanding = (await profile_data(student, year))["fees"]["outstanding"]
     if body.amount > outstanding:
         raise HTTPException(status_code=409, detail=f"Concession is more than the outstanding balance of ₹{outstanding:,.0f}")
     record = {"id": str(uuid.uuid4()), "student_id": student["id"], "student_name": student["name"], "admission_no": student["admission_no"],
               "class_label": f"{student['class_name']} - {student['section']}", "amount": body.amount, "reason": body.reason,
-              "approved_by": member.get("name") or member.get("email", ""), "date": today(), "is_deleted": False, "created_at": now_iso()}
+              "approved_by": member.get("name") or member.get("email", ""), "date": today(), "academic_year": year, "is_deleted": False, "created_at": now_iso()}
     await erp.db.concessions.insert_one(record.copy())
     await log_activity("fee", f"Fee concession of ₹{body.amount:,.0f} given to {student['name']}", student["id"])
     return record

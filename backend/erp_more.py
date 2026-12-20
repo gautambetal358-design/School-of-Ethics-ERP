@@ -18,9 +18,10 @@ from email_service import send_email
 from erp import CLASSES, IST, SECTIONS, fee_context, fee_summary, log_activity, next_number, now_iso, require
 
 logger = logging.getLogger(__name__)
-router = APIRouter(prefix="/api/erp")
+router = APIRouter(prefix="/api/erp", dependencies=[Depends(erp.use_year)])
 cron_router = APIRouter(prefix="/api/cron")
-STAGES = ["New", "Contacted", "Visited", "Admitted", "Closed"]
+STAGES = ["New", "Contacted", "Converted", "Rejected"]
+SOURCES = ["Website", "App", "Survey", "School Level"]
 REMINDER_DAYS = 3
 
 
@@ -95,7 +96,7 @@ async def delete_staff(staff_id: str, _: dict = Depends(require("staffmember:del
 
 # ---------- Admissions pipeline (website enquiries) ----------
 _DEVANAGARI = str.maketrans("०१२३४५६७८९", "0123456789")
-_ENQUIRY_FIELDS = {"_id": 0, "id": 1, "name": 1, "phone": 1, "programme": 1, "message": 1, "created_at": 1, "stage": 1, "note": 1, "student_id": 1}
+_ENQUIRY_FIELDS = {"_id": 0, "id": 1, "enquiry_no": 1, "name": 1, "student_name": 1, "reference_name": 1, "source": 1, "email": 1, "phone": 1, "programme": 1, "message": 1, "created_at": 1, "stage": 1, "note": 1, "student_id": 1}
 
 
 def suggested_class(programme: str) -> str:
@@ -104,21 +105,51 @@ def suggested_class(programme: str) -> str:
 
 
 def _enquiry(doc: dict) -> dict:
-    return {"message": "", "note": "", "student_id": "", **doc, "stage": doc.get("stage") or "New", "suggested_class": suggested_class(doc.get("programme", ""))}
+    return {"message": "", "note": "", "student_id": "", "enquiry_no": "", "student_name": "", "reference_name": "", "source": "Website", "email": "", **doc, "stage": doc.get("stage") or "New", "suggested_class": suggested_class(doc.get("programme", ""))}
 
 
 @router.get("/admissions")
 async def list_admissions(_: dict = Depends(require("admission:read"))):
-    rows = [_enquiry(d) for d in await erp.db.enquiries.find({}, _ENQUIRY_FIELDS).sort("created_at", -1).to_list(2000)]
-    return {"stages": STAGES, "enquiries": rows, "counts": {s: sum(1 for r in rows if r["stage"] == s) for s in STAGES}}
+    rows = [_enquiry(d) for d in await erp.db.enquiries.find({"is_deleted": {"$ne": True}}, _ENQUIRY_FIELDS).sort("created_at", -1).to_list(2000)]
+    return {"stages": STAGES, "sources": SOURCES, "enquiries": rows, "counts": {s: sum(1 for r in rows if r["stage"] == s) for s in STAGES}}
 
 
 @router.get("/admissions/{enquiry_id}")
 async def read_admission(enquiry_id: str, _: dict = Depends(require("admission:read"))):
-    doc = await erp.db.enquiries.find_one({"id": enquiry_id}, _ENQUIRY_FIELDS)
+    doc = await erp.db.enquiries.find_one({"id": enquiry_id, "is_deleted": {"$ne": True}}, _ENQUIRY_FIELDS)
     if not doc:
         raise HTTPException(status_code=404, detail="Enquiry not found")
-    return _enquiry(doc)
+    twin = await erp.find_duplicate(doc.get("student_name") or "", doc.get("phone", "")) if doc.get("student_name") else None
+    return {**_enquiry(doc), "duplicate": twin and {"id": twin["id"], "name": twin["name"], "admission_no": twin["admission_no"]}}
+
+
+class EnquiryIn(BaseModel):
+    name: str = Field(min_length=2, max_length=100)  # parent / guardian
+    student_name: str = Field(default="", max_length=120)
+    phone: str = Field(min_length=5, max_length=30)
+    email: str = Field(default="", max_length=160)
+    programme: str = Field(min_length=2, max_length=100)
+    source: str = "School Level"
+    reference_name: str = Field(default="", max_length=120)
+    message: str = Field(default="", max_length=1200)
+
+
+@router.post("/admissions")
+async def add_enquiry(body: EnquiryIn, member: dict = Depends(require("admission:write"))):
+    if body.source not in SOURCES:
+        raise HTTPException(status_code=422, detail="Unknown enquiry source")
+    doc = {"id": str(uuid.uuid4()), "enquiry_no": f"ENQ-{await next_number('enquiry'):04d}", **body.model_dump(), "stage": "New", "note": "",
+           "added_by": member["user_id"], "created_at": now_iso()}
+    await erp.db.enquiries.insert_one(doc.copy())
+    return _enquiry({k: v for k, v in doc.items() if k in _ENQUIRY_FIELDS})
+
+
+@router.delete("/admissions/{enquiry_id}")
+async def delete_enquiry(enquiry_id: str, member: dict = Depends(require("admission:write"))):
+    done = await erp.db.enquiries.update_one({"id": enquiry_id, "is_deleted": {"$ne": True}}, {"$set": {"is_deleted": True, "deleted_by": member["user_id"], "deleted_at": now_iso()}})
+    if not done.matched_count:
+        raise HTTPException(status_code=404, detail="Enquiry not found")
+    return {"deleted": True}
 
 
 class StageIn(BaseModel):
@@ -130,7 +161,9 @@ class StageIn(BaseModel):
 async def update_admission(enquiry_id: str, body: StageIn, _: dict = Depends(require("admission:write"))):
     if body.stage not in STAGES:
         raise HTTPException(status_code=422, detail="Unknown stage")
-    done = await erp.db.enquiries.update_one({"id": enquiry_id}, {"$set": {"stage": body.stage, "note": body.note}})
+    if body.stage == "Converted":
+        raise HTTPException(status_code=422, detail="An enquiry becomes Converted when its student is saved")
+    done = await erp.db.enquiries.update_one({"id": enquiry_id, "is_deleted": {"$ne": True}, "student_id": {"$in": ["", None]}}, {"$set": {"stage": body.stage, "note": body.note}})
     if not done.matched_count:
         raise HTTPException(status_code=404, detail="Enquiry not found")
     return {"id": enquiry_id, "stage": body.stage, "note": body.note}
@@ -157,7 +190,7 @@ async def send_fee_reminders() -> dict:
     db = erp.db
     target = (datetime.now(IST).date() + timedelta(days=REMINDER_DAYS)).isoformat()
     structures, paid, conc = await fee_context()
-    students = await db.students.find({"status": {"$ne": "Inactive"}, "email": {"$nin": ["", None]}}, {"_id": 0}).to_list(10000)
+    students = [s for s in await erp.roster(active_only=True) if s.get("email")]
     sent = failed = 0
     for s in students:
         for due in fee_summary(structures.get(s["class_name"], []), paid.get(s["id"], 0), conc.get(s["id"], 0))["dues"]:
