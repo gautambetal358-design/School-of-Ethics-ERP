@@ -495,3 +495,19 @@
 .ap-navy .erp-top > .erp-search, .ap-navy .erp-top > .erp-year, .ap-navy .erp-top > .erp-install, .ap-navy .erp-top > .erp-site-link { display: none !important; }
 .ap-navy .ap-tiles { grid-template-columns: repeat(3, 1fr); gap: 10px; } .ap-navy .ap-tiles > * { padding: 16px 6px; font-size: 12.5px; border-radius: 16px; } .ap-navy .erp-content { padding-bottom: 24px; } .ap-navy .erp-main > .ap-footer { margin-top: 8px; }
 .erp-notifs a.cert { border-color: #f6b81a; background: #fff8e1; }
+
+/* Teacher phone app: inner screens (title in the top bar, segmented tabs, summary ring) */
+.ap-page-title { flex: 1; min-width: 0; color: #fff; font-size: 17px; font-weight: 800; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ap-navy .erp-pagehead-icon, .ap-navy .erp-pagehead-text h1, .ap-navy .erp-crumbs { display: none; } .ap-navy .erp-pagehead { margin-bottom: 14px; gap: 10px; } .ap-navy .erp-pagehead-text p { margin: 0; font-size: 13px; }
+.ap-navy .erp-pagehead-actions:empty { display: none; } .ap-navy .erp-pagehead-actions, .ap-navy .erp-pagehead-actions > * { width: 100%; }
+.ap-navy .erp-tabs { gap: 4px; padding: 5px; border-radius: 16px; background: #dfe6f6; flex-wrap: nowrap; overflow-x: auto; }
+.ap-navy .erp-tabs > * { flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 12px; border: 0; border-radius: 12px; background: transparent; color: #586b90; font-size: 13.5px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.ap-navy .erp-tabs button.on, .ap-navy .erp-tabs button.active { background: #fff; color: var(--p2); box-shadow: 0 3px 10px rgba(12, 35, 96, .14); border-bottom: 3px solid var(--gold); }
+.ap-navy .erp-card { border-radius: 18px; } .ap-navy .erp-filters select, .ap-navy .erp-filters input { border-radius: 12px; } .ap-navy .erp-btn:not(.ghost):not(.sm) { background: linear-gradient(180deg, #1c459c, #0c2360); border-color: #0c2360; border-radius: 14px; }
+.ap-navy .ap-list li { border-radius: 14px; }
+.ap-donut { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; } .ap-donut h3 { margin: 0 0 8px; font-size: 15px; } .ap-donut ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; min-width: 180px; }
+.ap-donut li { display: flex; align-items: center; gap: 8px; font-size: 14px; } .ap-donut li b { margin-left: auto; } .ap-donut li i { width: 11px; height: 11px; border-radius: 50%; } .ap-donut i.g { background: #22c55e; } .ap-donut i.r { background: #f97316; } .ap-donut i.b { background: #3b82f6; }
+.ap-ring { width: 118px; height: 118px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(#22c55e calc(var(--pct) * 1%), #e5eaf5 0); } .ap-ring b { width: 90px; height: 90px; border-radius: 50%; display: grid; place-items: center; background: #fff; font-size: 26px; font-weight: 800; color: var(--ink); }
+@media (max-width: 700px) { .ap-donut { justify-content: center; text-align: left; } }
+.erp-tabs a { display: inline-flex; align-items: center; height: 40px; padding: 0 18px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font-weight: 700; color: var(--muted); text-decoration: none; }
+.ap-navy .erp-tabs a { border: 0; background: transparent; border-radius: 12px; }

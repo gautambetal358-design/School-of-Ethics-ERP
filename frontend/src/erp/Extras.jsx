@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useOutletContext, useParams } from "react-router-dom";
 import { CalendarCheck, Download, Printer } from "lucide-react";
-import { downloadCsv, shortDate, todayIso, useLoad } from "@/erp/api";
+import { classOptions, downloadCsv, sectionOptions, shortDate, todayIso, useLoad } from "@/erp/api";
 import { Card, Empty, Loading, LOGO, PageHead, Photo, SchoolHead, ClassOptions } from "@/erp/ui";
 
 const grade = (pct) => (pct >= 90 ? "A+" : pct >= 80 ? "A" : pct >= 70 ? "B+" : pct >= 60 ? "B" : pct >= 50 ? "C" : pct >= 35 ? "D" : "E");
@@ -56,19 +56,28 @@ export function ReportCard() {
 }
 
 export function AttendanceReport() {
-  const { meta } = useOutletContext();
-  const [pick, setPick] = useState({ class_name: "Class 1", section: "A", month: todayIso().slice(0, 7) });
+  const { meta, can } = useOutletContext();
+  const first = classOptions(meta)[0] || "Class 1";
+  const [pick, setPick] = useState({ class_name: first, section: sectionOptions(meta, first)[0] || "A", month: todayIso().slice(0, 7) });
   const { data, error } = useLoad(`/attendance/report?${new URLSearchParams(pick)}`);
-  const set = (k) => (e) => setPick({ ...pick, [k]: e.target.value });
+  const set = (k) => (e) => setPick({ ...pick, [k]: e.target.value, ...(k === "class_name" ? { section: sectionOptions(meta, e.target.value)[0] } : {}) });
+  const present = data ? data.rows.reduce((n, r) => n + r.present, 0) : 0;
+  const absent = data ? data.rows.reduce((n, r) => n + r.absent, 0) : 0;
+  const percent = present + absent ? Math.round((present * 100) / (present + absent)) : null;
   return (
     <div data-testid="erp-attendance-report">
       <p className="erp-crumbs"><Link to="/erp/attendance">Attendance</Link> › Monthly Report</p>
       <PageHead icon={CalendarCheck} title="Monthly Attendance Report" text="Present and absent days per student">
         {data && <button className="erp-btn ghost" onClick={() => downloadCsv(`attendance-${pick.month}.csv`, [["Roll No", "Student", "Present", "Absent", "%"], ...data.rows.map((r) => [r.roll_no, r.name, r.present, r.absent, r.percent ?? ""])])} data-testid="attendance-report-export"><Download size={16} /> Export</button>}
       </PageHead>
+      {can("selfattendance:mark") && <div className="erp-tabs" role="tablist"><button role="tab" className="on" data-testid="report-tab-student">Student</button><Link role="tab" to="/erp/my-attendance" data-testid="report-tab-teacher">My Attendance</Link></div>}
       <div className="erp-filters"><input type="month" value={pick.month} onChange={set("month")} data-testid="report-month-input" />
-        <select value={pick.class_name} onChange={set("class_name")} data-testid="report-class-select"><ClassOptions meta={meta} /></select>
-        <select value={pick.section} onChange={set("section")} data-testid="report-section-select">{meta.sections.map((s) => <option key={s}>{s}</option>)}</select></div>
+        <select value={pick.class_name} onChange={set("class_name")} data-testid="report-class-select"><ClassOptions meta={meta} only={classOptions(meta)} /></select>
+        <select value={pick.section} onChange={set("section")} data-testid="report-section-select">{sectionOptions(meta, pick.class_name).map((s) => <option key={s}>{s}</option>)}</select></div>
+      {data && <Card testid="attendance-report-summary"><div className="ap-donut">
+        <div className="ap-ring" style={{ "--pct": percent ?? 0 }}><b data-testid="attendance-report-percent">{percent === null ? "—" : `${percent}%`}</b></div>
+        <div><h3>Class Attendance ({pick.class_name} - {pick.section})</h3>
+          <ul><li><i className="g" />Present days<b>{present}</b></li><li><i className="r" />Absent days<b>{absent}</b></li><li><i className="b" />Students<b>{data.rows.length}</b></li></ul></div></div></Card>}
       {!data ? <Loading error={error} /> : <Card className="flush" testid="attendance-report-card">
         {data.rows.length ? <div className="erp-table-wrap"><table className="erp-table" data-testid="attendance-report-table"><thead><tr><th>Roll No.</th><th>Student</th><th>Present</th><th>Absent</th><th>Attendance</th></tr></thead>
           <tbody>{data.rows.map((r) => <tr key={r.id}><td>{r.roll_no || "—"}</td><td>{r.name}</td><td>{r.present}</td><td>{r.absent}</td><td>{r.percent === null ? "Not marked" : `${r.percent}%`}</td></tr>)}</tbody></table></div> : <Empty>No students in this class and section.</Empty>}

@@ -10,7 +10,7 @@ from starlette.concurrency import run_in_threadpool
 
 import erp
 from erp import IN_ENV, current_member, fee_context, fee_summary, now_iso, perms_of, require, today
-from erp_app import notify, users_with
+from erp_app import notify, parent_users, users_with
 from storage import APP_NAME, get_object, put_object
 
 router = APIRouter(prefix="/api/erp", dependencies=[Depends(erp.use_year)])
@@ -133,6 +133,14 @@ async def decide_certificate(cert_id: str, body: Decision, member: dict = Depend
     if not done:
         raise HTTPException(status_code=409, detail="This application was already decided")
     await notify([done["applied_by_id"]], "request", f"Certificate {status}", f"{done['title']} for {done['person_name']} was {status.lower()} by {who(member)}.", "/erp/certificates")
+    # The person the certificate is for (the parent's or the staff member's own login) is told as well.
+    if done["person_type"] == "student":
+        own = (await parent_users([s async for s in erp.db.students.find({"id": done["person_id"]}, {"_id": 0})])).get(done["person_id"], [])
+    else:
+        own = [u["user_id"] async for u in erp.db.users.find({"staff_id": done["person_id"], **IN_ENV}, {"_id": 0, "user_id": 1})]
+    reason = f" Reason: {body.comment.strip()}" if status == "Rejected" else " The school office will issue it shortly."
+    await notify([u for u in own if u != done["applied_by_id"]], "request", f"Certificate {status}",
+                 f"Your application for {done['title']}{'' if done['person_type'] == 'staff' else ' of ' + done['person_name']} was {status.lower()}.{reason}", "")
     return {"status": status}
 
 

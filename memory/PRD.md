@@ -216,3 +216,9 @@ Build a complete modern School of Ethics website with a responsive homepage, Abo
 - Requests page title: "Leave & Requests".
 - Self-tested by screenshot/API. Not exercised: a real Class 10 promotion with stream (logic checked by direct function call only). New stream classes have no fee structure until set.
 - Dec 20, 2026: Certificates > New Application (students): step 1 Academic Year, step 2 Class (grouped), step 3 list of that class's students for that year (search within class). Staff flow unchanged. Self-tested by screenshot.
+
+## Update — Dec 20, 2026 (round app icon, certificate alerts, teacher inner screens)
+- App icon: PWA icons regenerated from the user's square logo on white (`icon-192`, `icon-512`, `apple-touch-icon`, `icon-maskable-512` with the crest inside the round safe zone); manifest/index links carry `?v=2`.
+- Certificates: on approve/reject the parent login of the student (or the staff member's own login) also gets a notification (rejection reason included), besides the office user who entered it.
+- Teacher phone app inner screens: top bar = Back + page title (PageHead portals its title into `#ap-page-title`), page icon/heading hidden, segmented tabs, navy buttons, no footer on inner screens. Attendance report: defaults to the teacher's own class, Student / My Attendance tabs, attendance ring with present/absent days.
+- Self-tested by screenshot at 390px and DB check of notifications. Preview test data left: certificate applications CA-0003 (approved) and CA-0004 (rejected) for sample student Kabir Bhoyar.

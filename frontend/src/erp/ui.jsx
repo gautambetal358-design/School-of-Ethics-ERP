@@ -1,14 +1,21 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { User } from "lucide-react";
 import { useFileUrl } from "@/erp/api";
 
-export const PageHead = ({ icon: Icon, title, text, children }) => (
-  <div className="erp-pagehead">
-    <div className="erp-pagehead-icon"><Icon size={26} /></div>
-    <div className="erp-pagehead-text"><h1 data-testid="erp-page-title">{title}</h1><p>{text}</p></div>
-    <div className="erp-pagehead-actions">{children}</div>
-  </div>
-);
+// On the teacher's phone app the page title is shown in the top bar (slot #ap-page-title), like a native app screen.
+export const PageHead = ({ icon: Icon, title, text, children }) => {
+  const [slot, setSlot] = useState(null);
+  useEffect(() => setSlot(document.getElementById("ap-page-title")), []);
+  return (
+    <div className="erp-pagehead">
+      <div className="erp-pagehead-icon"><Icon size={26} /></div>
+      <div className="erp-pagehead-text"><h1 data-testid="erp-page-title">{title}</h1><p>{text}</p></div>
+      <div className="erp-pagehead-actions">{children}</div>
+      {slot && createPortal(title, slot)}
+    </div>
+  );
+};
 
 // Class choices grouped by school section (Pre-Primary, Primary…). `only` limits them, e.g. to a teacher's own classes.
 export const ClassOptions = ({ meta, only }) => (meta.class_groups || []).map((g) => {

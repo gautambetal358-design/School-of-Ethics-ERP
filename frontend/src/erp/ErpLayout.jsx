@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Link, Navigate, NavLink, Outlet, useNavigate } from "react-router-dom";
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Show, UserButton } from "@clerk/react";
-import { Bell as BellIcon, LayoutGrid as MoreIcon, User, Award, IdCard, FileText, Megaphone, MessageSquare, Smartphone, BookOpen, Settings as SettingsIcon, BarChart3, Briefcase, LayoutGrid, CalendarCheck, ClipboardList, Inbox, Crown, Home, MapPin, Menu, ScanFace, Search, X, UserCog, Users, Wallet } from "lucide-react";
+import { ArrowLeft, Bell as BellIcon, LayoutGrid as MoreIcon, User, Award, IdCard, FileText, Megaphone, MessageSquare, Smartphone, BookOpen, Settings as SettingsIcon, BarChart3, Briefcase, LayoutGrid, CalendarCheck, ClipboardList, Inbox, Crown, Home, MapPin, Menu, ScanFace, Search, X, UserCog, Users, Wallet } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 import { useLoad } from "@/erp/api";
 import { Loading, LOGO } from "@/erp/ui";
@@ -37,6 +37,7 @@ function Shell() {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [menu, setMenu] = useState(false);
+  const { pathname } = useLocation();
   const { data: me, error } = useLoad("/me");
   const { data: meta } = useLoad(me && me.role !== "pending" ? "/meta" : "");
   if (!me) return <Loading error={error} />;
@@ -45,6 +46,7 @@ function Shell() {
   const links = LINKS.filter(([, , , perm]) => perm.split("|").some((p) => me.perms.includes(p)));
   const can = (perm) => me.perms.includes(perm);
   const phoneApp = me.role === "teacher" && window.matchMedia("(max-width: 900px)").matches;  // teachers' phone screens use the navy and gold app look
+  const inner = !["/erp", "/erp/", "/erp/home"].includes(pathname);  // phone app: inner screens show Back + the page title in the top bar
   const search = (event) => { event.preventDefault(); navigate(`/erp/students?q=${encodeURIComponent(query)}`); };
   return (
     <div className={`erp${phoneApp ? " ap-navy" : ""}`} data-testid="erp-shell">
@@ -59,7 +61,8 @@ function Shell() {
       </aside>
       <div className="erp-main">
         <header className="erp-top">
-          {phoneApp && <><img src={LOGO} alt="School of Ethics" className="ap-logo" /><span className="ap-school"><b>School of Ethics, Kangaon</b><small>Learn • Grow • Excel</small></span></>}
+          {phoneApp && (inner ? <><button type="button" className="erp-icon" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/erp/home"))} aria-label="Back" data-testid="app-back-button"><ArrowLeft size={20} /></button><b id="ap-page-title" className="ap-page-title" data-testid="app-page-title" /></>
+            : <><img src={LOGO} alt="School of Ethics" className="ap-logo" /><span className="ap-school"><b>School of Ethics, Kangaon</b><small>Learn • Grow • Excel</small></span></>)}
           <form onSubmit={search} className="erp-search" style={can("student:read") ? undefined : { visibility: "hidden" }}><Search size={18} /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search students by name, roll or admission no…" data-testid="erp-global-search" /></form>
           <label className="erp-year" title="Academic year shown on every screen"><span>Academic Year</span>
             <select value={meta.academic_year} onChange={(e) => chooseYear(e.target.value, meta.current_year)} data-testid="erp-year-select">{meta.years.map((y) => <option key={y} value={y}>{y}{y === meta.current_year ? " (current)" : ""}</option>)}</select></label>
@@ -67,7 +70,7 @@ function Shell() {
           <UserButton />
         </header>
         <main className="erp-content"><Outlet context={{ me, meta, can }} /></main>
-        {phoneApp && <footer className="ap-footer"><b>School of Ethics, Kangaon</b><em>Generation Making</em></footer>}
+        {phoneApp && !inner && <footer className="ap-footer"><b>School of Ethics, Kangaon</b><em>Generation Making</em></footer>}
         <footer className="erp-foot">© 2026 School of Ethics. All rights reserved.</footer>
       </div>
       <nav className="erp-bottom" data-testid="erp-bottom-nav">
