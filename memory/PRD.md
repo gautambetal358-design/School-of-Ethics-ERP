@@ -169,3 +169,23 @@ Build a complete modern School of Ethics website with a responsive homepage, Abo
 - Publish results: `exam_plans.published`; `POST /api/erp/exams/{id}/publish {publish}` (exam:manage; needs marks, not Draft). `/portal` now returns only marks of exams that are published for the child's class and year — marks typed under an exam name with no exam in the Exams List are hidden from parents. Publish / "Published · Hide" button in the exams table.
 - Fixed: exam rename guard and publish check looked for a class on marks (marks have none) — now uses the class roster.
 - Self-tested by API + screenshot (no testing agent run for this batch).
+
+## Update — Dec 20, 2026 (later): enquiry details page, teacher staff management
+- `/erp/admissions/:id` (`erp/EnquiryDetails.jsx`): step tracker, ID/date/status/priority cards, student + parent info, timeline (`history`), actions (call, email, WhatsApp, convert, reject). Stages now New, Contacted, Under Review, Converted, Rejected; `priority` High/Normal/Low.
+- `/erp/staff` rebuilt (`erp/Staff.jsx`): KPI cards, list + details panel with tabs; `/erp/staff/new`, `/erp/staff/:id/edit` full-page form with photo (`POST|GET /api/erp/staff/{id}/photo`), new fields department, gender, dob, blood_group, marital_status, experience_years, specialization, salary (admin only), joining_type, notes, status Draft.
+- Tested: iteration_9 (no defects).
+
+## Update — Dec 20, 2026 (night): Teacher App, Parent App, Principal / Admin panel
+- User choices: keep light blue; class WhatsApp group links + one-tap chats AND official WhatsApp messages; Pay Now = dues + UPI QR + pay at school (NO online gateway; Stripe not available for India, user declined Razorpay for now); separate Principal login.
+- New role `principal` (reads ERP, `request:decide`, `notice:school`, `field:report`; no admission:read, no writes). New perms: `request:create`, `notice:send`, `message:send`, `field:work` (teacher, staff).
+- `backend/erp_app.py` (`/api/erp/app/*`): staff requests (leave + other, attachment, balance from `erp_settings.leave_allowance`, decision once, comments, history, cancel), notifications (per user, read/unread), notices (school / staff / class, read_by, delivery), teacher–parent threads with read receipts, class WhatsApp group links (`class_groups`), student face attendance (matches scan to student photo; embeddings cached in `student_faces`), `/home`, `/parent`, `/my-photo`, `/student-photo/{id}`. Approved leave → "On Leave" in staff attendance overview. Parents are notified on attendance marked today and on exam result publish.
+- `backend/whatsapp.py`: Meta Cloud API v27.0 template sender (template + language in `erp_settings.whatsapp`, default `school_update` / `en`, body {{1}} heading {{2}} text), log in `whatsapp_log`, webhook `GET|POST /api/whatsapp/webhook`. Needs META_ACCESS_TOKEN, META_PHONE_NUMBER_ID, META_WEBHOOK_VERIFY_TOKEN, META_APP_SECRET — NOT supplied yet, so sends are stored as `not_connected` (shown as such in the UI).
+- `backend/erp_field.py`: teacher-collected admission enquiries (source "Teacher App", appear in Admissions with village, previous school, follow-up date, collected-by), mobilization visit reports (`field_visits`), four surveys with 5 rating questions (`survey_responses`), teacher-wise mobilization report, `/profile`.
+- Frontend: `erp/TeacherApp.jsx` (/erp/home, /erp/face-attendance, /erp/notifications), `Requests.jsx` (/erp/requests: teacher view or Principal / Admin Panel), `Communication.jsx` (/erp/communication), `FieldWork.jsx` (/erp/field, /erp/enquiry, /erp/profile), `ParentApp.jsx` (replaces the old Portal; tabs via `?tab=`), `AppCommon.jsx` (Bell, NotificationCentre, Conversation), `FeePay.jsx`. Phone top bar overflow at 390px fixed.
+- Tested: iteration_10 — 46 new backend tests pass, frontend teacher / parent / admin / principal flows pass. Not verified by a real camera: a positive face match for student attendance.
+- Preview test data left: teacher test user linked to staff record TEST Anjali Deshmukh (Class 5-A); sample student Kabir Bhoyar linked to pending+clerk_test; TEST_ requests, notices, enquiry, visit, survey response, a fake Class 5-A group link.
+
+## Backlog (Dec 20, 2026)
+- P0: connect the school's WhatsApp Business keys and approved template; then verify real delivery and status webhook.
+- P1: online fee payment (Razorpay) if the school wants it; parents answering surveys in their own app; file attachments in teacher–parent messages; Google Sheets enquiry sync check; fee-reminder cron check.
+- P2: stale/order-dependent tests (iter5 TeacherScope, iter7 flow, iter9 staff photo/salary); payroll, timetable clashes, LMS tests, transport tracking.
