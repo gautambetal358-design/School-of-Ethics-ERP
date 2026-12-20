@@ -27,6 +27,7 @@ export function TeacherHome() {
   ].filter(Boolean);
   return (
     <div className="ap-screen" data-testid="teacher-home">
+      <div className="ap-banner navy-only" style={{ backgroundImage: 'url("https://customer-assets-4nw71qhi.emergentagent.net/job_school-of-ethics--5xzac5iv/artifacts/0018d6f4c340cca6_WhatsApp%20Image%202026-12-08%20at%203.48.50%20PM.jpeg")' }}><p>“Education for a<br />Better Tomorrow”</p></div>
       <div className="ap-profile"><BlobImg path={data.has_photo ? "/app/my-photo" : ""} name={data.name} className="lg" /><div><h1 data-testid="teacher-home-name">{data.name}</h1><p>{data.designation}{data.employee_no && ` - Emp. ID: ${data.employee_no}`}</p></div></div>
       <div className="ap-tiles">{tiles.map(([to, label, Icon, tone, count]) => <Link key={to} to={to} className={tone} data-testid={`teacher-tile-${to.split("/").pop()}`}><Icon size={28} /><span>{label}</span>{count > 0 && <i>{count}</i>}</Link>)}</div>
       <Card title="Today's Overview" icon={CalendarCheck} testid="teacher-home-overview">

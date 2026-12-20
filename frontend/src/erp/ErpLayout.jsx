@@ -44,9 +44,10 @@ function Shell() {
   if (!meta) return <Loading />;
   const links = LINKS.filter(([, , , perm]) => perm.split("|").some((p) => me.perms.includes(p)));
   const can = (perm) => me.perms.includes(perm);
+  const phoneApp = me.role === "teacher" && window.matchMedia("(max-width: 900px)").matches;  // teachers' phone screens use the navy and gold app look
   const search = (event) => { event.preventDefault(); navigate(`/erp/students?q=${encodeURIComponent(query)}`); };
   return (
-    <div className="erp" data-testid="erp-shell">
+    <div className={`erp${phoneApp ? " ap-navy" : ""}`} data-testid="erp-shell">
       <aside className="erp-side">
         <Link to="/erp" className="erp-brand" data-testid="erp-brand-logo"><img src={LOGO} alt="School of Ethics" /></Link>
         <nav>

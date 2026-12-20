@@ -89,6 +89,9 @@ async def remove_staff_login(person: dict, actor: dict) -> bool:
     user = await user_of_staff(person)
     if not user or effective_role(user.get("role")) == "admin" or user["user_id"] == actor["user_id"]:
         return False
+    if user.get("staff_id") != person["id"]:  # matched only by email: keep the login while another staff record still uses that email
+        if user.get("staff_id") or await erp.db.staff_members.count_documents({"is_deleted": {"$ne": True}, "id": {"$ne": person["id"]}, "email": {"$regex": f"^{re.escape(person['email'].strip())}$", "$options": "i"}}):
+            return False
     try:
         await run_in_threadpool(_clerk, "DELETE", f"/users/{user['user_id']}")
     except HTTPException:

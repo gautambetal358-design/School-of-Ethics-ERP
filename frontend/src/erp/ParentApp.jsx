@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { UserButton } from "@clerk/react";
-import { ArrowLeft, Bell as BellIcon, CalendarCheck, CalendarDays, ClipboardList, Home, Megaphone, MessageCircle, MessageSquare, Send, Wallet } from "lucide-react";
+import { UserButton, useClerk } from "@clerk/react";
+import { ChevronRight, KeyRound, LogOut, User, ArrowLeft, Bell as BellIcon, CalendarCheck, CalendarDays, ClipboardList, Home, Megaphone, MessageCircle, MessageSquare, Send, Wallet } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 import { toast } from "sonner";
 import { errorText, money, shortDate, useApi, useLoad } from "@/erp/api";
@@ -12,8 +12,9 @@ import { PayNow } from "@/erp/FeePay";
 import { Badge, Card, Empty, Loading, LOGO } from "@/erp/ui";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const TILES = [["attendance", "Attendance", CalendarCheck, "blue"], ["results", "Results", ClipboardList, "violet"], ["notices", "Notices", Megaphone, "orange"], ["messages", "Messages", MessageSquare, "blue"], ["fees", "Fees", Wallet, "green"], ["timetable", "Timetable", CalendarDays, "violet"]];
-const TITLE = { attendance: "Child Attendance", results: "Examination Results", notices: "Notices & Messages", messages: "Messages", fees: "Fees & Payments", timetable: "Class Timetable", notifications: "Notifications" };
+const BANNER = "https://customer-assets-4nw71qhi.emergentagent.net/job_school-of-ethics--5xzac5iv/artifacts/0018d6f4c340cca6_WhatsApp%20Image%202026-12-08%20at%203.48.50%20PM.jpeg";
+const TILES = [["profile", "My Profile", User, "blue"], ["attendance", "Attendance", CalendarCheck, "blue"], ["results", "Results", ClipboardList, "violet"], ["notices", "Notices", Megaphone, "orange"], ["messages", "Messages", MessageSquare, "blue"], ["fees", "Fees", Wallet, "green"], ["timetable", "Timetable", CalendarDays, "violet"]];
+const TITLE = { attendance: "Child Attendance", results: "Examination Results", notices: "Notices & Messages", messages: "Messages", fees: "Fees & Payments", timetable: "Class Timetable", notifications: "Notifications", profile: "My Profile" };
 
 function Attendance({ child, extra }) {
   const m = extra.month;
@@ -68,6 +69,20 @@ function Timetable({ extra }) {
     <Card key={day} title={day} icon={CalendarDays} testid={`parent-timetable-${day}`}><ul className="ap-days">{extra.timetable.filter((p) => p.day === day).map((p, i) => <li key={i}><span>{p.start_time || `Period ${p.period}`}{p.end_time ? ` – ${p.end_time}` : ""}</span><b>{p.subject}</b><small>{p.teacher}</small></li>)}</ul></Card>));
 }
 
+function Profile({ child, me, go }) {
+  const { signOut } = useClerk();
+  const s = child.student;
+  const links = [["attendance", "Attendance History", CalendarCheck], ["results", "Academic Performance", ClipboardList], ["fees", "Fee Details", Wallet], ["timetable", "Class Timetable", CalendarDays]];
+  return (
+    <Card testid="parent-profile">
+      <dl className="st-info">{[["Student ID", s.admission_no], ["Class", `${s.class_name} - ${s.section}`], ["Roll No.", s.roll_no], ["Phone", s.mobile], ["Parent Name", [s.father_name, s.mother_name].filter(Boolean).join(" & ")], ["Login", me.email]].map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v || "—"}</dd></div>)}</dl>
+      <ul className="ap-list fw-menu">{links.map(([k, label, Icon]) => <li key={k}><button onClick={() => go({ tab: k })} data-testid={`parent-profile-${k}`}><Icon size={18} /> {label} <ChevronRight size={16} /></button></li>)}
+        <li><Link to="/set-password" data-testid="parent-profile-password"><KeyRound size={18} /> Change Password <ChevronRight size={16} /></Link></li>
+        <li><button className="out" onClick={() => signOut({ redirectUrl: "/sign-in" })} data-testid="parent-profile-logout"><LogOut size={18} /> Logout <ChevronRight size={16} /></button></li></ul>
+    </Card>
+  );
+}
+
 export function ParentApp({ me }) {
   const api = useApi();
   const [params, setParams] = useSearchParams();
@@ -83,13 +98,14 @@ export function ParentApp({ me }) {
   const readNotice = async (id) => { await api("post", `/app/notices/${id}/read`).catch(() => {}); notices.reload(); };
   const unreadNotices = notices.data.notices.filter((n) => !n.read).length;
   return (
-    <div className="erp erp-portal ap-parent" data-testid="erp-portal"><div className="erp-main">
-      <header className="erp-top">{tab === "home" ? <img src={LOGO} alt="School of Ethics" className="ap-logo" /> : <button className="erp-icon" onClick={() => go({})} aria-label="Back" data-testid="parent-back"><ArrowLeft size={20} /></button>}
-        <b style={{ flex: 1 }}>{tab === "home" ? "" : TITLE[tab]}</b><InstallButton /><Bell to="/erp?tab=notifications" /><UserButton /></header>
+    <div className="erp erp-portal ap-parent ap-navy" data-testid="erp-portal"><div className="erp-main">
+      <header className="erp-top">{tab === "home" ? <><img src={LOGO} alt="School of Ethics" className="ap-logo" /><span className="ap-school"><b>School of Ethics, Kangaon</b><small>Learn • Grow • Excel</small></span></> : <button className="erp-icon" onClick={() => go({})} aria-label="Back" data-testid="parent-back"><ArrowLeft size={20} /></button>}
+        <b className="ap-title" style={{ flex: 1 }}>{tab === "home" ? "" : TITLE[tab]}</b><InstallButton /><Bell to="/erp?tab=notifications" /><UserButton /></header>
       <main className="erp-content">
         {!child || !extra ? <div className="erp-card" data-testid="erp-pending-screen"><h2 style={{ marginTop: 0 }}>Waiting for approval</h2><p>You are signed in as <b>{me.email}</b>. <b>Parents and students:</b> ask the school office to add this email address to the student's record, then refresh this page to see fees, attendance and results. <b>School staff:</b> ask the administrator to give this account access on the Users page.</p></div> : (
           <section className="ap-screen" data-testid={`portal-child-${child.student.admission_no}`}>
             {portal.data.children.length > 1 && <div className="erp-tabs small" data-testid="parent-child-switch">{portal.data.children.map((c, i) => <button key={c.student.id} className={i === pick ? "on" : ""} onClick={() => setPick(i)}>{c.student.name.split(" ")[0]}</button>)}</div>}
+            {tab === "home" && <div className="ap-banner" style={{ backgroundImage: `url("${BANNER}")` }} data-testid="parent-banner"><p>“Education for a<br />Better Tomorrow”</p></div>}
             {tab !== "notifications" && <div className="ap-profile"><BlobImg path={extra.photo_file_id ? `/app/student-photo/${child.student.id}` : ""} name={child.student.name} className="lg" />
               <div>{tab === "home" && <small>Hello, {child.student.name.split(" ")[0]}'s Parent!</small>}<h1>{child.student.name}</h1><p>Class : {child.student.class_name}-{child.student.section} · Roll No. {child.student.roll_no || "—"}</p></div></div>}
             {tab === "home" && (<>
@@ -109,11 +125,13 @@ export function ParentApp({ me }) {
             {tab === "messages" && <Messages child={child} extra={extra} thread={params.get("thread")} go={go} />}
             {tab === "fees" && <Fees child={child} pay={extras.data.pay} />}
             {tab === "timetable" && <Timetable extra={extra} />}
+            {tab === "profile" && <Profile child={child} me={me} go={go} />}
             {tab === "notifications" && <Card><NotificationCentre /></Card>}
           </section>)}
       </main>
-      {child && <nav className="erp-bottom ap-nav" data-testid="parent-bottom-nav">{[["home", "Home", Home], ["notices", "Notices", Megaphone], ["messages", "Messages", MessageSquare], ["notifications", "Alerts", BellIcon]].map(([k, label, Icon]) => (
+      {child && <nav className="erp-bottom ap-nav" data-testid="parent-bottom-nav">{[["home", "Home", Home], ["notices", "Notices", Megaphone], ["messages", "Messages", MessageSquare], ["notifications", "Alerts", BellIcon], ["profile", "Profile", User]].map(([k, label, Icon]) => (
         <Link key={k} to={k === "home" ? "/erp" : `/erp?tab=${k}`} replace className={tab === k ? "active" : ""} data-testid={`parent-nav-${k}`}><Icon size={20} /><span>{label}</span></Link>))}</nav>}
+      <footer className="ap-footer"><b>School of Ethics, Kangaon</b><em>Generation Making</em></footer>
     </div><Toaster position="top-center" richColors /></div>
   );
 }

@@ -100,7 +100,7 @@ async def portal(member: dict = Depends(current_member)):
         latest = max(exams.values(), key=lambda e: e["updated_at"]) if exams else None
         if latest:
             latest["percent"] = round(latest["got"] * 100 / latest["max"], 1) if latest["max"] else None
-        children.append({"today": {"date": today(), "status": today_row["status"] if today_row else None}, "latest_result": latest, "student": {k: s.get(k, "") for k in ("id", "name", "admission_no", "roll_no", "class_name", "section", "status")},
+        children.append({"today": {"date": today(), "status": today_row["status"] if today_row else None}, "latest_result": latest, "student": {k: s.get(k, "") for k in ("id", "name", "admission_no", "roll_no", "class_name", "section", "status", "mobile", "father_name", "mother_name")},
                          "fees": p["fees"], "payments": p["payments"], "attendance": p["attendance"], "marks": p["marks"]})
     return {"children": children}
 
