@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
-import { BarChart3, Bell as BellIcon, CalendarCheck, CheckCircle2, FileText, MessageSquare, ScanFace, UserCheck, Users } from "lucide-react";
+import { User, UserPlus, Megaphone, BarChart3, Bell as BellIcon, CalendarCheck, CheckCircle2, FileText, MessageSquare, ScanFace, UserCheck, Users } from "lucide-react";
 import { toast } from "sonner";
 import { classOptions, errorText, firstClass, sectionOptions, shortDate, useApi, useLoad } from "@/erp/api";
 import { BlobImg, NotificationCentre, when } from "@/erp/AppCommon";
@@ -19,12 +19,15 @@ export function TeacherHome() {
     can("selfattendance:mark") && ["/erp/my-attendance", "Mark My Self Attendance", UserCheck, "green"],
     ["/erp/requests", can("request:decide") ? "Leave & Requests to Decide" : "Leave & Other Requests", FileText, "orange", data.to_decide || data.pending_requests],
     can("notice:send") && ["/erp/communication", "Notices & Messages", MessageSquare, "violet"],
+    can("field:work") && ["/erp/field", "Survey & Mobilization", Megaphone, "green"],
+    can("field:work") && ["/erp/enquiry", "Generate Enquiry", UserPlus, "orange"],
     can("attendance:read") && ["/erp/attendance/report", "Attendance Reports", BarChart3, "blue"],
+    ["/erp/profile", "My Profile", User, "violet"],
     ["/erp/notifications", "Notification Centre", BellIcon, "orange", data.unread],
   ].filter(Boolean);
   return (
     <div className="ap-screen" data-testid="teacher-home">
-      <div className="ap-profile"><BlobImg path={data.has_photo ? "/app/my-photo" : ""} name={data.name} className="lg" /><div><h1 data-testid="teacher-home-name">{data.name}</h1><p>{data.designation}</p></div></div>
+      <div className="ap-profile"><BlobImg path={data.has_photo ? "/app/my-photo" : ""} name={data.name} className="lg" /><div><h1 data-testid="teacher-home-name">{data.name}</h1><p>{data.designation}{data.employee_no && ` - Emp. ID: ${data.employee_no}`}</p></div></div>
       <div className="ap-tiles">{tiles.map(([to, label, Icon, tone, count]) => <Link key={to} to={to} className={tone} data-testid={`teacher-tile-${to.split("/").pop()}`}><Icon size={28} /><span>{label}</span>{count > 0 && <i>{count}</i>}</Link>)}</div>
       <Card title="Today's Overview" icon={CalendarCheck} testid="teacher-home-overview">
         <dl className="ap-overview"><div><dt>Date</dt><dd>{shortDate(data.date)}</dd></div><div><dt>My Classes</dt><dd>{data.classes}</dd></div><div><dt>Students</dt><dd>{data.students}</dd></div>

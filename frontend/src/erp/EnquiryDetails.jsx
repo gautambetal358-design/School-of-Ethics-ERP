@@ -39,12 +39,12 @@ export default function EnquiryDetails() {
       </div>
       {e.duplicate && <p className="erp-yearnote past" data-testid="enquiry-duplicate">A student named <b>{e.duplicate.name}</b> with this phone number already exists (admission no. {e.duplicate.admission_no}). <Link className="erp-link" to={`/erp/students/${e.duplicate.id}`}>Open that student</Link></p>}
       <div className="erp-grid two">
-        <Card title="Student Information" icon={User} testid="enquiry-student-card">{info([["Name", e.student_name], ["Class Interested", e.programme], ["Class in ERP", e.suggested_class], ["Reference Name", e.reference_name]])}</Card>
+        <Card title="Student Information" icon={User} testid="enquiry-student-card">{info([["Name", e.student_name], ["Class Interested", e.programme], ["Class in ERP", e.suggested_class], [e.source === "Teacher App" ? "Collected By (Teacher)" : "Reference Name", e.reference_name], ["Village / Area", e.village], ["Previous School", e.previous_school]])}</Card>
         <Card title="Parent Information" icon={Users} testid="enquiry-parent-card">{info([["Parent / Guardian Name", e.name], ["Phone", e.phone], ["Email", e.email]])}
           <div className="en-contact"><b>Contact Options</b><span><Phone size={15} /> Phone <Check size={15} /></span><span><MessageCircle size={15} /> WhatsApp <Check size={15} /></span><span className={e.email ? "" : "off"}><Mail size={15} /> Email {e.email ? <Check size={15} /> : "—"}</span></div></Card>
       </div>
       <div className="erp-grid three">
-        <Card title="Enquiry Details" icon={FileText} testid="enquiry-details-card">{info([["Class Interest", e.programme], ["Admission Type", "New Admission"], ["Enquiry Source", e.source], ["Message", e.message && `“${e.message}”`], ["Office Note", e.note]])}</Card>
+        <Card title="Enquiry Details" icon={FileText} testid="enquiry-details-card">{info([["Class Interest", e.programme], ["Admission Type", "New Admission"], ["Enquiry Source", e.source], ["Follow-up Date", e.follow_up_date && shortDate(e.follow_up_date)], ["Message", e.message && `“${e.message}”`], ["Office Note", e.note]])}</Card>
         <Card title="Status Updates" icon={History} testid="enquiry-timeline-card"><ul className="en-timeline">{timeline.map((t, i) => <li key={i} className={t.stage === "Rejected" ? "bad" : ""}><small>{when(t.at)}</small><b>{LABEL[t.stage] || t.stage}</b>{t.by && <span>({i === 0 ? t.by : `by ${t.by}`})</span>}</li>)}
           {!["Converted", "Rejected"].includes(e.stage) && <li className="next"><small>—</small><b>{STEPS[position + 1][1]} (Pending)</b></li>}</ul></Card>
         <Card title="Actions" icon={Settings} testid="enquiry-actions-card"><div className="en-actions">

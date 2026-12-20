@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { Show, UserButton } from "@clerk/react";
-import { FileText, MessageSquare, Smartphone, BookOpen, Settings as SettingsIcon, BarChart3, Briefcase, LayoutGrid, CalendarCheck, ClipboardList, Inbox, Crown, Home, MapPin, Menu, ScanFace, Search, X, UserCog, Users, Wallet } from "lucide-react";
+import { FileText, Megaphone, MessageSquare, Smartphone, BookOpen, Settings as SettingsIcon, BarChart3, Briefcase, LayoutGrid, CalendarCheck, ClipboardList, Inbox, Crown, Home, MapPin, Menu, ScanFace, Search, X, UserCog, Users, Wallet } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 import { useLoad } from "@/erp/api";
 import { Loading, LOGO } from "@/erp/ui";
@@ -22,6 +22,7 @@ const LINKS = [
   ["/erp/staff-attendance", "Staff Attendance", MapPin, "staffattendance:read"],
   ["/erp/requests", "Leave & Requests", FileText, "request:create|request:decide"],
   ["/erp/communication", "Communication", MessageSquare, "notice:send"],
+  ["/erp/field", "Survey & Mobilization", Megaphone, "field:work|field:report"],
   ["/erp/exams", "Examinations", ClipboardList, "marks:read"],
   ["/erp/fees", "Fees & Finance", Wallet, "fee:read"],
   ["/erp/reports", "Reports", BarChart3, "report:read"],

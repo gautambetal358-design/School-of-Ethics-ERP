@@ -557,7 +557,7 @@ async def staff_home(member: dict = Depends(current_member)):
     present = sum(1 for v in marks.values() if v == "P")
     mine = await erp.db.staff_attendance.find_one({"user_id": member["user_id"], "date": day}, {"_id": 0, "in.time": 1, "out.time": 1})
     full = await erp.db.staff_members.find_one({"id": person["id"]}, {"_id": 0, "photo_path": 1}) if person else None
-    return {"name": person.get("name") or member.get("name") or member.get("email", ""), "designation": person.get("designation") or member["role"].title(), "staff_id": person.get("id", ""),
+    return {"name": person.get("name") or member.get("name") or member.get("email", ""), "designation": person.get("designation") or member["role"].title(), "staff_id": person.get("id", ""), "employee_no": person.get("employee_no", ""),
             "has_photo": bool(full and full.get("photo_path")), "date": day, "classes": len(pairs), "students": len(students), "marked": len(marks), "present": present,
             "percent": round(present * 100 / len(marks)) if marks else None, "self": {"in": (mine or {}).get("in", {}).get("time", ""), "out": ((mine or {}).get("out") or {}).get("time", "")} if mine else None,
             "pending_requests": await erp.db.staff_requests.count_documents({"user_id": member["user_id"], "status": "Pending"}),

@@ -20,6 +20,7 @@ import Staff, { StaffForm } from "@/erp/Staff";
 import EnquiryDetails from "@/erp/EnquiryDetails";
 import Requests from "@/erp/Requests";
 import Communication from "@/erp/Communication";
+import FieldWork, { GenerateEnquiry, MyProfile } from "@/erp/FieldWork";
 import { FaceAttendance, NotificationsPage, TeacherHome } from "@/erp/TeacherApp";
 import Register, { Modules } from "@/erp/Register";
 import { AttendanceReport, IdCard, ReportCard } from "@/erp/Extras";
@@ -100,6 +101,9 @@ export default function App() {
             <Route path="staff/new" element={<StaffForm />} />
             <Route path="home" element={<TeacherHome />} />
             <Route path="requests" element={<Requests />} />
+            <Route path="field" element={<FieldWork />} />
+            <Route path="enquiry" element={<GenerateEnquiry />} />
+            <Route path="profile" element={<MyProfile />} />
             <Route path="communication" element={<Communication />} />
             <Route path="face-attendance" element={<FaceAttendance />} />
             <Route path="notifications" element={<NotificationsPage />} />

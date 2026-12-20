@@ -77,10 +77,10 @@ STAFF_PERMS = {
 TALK = {"notice:send", "message:send"}
 PERMS = {
     "principal": {"dashboard:read", "student:read", "staffmember:read", "attendance:read", "marks:read", "fee:read", "file:read", "report:read", "reminder:read",
-                  "staffattendance:read", "request:decide", "notice:school"} | TALK,
-    "admin": STAFF_PERMS | TALK | {"request:decide", "notice:school", "student:delete", "feestructure:write", "user:manage", "sample:delete", "file:delete", "staffmember:write", "staffmember:delete", "register:delete", "settings:write", "concession:write", "staffattendance:read", "promotion:manage"},
-    "staff": STAFF_PERMS | TALK | {"selfattendance:mark", "request:create"},
-    "teacher": {"attendance:read", "attendance:write", "marks:read", "marks:write", "selfattendance:mark", "request:create"} | TALK,
+                  "staffattendance:read", "request:decide", "notice:school", "field:report"} | TALK,
+    "admin": STAFF_PERMS | TALK | {"request:decide", "notice:school", "field:report", "student:delete", "feestructure:write", "user:manage", "sample:delete", "file:delete", "staffmember:write", "staffmember:delete", "register:delete", "settings:write", "concession:write", "staffattendance:read", "promotion:manage"},
+    "staff": STAFF_PERMS | TALK | {"selfattendance:mark", "request:create", "field:work"},
+    "teacher": {"attendance:read", "attendance:write", "marks:read", "marks:write", "selfattendance:mark", "request:create", "field:work"} | TALK,
     "pending": set(),
 }
 # Modules an administrator can switch off for one user. A permission outside every module is never switched off.
@@ -112,7 +112,7 @@ def perms_of(member: dict) -> set:
         allowed = set().union(set(), *(MODULES[m] for m in member["modules"] if m in MODULES))
         perms = {p for p in perms if p not in _IN_A_MODULE or p in allowed}
     if member.get("access_level") == "view":
-        perms = {p for p in perms if p.endswith(":read") or p in ("selfattendance:mark", "request:create")}
+        perms = {p for p in perms if p.endswith(":read") or p in ("selfattendance:mark", "request:create", "field:report")}
     return perms
 
 

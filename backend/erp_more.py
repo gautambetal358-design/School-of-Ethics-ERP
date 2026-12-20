@@ -142,7 +142,7 @@ async def delete_staff(staff_id: str, _: dict = Depends(require("staffmember:del
 
 # ---------- Admissions pipeline (website enquiries) ----------
 _DEVANAGARI = str.maketrans("०१२३४५६७८९", "0123456789")
-_ENQUIRY_FIELDS = {"_id": 0, "id": 1, "enquiry_no": 1, "name": 1, "student_name": 1, "reference_name": 1, "source": 1, "email": 1, "phone": 1, "programme": 1, "message": 1, "created_at": 1, "stage": 1, "note": 1, "student_id": 1, "priority": 1, "history": 1}
+_ENQUIRY_FIELDS = {"_id": 0, "id": 1, "enquiry_no": 1, "name": 1, "student_name": 1, "reference_name": 1, "source": 1, "email": 1, "phone": 1, "programme": 1, "message": 1, "created_at": 1, "stage": 1, "note": 1, "student_id": 1, "priority": 1, "history": 1, "village": 1, "previous_school": 1, "follow_up_date": 1}
 
 
 def suggested_class(programme: str) -> str:
@@ -151,7 +151,7 @@ def suggested_class(programme: str) -> str:
 
 
 def _enquiry(doc: dict) -> dict:
-    return {"priority": "Normal", "history": [], "message": "", "note": "", "student_id": "", "enquiry_no": "", "student_name": "", "reference_name": "", "source": "Website", "email": "", **doc, "stage": doc.get("stage") or "New", "suggested_class": suggested_class(doc.get("programme", ""))}
+    return {"village": "", "previous_school": "", "follow_up_date": "", "priority": "Normal", "history": [], "message": "", "note": "", "student_id": "", "enquiry_no": "", "student_name": "", "reference_name": "", "source": "Website", "email": "", **doc, "stage": doc.get("stage") or "New", "suggested_class": suggested_class(doc.get("programme", ""))}
 
 
 @router.get("/admissions")

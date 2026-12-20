@@ -26,6 +26,7 @@ import erp_attdash
 import erp_users
 import erp_exams
 import erp_app
+import erp_field
 import whatsapp
 
 
@@ -41,6 +42,8 @@ db = client[os.environ['DB_NAME']]
 INDEXES: dict[str, list[IndexModel]] = {
     "notifications": [IndexModel([("user_id", ASCENDING), ("created_at", DESCENDING)], name="user_created")],
     "staff_requests": [IndexModel([("id", ASCENDING)], name="id", unique=True), IndexModel([("user_id", ASCENDING), ("created_at", DESCENDING)], name="user_created")],
+    "field_visits": [IndexModel([("user_id", ASCENDING), ("date", DESCENDING)], name="user_date")],
+    "survey_responses": [IndexModel([("survey", ASCENDING), ("created_at", DESCENDING)], name="survey_created")],
     "app_notices": [IndexModel([("id", ASCENDING)], name="id", unique=True)],
     "app_threads": [IndexModel([("id", ASCENDING)], name="id", unique=True), IndexModel([("student_id", ASCENDING), ("staff_user_id", ASCENDING)], name="student_staff", unique=True)],
     "app_messages": [IndexModel([("thread_id", ASCENDING), ("at", ASCENDING)], name="thread_at")],
@@ -203,6 +206,7 @@ app.include_router(erp_attdash.router)
 app.include_router(erp_users.router)
 app.include_router(erp_exams.router)
 app.include_router(erp_app.router)
+app.include_router(erp_field.router)
 app.include_router(whatsapp.router)
 app.include_router(erp_more.cron_router)
 
