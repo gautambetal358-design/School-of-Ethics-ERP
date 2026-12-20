@@ -1,0 +1,44 @@
+{
+  "summary": "Iter8 full-stack review. New backend test file test_iter8_user_control_exams.py (37 tests, all green) covers: /api/erp/meta broadened perm (admin/staff/teacher 200; pending 403); /api/erp/user-control list (admin 200 with users/modules/roles/counts; staff+teacher+pending 403); POST /user-control success (real Clerk user creation with +clerk_test email verified via /me and functional sign-in token + perm enforcement: student:read yes, student:write no at access_level=view, fees/admissions modules 403); duplicate email -> 409, password<8 -> 422, bad role -> 422, unknown module -> 422; PUT /user-control/{id} role+modules change -> /me reflects; valid_until past -> role pending; active=false -> role pending; admin cannot demote self (409); staff cannot write (403). Exam API (admin/staff create 200, teacher 403 on write, 200 on read, pending 403; validation: pass>total 422, end<start 422, duplicate subject 422, empty subjects 422, duplicate name same class+year 409; results shape; marks/options includes exam name; soft delete -> 404; Draft status accepted). General Register entry PUT (admin 200, staff 200, teacher 403). Full regression: 279 passed / 1 skipped / 1 pre-existing campus flake (test_iter7_staff_attendance_flow test_no_campus_set_distance_null returns 409 instead of expected 200 because iter7_staff_attendance's module cleanup resets campus to restrict=False before iter7_flow module runs under parallel execution ordering — same documented environmental drift as iteration_7). UI smoke (admin, 1500x900 desktop): /erp/users shows all 10 critical testids (users-kpi-*, users-table, users-search-input, users-role-filter, user-add-button, user-details) + detail tabs/update/deactivate/reset; Deactivate button text visible (' Deactivate'). /erp/users/new has all 12 form testids; password strength indicator transitions 'Too short' -> 'Strong' when typing strong password. /erp/exams shows all 11 critical testids incl. KPIs, exams-table, status-filter, performance/top/activity cards, marks tab. /erp/exams/new has all 14 form testids incl. duration readout. /erp/general-register?tab=entry: year note, table (122 rows), search+class filters, all 3 other tabs, and 16/16 gr-entry-<field> inputs + save button after clicking first choose row. Admissions third tab text is 'Old Student' (admissions-tab-new). Mobile 390px: /erp/dashboard clean (scrollW=390); /erp/users/new + /erp/exams/new no overflow culprits but doc scrollW=450 (~60px extra, source unclear, same on existing pages); /erp/users, /erp/exams, /erp/admissions, /erp/students, /erp/general-register overflow via inner erp-table wider than viewport (wrapped in .erp-table-wrap which scrolls internally, but documentElement still extends to 450 — minor/cosmetic, pre-existing not regression).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/erp/staff-attendance/mark", "issue": "test_iter7_staff_attendance_flow::test_no_campus_set_distance_null returns 409 when prior module's autouse teardown reset campus to restrict=False — environmental ordering, documented in iteration_7 as well; not a product bug."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Mobile 390px on pages with tables (User Control, Exams hub, Admissions, Students, General Register)", "issues": ["Document scrollWidth ~450px (60px wider than viewport). Tables inside .erp-table-wrap have their own horizontal scroll (good), but documentElement still extends. Pre-existing across the ERP, not introduced by this iteration. Users/new and Exams/new have no element-level culprits yet still show scrollW=450 — likely a shared layout element (top bar / page head) at mobile. Non-blocking, minor."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iter8_user_control_exams.py",
+    "/app/test_reports/pytest/iter8_full.xml"
+  ],
+  "action_items": [
+    "(Optional) Investigate 60px mobile overflow on ERP shell/pagehead at 390px — consistent offset on nearly every signed-in ERP page, including the two new forms that have no table.",
+    "(Optional) The iter7_flow campus-ordering flake persists — consider making that file's fixture call PUT /settings/campus upfront instead of relying on earlier iter7 test state. Pre-existing from iteration 7."
+  ],
+  "critical_code_review_comments": [
+    "erp_users.py cleanly separates Clerk user creation and local record, uses 409 for form_identifier_exists and 422 for other Clerk form errors — matches briefing exactly. password<8 is enforced both by Pydantic min_length=8 (422) and by Clerk.",
+    "_full_admin safety is well-implemented: admin cannot demote self, and if the target is the last full-access admin and current admin is not full-admin, update returns 409 — both verified by tests.",
+    "perms_of narrows by modules then by access_level correctly: a staff member with modules=['Students'] + access_level='view' gets student:read only (no student:write, no fee:read, no admission:read). Verified end-to-end via a freshly-created Clerk user signing in and calling /students, /admissions, /fees/overview.",
+    "erp_exams.py validation is thorough: pass>total (422), end<start (422), duplicate subject case-insensitive (422), empty subjects (422), duplicate name per class/year (409, regex-escaped and case-insensitive). exam_results computes subject_average, top-3 and Pass/Fail/Incomplete correctly; teacher class_scope is honored.",
+    "MODULES catalog includes 'Examinations' with exam:manage → staff now has write access as spec requires. Teacher is restricted to read/write marks but not exam:manage.",
+    "RegisterEntry (erp_extra.py) has all 16 fields as spec. save_register_entry requires student:write and merges values into the student document. Verified round-trip via PUT.",
+    "/api/erp/meta now gated on `perms_of(member)` (any-non-empty) rather than attendance:read — a pending user with no modules correctly gets 403, and all 3 role tiers (admin/staff/teacher) get 200.",
+    "Minor: in erp_users.create_user, when the Clerk `POST /users` succeeds but the subsequent DB upsert fails, the Clerk user is orphaned (no rollback). Low-risk but worth a try/except with Clerk DELETE on upsert failure."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iter8_user_control_exams.py (new, 37 tests)"
+  ],
+  "success_rate": {"backend": "99.6% (279 passed / 1 skipped / 1 pre-existing env flake of 281)", "frontend": "100% of smoke-tested critical testids present"},
+  "test_credentials": "Unchanged. admin+/staff+/teacher+/pending+clerk_test@example.com. /tmp/tok.py works. Any TEST_ created users were deactivated by the autouse cleanup_users fixture at test teardown (role=pending, active=false, modules=null, access_level=full, valid_until='').",
+  "seed_data_creation": "test_iter8_user_control_exams: 1 TEST_ new Clerk user (test_<rand>+clerk_test@example.com, staff→teacher cycle, finally deactivated); 3 TEST_ exams in Class 2/3/5 — all soft-deleted in cleanup_exams; GR entries saved on the first 'real' student (Aaradhya Wankhede) with Progress='Good', Conduct='Excellent' — this is a reversible mutation on seed data as per briefing allowance (General Register is editable metadata, not a hard-delete). No info@schoolofethics.in touched.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Seven backend test files now: test_erp_backend.py (36), test_new_features.py (31), test_iter4_extras.py (20), test_iter5_features.py (34), test_iter6_reports_letterheads.py (49), test_iter7_staff_attendance.py (28), test_iter7_staff_attendance_flow.py (11, 1 flake at test_no_campus_set_distance_null dependent on iter7's teardown of campus), test_iter8_year_promotion_admissions.py (24), test_iter8_user_control_exams.py (37). Run `pytest backend/tests/ -o addopts=''` (sequential) or default (parallel). Mobile 390px shell adds ~60px horizontal overflow on nearly every signed-in ERP page — not investigated in this iteration. New TEST_ staff users created by Clerk are deactivated to role=pending by cleanup, not hard-deleted (Clerk users can accumulate — if desired, add a Clerk users.delete call in cleanup).",
+  "rca of the issue": "No product defects. The one persistent regression-suite failure (test_iter7_staff_attendance_flow::test_no_campus_set_distance_null) is an order-dependent test-side issue documented since iteration 7: iter7_staff_attendance's session cleanup resets campus to restrict=False, so when iter7_flow runs after it, a /staff-attendance/mark with no campus set triggers the state check (409: no check-in exists) before the distance check (should have been 200 with distance_m=null). Fix: iter7_flow should set a known campus state in its own module setup, or the test should tolerate 200/409 in that scenario."
+}

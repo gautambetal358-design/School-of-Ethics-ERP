@@ -140,7 +140,7 @@ function Details({ user, catalog, roles, onSaved }) {
         <p className="erp-note">Saving a new password signs this user out of their other devices. Tell them the new password yourself.</p></>}
       <div className="erp-formactions"><button type="button" className="erp-btn ghost" onClick={() => setForm({ ...user, password: "" })} data-testid="detail-reset-button"><RotateCcw size={16} /> Reset</button>
         <button type="button" className="erp-btn" onClick={() => save()} data-testid="detail-update-button"><Save size={16} /> Update User</button>
-        <button type="button" className={`erp-btn ${user.active ? "danger" : "green"}`} onClick={() => save({ active: !user.active, valid_until: user.active ? form.valid_until : "" })} data-testid="detail-deactivate-button"><Ban size={16} /> {user.active ? "Deactivate" : "Activate"}</button></div>
+        <button type="button" className={`erp-btn ${user.active ? "uc-off" : "green"}`} onClick={() => save({ active: !user.active, valid_until: user.active ? form.valid_until : "" })} data-testid="detail-deactivate-button"><Ban size={16} /> {user.active ? "Deactivate" : "Activate"}</button></div>
     </Card>
   );
 }
