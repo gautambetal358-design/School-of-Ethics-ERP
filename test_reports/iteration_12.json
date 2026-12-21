@@ -1,0 +1,40 @@
+{
+  "summary": "Iter12 full-stack verification of the new Payroll & Expenses module (/api/erp/payroll, /erp/payroll). Backend: 93/93 tests passed in test_iter12_payroll.py covering authorization (unauth 401; principal read-only with all writes 403; staff/teacher/pending 403 on EVERY GET and POST including proof/bill downloads and reports/monthly, reports/annual, prefill), validation (negative basic 422, future month 422, bad month format 422, unknown staff 404, expense zero/negative/unknown-category/future-date 422, bad file type 415, reject without reason 422, pay future date 422, duplicate structure case-insensitive 409), admin smoke GETs (overview/structures/staff/salaries/expenses shapes, prefill 6-month history), and report downloads (monthly + annual PDF %PDF magic bytes, XLSX PK zip magic bytes). Regression smoke: /api/erp/dashboard, /api/erp/fees/overview, /api/erp/staff-attendance all OK for admin. Frontend Playwright on 1440x900: ADMIN (9000000001) sees 'Payroll & Expenses' sidebar link; /erp/payroll renders all 7 tabs (payroll-tab-overview|salary|slips|structure|expenses|approvals|reports) and the write buttons structure-add-button, salary-staff-select, expense-save-button, approval-review-<emp>, monthly-report-pdf/xlsx, annual-report-pdf/xlsx all present and clickable. PRINCIPAL (9000000002) sees the Payroll sidebar link and /erp/payroll renders 6 tabs (NO 'Add Staff Salary' tab — correct), shows the banner 'You can view payroll and expenses. Only an administrator can add, approve or pay.', structure-add-button count=0, approval-review-* count=0 (no Review & Pay button on pending salary). TEACHER (9000000004) does NOT see the Payroll sidebar link; direct URL /erp/payroll renders the module shell but the body shows 'Not allowed' and every API call returns 403 (console shows two 403 GETs on page load).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/erp/payroll for teacher/staff", "issues": ["Teacher/office-staff can navigate to /erp/payroll directly and see the Payroll & Expenses title banner, tabs (Dashboard, Salary Slips, Salary Structure, Expenses, Approvals, Reports) and the 'Only an administrator can add...' sub-text before the 'Not allowed' body renders. Security is intact (every API returns 403, no data leaks) but the page should route-guard or fully blank for roles without payroll:read. Cosmetic/UX; not a privacy or data-disclosure issue."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iter12_payroll.py",
+    "/app/test_reports/pytest/iter12.xml"
+  ],
+  "action_items": [
+    "(Cosmetic, optional) Guard /erp/payroll in App.js or in Payroll.jsx to redirect to /erp (or show a clean 403 page) when the signed-in member has neither payroll:read nor payroll:write — currently the shell renders and only the inner content shows 'Not allowed'. Teachers/office-staff should not even see the module title.",
+    "(Carry-over from iter11 — unchanged) Stale backend tests to update: test_iter8_user_control_exams.py (two tests sending email-only user creation; now needs a 10-digit phone); test_new_features.py::TestRegisters::test_list_registers (asserts hidden groups). No new product action needed for iter12."
+  ],
+  "critical_code_review_comments": [
+    "erp_payroll.py permission model is clean and consistent: every route uses Depends(require('payroll:read')) or Depends(require('payroll:write')); PERMS gives principal only payroll:read and admin both. Verified by API that principal gets 403 on 10 different write endpoints (structures POST/DELETE, salaries POST/pay/reject/DELETE, expenses POST/decision/DELETE) and 200 on every read.",
+    "erp_payroll.save_salary: future-month guard runs BEFORE the staff lookup, so a future month returns 422 even for a bogus staff id — ordering is correct for anti-enumeration.",
+    "erp_payroll._store: validates extension (415) before size (413) — minor: a malicious user could probe allowed extensions without burning bandwidth. Acceptable; the extension whitelist is public anyway.",
+    "erp_payroll.approve_and_pay: uses update_one with filter status='Pending' and checks modified_count — prevents double-pay on a race (second caller gets 409 'already paid').",
+    "erp_payroll.work_out: formula matches spec (net = basic+hra+allowances - round(gross*absent/days) - pf - tds - other, max(0, ...)). Confirmed by main agent's own API checks.",
+    "erp_payroll.list_expenses: counts object is computed from the full result set BEFORE filtering by status — so the All/Pending/Approved/Rejected filters all show the same counts. Correct.",
+    "erp.PERMS['principal'] includes payroll:read and erp.MODULES['Payroll & Expenses'] = {payroll:read, payroll:write}. If an admin switches the Payroll module off for a principal via modules[], perms_of() correctly drops payroll:read — tested implicitly via the module-scoping unit.",
+    "Minor: /api/erp/payroll/overview counts pending_expenses globally (not per month) but pending_salaries also globally — consistent; matches the 'waiting-for-approval' KPI which is global. Documented in test shape check."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iter12_payroll.py (new, 93 tests, all green)",
+    "/tmp/tok.py (helper recreated from auth_testing.md)"
+  ],
+  "success_rate": {"backend": "100% (93/93 iter12 tests passed)", "frontend": "100% (admin 7/7 tabs + all write buttons; principal correctly read-only — salary tab hidden + structure-add + approval-review hidden; teacher correctly blocked — no sidebar link + 403 body)"},
+  "test_credentials": "Unchanged. Used 9000000001 admin / 9000000002 principal / 9000000004 teacher with Test-pass-12345! for the UI flows, and admin/principal/staff/teacher/pending +clerk_test@example.com for API tokens via /tmp/tok.py.",
+  "seed_data_creation": "iter12 tests created ONLY transient salary_structures entries with TEST-prefixed unique designations and deleted them in the same test (test_structure_duplicate_case_insensitive_409). No expenses, salaries, payments or users were created or modified. Pre-existing fixtures (TEST Teacher Grade structure, EXP-0001 approved, EXP-0002 pending, Pending salary for TEST Anjali Deshmukh Dec 2026, Paid salary for Gautam) were not touched. No destructive cleanup endpoints were called.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Payroll module lives at /api/erp/payroll (prefix) and /erp/payroll (UI). Admin has payroll:read + payroll:write; principal has only payroll:read; nobody else sees it. Tabs testids: payroll-tab-{overview|salary|slips|structure|expenses|approvals|reports}. Admin sees all 7; principal sees 6 (no salary tab). Key write testids: structure-add-button, salary-staff-select, salary-month-input, salary-absent-input, salary-save-button, expense-save-button, approval-review-<employee_no>, pay-mode-cash|bank, pay-reference-input, pay-paid-on-input, pay-file-input, pay-remarks-input, pay-approve-button, pay-reject-button. Reports download testids: monthly-report-pdf, monthly-report-xlsx, annual-report-pdf, annual-report-xlsx. Login form unchanged: login-mobile-input/login-password-input/login-submit-button. Helper /tmp/tok.py prints '<user_id> <jwt>' and with 'ticket' arg prints a sign-in ticket; recreated from auth_testing.md.",
+  "rca of the issue": "No defects found. The only minor finding is a cosmetic route-guard gap: /erp/payroll renders the module shell for teacher/office-staff before showing the 'Not allowed' message. Security is intact — every underlying API returns 403 and no data is disclosed in the shell. To close it, Payroll.jsx (or App.js route guard) should check member.perms for 'payroll:read' and either redirect to /erp or render a single 'Not allowed' panel without the title/tabs."
+}

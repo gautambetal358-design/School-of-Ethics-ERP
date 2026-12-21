@@ -232,3 +232,14 @@ Build a complete modern School of Ethics website with a responsive homepage, Abo
 - ID cards (student + staff): footer shows www.schoolofethics.in instead of the phone number.
 - Self-tested by API calls in the browser + screenshots. Preview test data left: students TEST Serial One (roll 1047) and TEST Serial Two (roll 1048).
 - Gotcha: do not reuse one shared `Query(...)` object (e.g. `DAY`) for two parameters of the same endpoint; the second one silently reads empty.
+
+## Update — Dec 21, 2026 (Payroll & Expenses module)
+- New module `/erp/payroll` (backend `erp_payroll.py`, prefix `/api/erp/payroll`; frontend `Payroll.jsx`, `PayrollMore.jsx`). Permissions: `payroll:write` = admin only (enter, approve, pay, delete); `payroll:read` = principal (view only). Nobody else. Module name "Payroll & Expenses" in MODULES.
+- Tabs: Dashboard, Add Staff Salary, Salary Slips (printable slip `/erp/payroll/slip/:id`), Salary Structure, Add Expense, Approvals (approve + record Cash / NEFT / Cheque / UPI payment with optional proof; reject with reason), Reports (Monthly Payroll, Annual Expense; PDF + Excel).
+- Rules (user choices): every day of the month is a working day; absent days (from Staff Attendance check-ins of the staff member's login; approved leave not cut; future days and days before joining not counted) cut pay as round(gross x absent / days in month); absent days editable. Staff without a login have no check-ins, so nothing is cut unless typed.
+- Amounts prefill from the salary structure whose designation matches the staff designation, else basic from the staff record.
+- One salary per staff per month (unique index). Paid salaries and approved expenses cannot be edited or deleted. Deleted pending rows are copied to `deleted_salaries` / `deleted_expenses`.
+- Collections: `salary_structures`, `salaries`, `expenses`. Annual report = approved expenses of a calendar year; salaries paid shown separately.
+- Tested: testing agent iteration 12, 93/93 backend tests (`tests/test_iter12_payroll.py`), UI for admin / principal / teacher. No defects.
+- Open (cosmetic): a teacher/office user typing /erp/payroll sees the page title and tabs before "Not allowed" (no data shown).
+- Preview test data left: structure "TEST Teacher Grade", December 2026 salaries for Gautam (paid) and TEST Anjali Deshmukh (pending), expenses EXP-0001 (approved), EXP-0002 (pending).
