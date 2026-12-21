@@ -61,6 +61,11 @@ class StaffIn(BaseModel):
     salary: float = Field(default=0, ge=0, le=10000000)
     joining_type: str = Field(default="Regular", max_length=30)
     notes: str = Field(default="", max_length=600)
+    aadhaar_no: str = Field(default="", max_length=20)
+    pan_no: str = Field(default="", max_length=15)
+
+
+PRIVATE = ("salary", "aadhaar_no", "pan_no")  # shown to administrators only
 
 
 def _staff_data(body: StaffIn) -> dict:
@@ -68,6 +73,11 @@ def _staff_data(body: StaffIn) -> dict:
         raise HTTPException(status_code=422, detail="Unknown class or section in class assignments")
     data = body.model_dump()
     data["subjects"] = [s.strip() for s in data["subjects"] if s.strip()]
+    data["aadhaar_no"], data["pan_no"] = re.sub(r"[\s-]", "", data["aadhaar_no"]), re.sub(r"\s", "", data["pan_no"]).upper()
+    if data["aadhaar_no"] and not re.fullmatch(r"\d{12}", data["aadhaar_no"]):
+        raise HTTPException(status_code=422, detail="The Aadhaar number must have 12 digits")
+    if data["pan_no"] and not re.fullmatch(r"[A-Z]{5}\d{4}[A-Z]", data["pan_no"]):
+        raise HTTPException(status_code=422, detail="The PAN number looks wrong. It is 10 characters, like ABCDE1234F")
     return data
 
 
@@ -75,8 +85,8 @@ def _staff_data(body: StaffIn) -> dict:
 async def list_staff(_: dict = Depends(require("staffmember:read"))):
     people = await erp.db.staff_members.find({"is_deleted": {"$ne": True}}, {"_id": 0}).sort("name", 1).to_list(2000)
     see_salary = "staffmember:write" in erp.perms_of(_)  # salary is for administrators only
-    people = [{"department": "", "gender": "", "dob": "", "blood_group": "", "marital_status": "", "experience_years": 0, "specialization": "", "joining_type": "Regular", "notes": "",
-               **{k: v for k, v in p.items() if k != "photo_path" and (k != "salary" or see_salary)}, "has_photo": bool(p.get("photo_path"))} for p in people]
+    people = [{"department": "", "gender": "", "dob": "", "blood_group": "", "marital_status": "", "experience_years": 0, "specialization": "", "joining_type": "Regular", "notes": "", **({"aadhaar_no": "", "pan_no": ""} if see_salary else {}),
+               **{k: v for k, v in p.items() if k != "photo_path" and (k not in PRIVATE or see_salary)}, "has_photo": bool(p.get("photo_path"))} for p in people]
     return {"staff": people, "stats": {
         "active": sum(1 for p in people if p["status"] == "Active"), "departments": len({p["department"].strip().lower() for p in people if p["department"].strip()}),
         "total": len(people), "teaching": sum(1 for p in people if p["category"] == "Teaching"),

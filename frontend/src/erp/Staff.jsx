@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { errorText, money, shortDate, useApi, useLoad } from "@/erp/api";
 import { Card, Empty, Field, Kpi, Loading, PageHead, ClassOptions } from "@/erp/ui";
 
-const BLANK = { name: "", employee_no: "", category: "Teaching", designation: "", department: "", gender: "", dob: "", blood_group: "", marital_status: "", mobile: "", email: "", qualification: "", specialization: "", experience_years: 0, salary: 0,
+const BLANK = { aadhaar_no: "", pan_no: "", name: "", employee_no: "", category: "Teaching", designation: "", department: "", gender: "", dob: "", blood_group: "", marital_status: "", mobile: "", email: "", qualification: "", specialization: "", experience_years: 0, salary: 0,
   joining_type: "Regular", joining_date: "", subjects: "", assignments: [], class_teacher_of: "", status: "Active", address: "", notes: "" };
 const DEPARTMENTS = ["Mathematics", "Science", "English", "Marathi", "Hindi", "Social Studies", "Computer Science", "Physical Education", "Pre-Primary", "Office", "Accounts", "Library", "Transport"];
 const age = (dob) => (dob ? Math.floor((Date.now() - new Date(dob).getTime()) / 31557600000) : null);
@@ -118,6 +118,8 @@ export function StaffForm() {
               <Field label="Qualification"><input {...bind("qualification")} placeholder="e.g. M.Sc., B.Ed." /></Field>
               <Field label="Specialization"><input {...bind("specialization")} /></Field>
               <Field label="Salary (per Month) ₹"><input type="number" min={0} {...bind("salary")} /></Field>
+              <Field label="Aadhaar Card No."><input inputMode="numeric" maxLength={14} placeholder="12 digits" {...bind("aadhaar_no")} data-testid="staff-aadhaar-input" /></Field>
+              <Field label="PAN Card No."><input maxLength={10} placeholder="ABCDE1234F" style={{ textTransform: "uppercase" }} {...bind("pan_no")} data-testid="staff-pan-input" /></Field>
               <Field label="Joining Type"><select {...bind("joining_type")}>{["Regular", "Contract", "Part Time", "Probation", "Visiting"].map((t) => <option key={t}>{t}</option>)}</select></Field>
               <Field label="Status"><select {...bind("status")}><option>Active</option><option>On Leave</option><option>Inactive</option>{form.status === "Draft" && <option>Draft</option>}</select></Field>
             </div>
@@ -161,7 +163,7 @@ export function StaffForm() {
 function Details({ p, editable }) {
   const [tab, setTab] = useState("personal");
   const TABS = [["personal", "Personal Info", User], ["experience", "Experience", Briefcase], ["subjects", "Subjects", BookOpen], ["classes", "Classes", Users], ...(editable ? [["documents", "Documents", FileText]] : [])];
-  const rows = { personal: [["Full Name", p.name], ["Date of Birth", p.dob ? `${shortDate(p.dob)} (Age: ${age(p.dob)})` : ""], ["Employee ID", p.employee_no], ["Gender", p.gender], ["Department", p.department], ["Qualification", p.qualification], ["Designation", p.designation], ["Blood Group", p.blood_group], ["Date of Joining", p.joining_date && shortDate(p.joining_date)], ["Marital Status", p.marital_status]],
+  const rows = { personal: [["Full Name", p.name], ["Date of Birth", p.dob ? `${shortDate(p.dob)} (Age: ${age(p.dob)})` : ""], ["Employee ID", p.employee_no], ["Gender", p.gender], ["Department", p.department], ["Qualification", p.qualification], ["Designation", p.designation], ["Blood Group", p.blood_group], ["Date of Joining", p.joining_date && shortDate(p.joining_date)], ["Marital Status", p.marital_status], ...(p.aadhaar_no !== undefined ? [["Aadhaar Card No.", p.aadhaar_no], ["PAN Card No.", p.pan_no]] : [])],
     experience: [["Experience", p.experience_years ? `${p.experience_years} Years` : ""], ["Specialization", p.specialization], ["Joining Type", p.joining_type], ["Type", p.category], ...(p.salary !== undefined ? [["Salary (per Month)", p.salary ? money(p.salary) : ""]] : []), ["Notes", p.notes]] };
   return (
     <div data-testid="staff-details">

@@ -3,7 +3,7 @@ in-app notifications, class WhatsApp groups, student face attendance. Mounted at
 import asyncio
 import re
 import uuid
-from datetime import date
+from datetime import date, datetime
 from typing import Literal, Optional
 
 import requests
@@ -67,6 +67,10 @@ async def year_roster(class_name: str = "", section: str = "") -> list[dict]:
 
 def parent_phone(student: dict) -> str:
     return student.get("father_mobile") or student.get("mobile") or student.get("mother_mobile") or ""
+
+
+def date_time(iso: str) -> datetime:
+    return datetime.fromisoformat(iso)
 
 
 def is_staff(member: dict) -> bool:
@@ -499,50 +503,164 @@ async def set_template(body: TemplateIn, _: dict = Depends(require("settings:wri
 
 
 # ---------- Student face attendance ----------
-async def _student_faces(students: list[dict]) -> list[tuple]:
-    """(student, face numbers) for every student with a usable photo; numbers are worked out once per photo and kept."""
-    known = {f["student_id"]: f async for f in erp.db.student_faces.find({"student_id": {"$in": [s["id"] for s in students]}}, {"_id": 0})}
-    out = []
-    for s in students:
-        file_id = s.get("photo_file_id")
-        if not file_id:
-            continue
-        saved = known.get(s["id"])
-        if not saved or saved["file_id"] != file_id:
-            record, vector = await erp.db.files.find_one({"id": file_id, "is_deleted": False}), None
-            try:
-                if record:
-                    data, _ = await run_in_threadpool(get_object, record["storage_path"])
-                    vector = await run_in_threadpool(_embedding, data)
-            except (face.FaceError, requests.RequestException, RuntimeError):
-                vector = None  # a photo without one clear face cannot be matched
-            saved = {"student_id": s["id"], "file_id": file_id, "embedding": vector}
-            await erp.db.student_faces.update_one({"student_id": s["id"]}, {"$set": saved}, upsert=True)
-        if saved["embedding"]:
-            out.append((s, saved["embedding"]))
-    return out
+# A teacher first registers each student's face (once). A scan is then matched with the registered faces of the class:
+# the first scan of the day is the check-in (and marks the student present), a later scan is the check-out.
+CHECKOUT_GAP_MIN = 30  # a second scan sooner than this is taken as the same check-in, not as a check-out
+CARD = ("id", "name", "roll_no", "class_name", "section", "admission_no", "father_name", "mobile", "photo_file_id")
+
+
+def _may_scan(member: dict) -> None:
+    if not perms_of(member) & {"attendance:write", "student:read"}:
+        raise HTTPException(status_code=403, detail="Not allowed")
+
+
+async def _scan_student(member: dict, student_id: str) -> dict:
+    student = await erp.db.students.find_one({"id": student_id, "is_deleted": {"$ne": True}}, {"_id": 0})
+    if not student:
+        raise HTTPException(status_code=404, detail="Student not found")
+    await erp.check_scope(member, student["class_name"], student["section"])
+    return student
+
+
+@router.get("/student-faces")
+async def student_faces(class_name: str = "", section: str = "", member: dict = Depends(current_member)):
+    """The students of a class with the date their face was registered. Without a class: only the registered students (office users)."""
+    _may_scan(member)
+    if class_name:
+        await erp.check_scope(member, class_name, section)
+    elif await erp.class_scope(member) is not None:
+        raise HTTPException(status_code=422, detail="Choose a class")
+    students = await year_roster(class_name, section)
+    faces = {f["student_id"]: f async for f in erp.db.student_face_reg.find({"student_id": {"$in": [s["id"] for s in students]}, "is_deleted": False}, {"_id": 0, "embedding": 0, "path": 0})}
+    rows = [{**{k: s.get(k, "") for k in CARD}, "face_registered_at": faces[s["id"]]["registered_at"] if s["id"] in faces else None, "face_registered_by": faces.get(s["id"], {}).get("by_name", "")}
+            for s in students if class_name or s["id"] in faces]
+    return {"students": rows, "registered": sum(1 for r in rows if r["face_registered_at"]), "total": len(students)}
+
+
+@router.get("/student-faces/{student_id}")
+async def student_face(student_id: str, member: dict = Depends(current_member)):
+    _may_scan(member)
+    await _scan_student(member, student_id)
+    row = await erp.db.student_face_reg.find_one({"student_id": student_id, "is_deleted": False}, {"_id": 0, "registered_at": 1, "by_name": 1})
+    return {"registered_at": row["registered_at"] if row else None, "by_name": (row or {}).get("by_name", "")}
+
+
+@router.post("/student-faces/{student_id}")
+async def register_student_face(student_id: str, file: UploadFile = File(...), member: dict = Depends(require("attendance:write"))):
+    student = await _scan_student(member, student_id)
+    if await erp.db.student_face_reg.find_one({"student_id": student_id, "is_deleted": False}):
+        raise HTTPException(status_code=409, detail=f"The face of {student['name']} is already registered. Ask the office to reset it if it needs to change.")
+    data, vector = await read_face(file)
+    try:
+        saved = await run_in_threadpool(put_object, f"{APP_NAME}/student-faces/{student_id}/{uuid.uuid4()}.jpg", data, "image/jpeg")
+    except (requests.RequestException, RuntimeError):
+        raise HTTPException(status_code=502, detail="Photo storage is unavailable. Try again shortly.")
+    await erp.db.student_face_reg.insert_one({"id": str(uuid.uuid4()), "student_id": student_id, "embedding": vector, "path": saved["path"], "is_deleted": False,
+                                              "registered_at": now_iso(), "registered_by": member["user_id"], "by_name": member.get("name") or member.get("email", "")})
+    return {"registered": True, "student": {k: student.get(k, "") for k in CARD}}
+
+
+@router.get("/student-faces/{student_id}/photo")
+async def student_face_photo(student_id: str, member: dict = Depends(current_member)):
+    _may_scan(member)
+    await _scan_student(member, student_id)
+    row = await erp.db.student_face_reg.find_one({"student_id": student_id, "is_deleted": False}, {"_id": 0, "path": 1})
+    if not row:
+        raise HTTPException(status_code=404, detail="No registered face")
+    try:
+        data, _type = await run_in_threadpool(get_object, row["path"])
+    except (requests.RequestException, RuntimeError):
+        raise HTTPException(status_code=502, detail="Photo storage is unavailable. Try again shortly.")
+    return Response(content=data, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=600"})
+
+
+@router.delete("/student-faces/{student_id}")
+async def reset_student_face(student_id: str, member: dict = Depends(require("student:write"))):
+    done = await erp.db.student_face_reg.update_many({"student_id": student_id, "is_deleted": False}, {"$set": {"is_deleted": True, "reset_by": member["user_id"], "reset_at": now_iso()}})
+    if not done.modified_count:
+        raise HTTPException(status_code=404, detail="No registered face for this student")
+    return {"reset": True}
 
 
 @router.post("/face-attendance")
 async def face_attendance(class_name: str = Form(...), section: str = Form(...), file: UploadFile = File(...), member: dict = Depends(require("attendance:write"))):
     await erp.check_scope(member, class_name, section)
-    students = await year_roster(class_name, section)
-    data, vector = await read_face(file)
-    faces = await _student_faces(students)
+    students = {s["id"]: s for s in await year_roster(class_name, section)}
+    faces = [f async for f in erp.db.student_face_reg.find({"student_id": {"$in": list(students)}, "is_deleted": False}, {"_id": 0, "student_id": 1, "embedding": 1})]
     if not faces:
-        raise HTTPException(status_code=409, detail="No student in this class has a clear face photo on record. Add student photos, or mark attendance by hand.")
-    student, score = max(((s, face.similarity(vector, v)) for s, v in faces), key=lambda x: x[1])
+        raise HTTPException(status_code=409, detail="No student of this class has a registered face yet. Register the students' faces first.")
+    _data, vector = await read_face(file)
+    best, score = max(((f, face.similarity(vector, f["embedding"])) for f in faces), key=lambda x: x[1])
     if score < face.MATCH_THRESHOLD:
-        raise HTTPException(status_code=404, detail="This face does not match any student photo of this class. Try again in good light, or mark by hand.")
-    day = today()
-    before = await erp.db.attendance.find_one({"date": day, "student_id": student["id"]}, {"_id": 0, "status": 1})
-    await erp.db.attendance.update_one({"date": day, "student_id": student["id"]},
-                                       {"$set": {"status": "P", "class_name": class_name, "section": section, "academic_year": await erp.settings_year(), "marked_by_face": True, "marked_at": now_iso()}}, upsert=True)
-    if not before or before["status"] != "P":
-        await attendance_hook([(student["id"], "P")], day)
-    present = await erp.db.attendance.count_documents({"date": day, "status": "P", "student_id": {"$in": [s["id"] for s in students]}})
-    return {"student": {k: student.get(k, "") for k in ("id", "name", "roll_no", "class_name", "section", "photo_file_id")}, "already": bool(before and before["status"] == "P"),
-            "marked_at": now_iso(), "present": present, "total": len(students), "with_photo": len(faces)}
+        raise HTTPException(status_code=404, detail="This face does not match any registered student of this class. Try again in good light, or register the student's face first.")
+    student, day, now = students[best["student_id"]], today(), now_iso()
+    before = await erp.db.attendance.find_one({"date": day, "student_id": student["id"]}, {"_id": 0}) or {}
+    stamp = {"time": now, "by": member["user_id"], "by_name": member.get("name") or member.get("email", "")}
+    base = {"status": "P", "class_name": class_name, "section": section, "academic_year": await erp.settings_year(), "marked_by_face": True, "marked_at": now}
+    if not before.get("check_in"):
+        kind = "in"
+        await erp.db.attendance.update_one({"date": day, "student_id": student["id"]}, {"$set": {**base, "check_in": stamp}}, upsert=True)
+        if before.get("status") != "P":
+            await attendance_hook([(student["id"], "P")], day)
+    elif before.get("check_out"):
+        kind = "complete"
+    elif (date_time(now) - date_time(before["check_in"]["time"])).total_seconds() < CHECKOUT_GAP_MIN * 60:
+        kind = "already_in"
+    else:
+        kind = "out"
+        await erp.db.attendance.update_one({"date": day, "student_id": student["id"], "check_out": {"$exists": False}}, {"$set": {"check_out": stamp}})
+    after = await erp.db.attendance.find_one({"date": day, "student_id": student["id"]}, {"_id": 0, "check_in": 1, "check_out": 1})
+    present = await erp.db.attendance.count_documents({"date": day, "status": "P", "student_id": {"$in": list(students)}})
+    return {"student": {k: student.get(k, "") for k in CARD}, "kind": kind, "check_in": (after.get("check_in") or {}).get("time"), "check_out": (after.get("check_out") or {}).get("time"),
+            "checkout_gap_min": CHECKOUT_GAP_MIN, "present": present, "total": len(students), "registered": len(faces)}
+
+
+# ---------- Fee collection by a teacher (phone app) ----------
+COLLECT_MODES = ["Cash", "UPI", "Cheque"]
+
+
+@router.get("/fee-students")
+async def fee_students(q: str = Query(default="", max_length=60), class_name: str = "", member: dict = Depends(require("fee:collect"))):
+    """Students of the whole school with their dues, for collecting a payment. Needs a search or a class so the list stays short."""
+    mine = await erp.db.payments.find({"collected_by_id": member["user_id"], "date": today()}, {"_id": 0}).sort("created_at", -1).to_list(200)
+    names = {s["id"]: s["name"] async for s in erp.db.students.find({"id": {"$in": [p["student_id"] for p in mine]}}, {"_id": 0, "id": 1, "name": 1})}
+    today_rows = [{**{k: p[k] for k in ("id", "receipt_no", "amount", "mode")}, "student_name": names.get(p["student_id"], "")} for p in mine]
+    out = {"modes": COLLECT_MODES, "today": today_rows, "today_total": sum(p["amount"] for p in mine), "students": []}
+    q = q.strip().lower()
+    if len(q) < 2 and not class_name:
+        return out
+    structures, paid, conc = await erp.fee_context()
+    for s in await year_roster(class_name):
+        if q and q not in s["name"].lower() and q not in str(s.get("admission_no", "")).lower() and q != str(s.get("roll_no", "")).lower() and q not in str(s.get("mobile", "")):
+            continue
+        f = erp.fee_summary(structures.get(s["class_name"], []), paid.get(s["id"], 0), conc.get(s["id"], 0))
+        out["students"].append({**{k: s.get(k, "") for k in CARD}, "total": f["total"], "paid": f["paid"], "outstanding": f["outstanding"], "overdue": f["overdue"]})
+    out["students"] = out["students"][:100]
+    return out
+
+
+class CollectIn(BaseModel):
+    student_id: str
+    amount: float = Field(gt=0, le=10_000_000)
+    mode: Literal["Cash", "UPI", "Cheque"]
+    reference: str = Field(default="", max_length=80)
+    note: str = Field(default="", max_length=200)
+
+
+@router.post("/fee-collect")
+async def fee_collect(body: CollectIn, member: dict = Depends(require("fee:collect"))):
+    """Saves the payment at once (same receipt series as the office) and returns the receipt."""
+    if body.mode != "Cash" and len(body.reference.strip()) < 3:
+        raise HTTPException(status_code=422, detail=f"Type the {'cheque number' if body.mode == 'Cheque' else 'UPI reference number'}")
+    payment = await erp.record_payment(erp.PaymentIn(student_id=body.student_id, amount=body.amount, mode=body.mode, reference=body.reference.strip(), note=body.note.strip()), member)
+    return await erp.read_receipt(payment["id"], member)
+
+
+@router.get("/fee-receipt/{payment_id}")
+async def fee_receipt(payment_id: str, member: dict = Depends(require("fee:collect"))):
+    if not await erp.db.payments.find_one({"id": payment_id, "collected_by_id": member["user_id"]}):
+        raise HTTPException(status_code=404, detail="Receipt not found")
+    return await erp.read_receipt(payment_id, member)
 
 
 # ---------- Home screens ----------

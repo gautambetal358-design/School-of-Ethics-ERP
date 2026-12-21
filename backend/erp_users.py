@@ -111,13 +111,26 @@ def _fields(body: Profile) -> dict:
     return {**data, "name": data["name"].strip()}
 
 
+# The school's main administrator login: nobody can edit, deactivate or delete it from User Control.
+PROTECTED_EMAILS = {"info@schoolofethics.in"}
+
+
+def is_protected(user: dict) -> bool:
+    return bool(PROTECTED_EMAILS & {e.lower() for e in [user.get("email", ""), *user.get("verified_emails", [])] if e})
+
+
+def keep_protected(user: dict) -> None:
+    if is_protected(user):
+        raise HTTPException(status_code=403, detail="This is the school's main administrator login. It is protected and cannot be edited or deleted.")
+
+
 def _full_admin(user: dict) -> bool:
     return effective_role(user.get("role")) == "admin" and is_usable(user) and user.get("modules") is None and user.get("access_level", "full") == "full"
 
 
 def public(user: dict) -> dict:
     out = {k: v for k, v in user.items() if k not in ("verified_emails", "env", "photo_path")}
-    return {"has_photo": bool(user.get("photo_path")), "phone": "", "dob": "", "address": "", "gender": "", "department": "", "designation": "", "employee_no": "", "modules": None, "access_level": "full", "valid_until": "",
+    return {"protected": is_protected(user), "has_photo": bool(user.get("photo_path")), "phone": "", "dob": "", "address": "", "gender": "", "department": "", "designation": "", "employee_no": "", "modules": None, "access_level": "full", "valid_until": "",
             **out, "active": is_usable(user), "role": effective_role(user.get("role")), "module_access": sorted(m for m, p in MODULES.items() if p & perms_of({**user, "role": effective_role(user.get("role"))}))}
 
 
@@ -158,6 +171,7 @@ async def delete_user(user_id: str, admin: dict = Depends(require("user:manage")
         target = await erp.db.users.find_one({"user_id": user_id, **IN_ENV}, {"_id": 0})
         if target is None:
             raise HTTPException(status_code=404, detail="User not found")
+        keep_protected(target)
         if user_id == admin["user_id"]:
             raise HTTPException(status_code=409, detail="You cannot delete your own login")
         if effective_role(target.get("role")) == "admin":
@@ -193,6 +207,7 @@ async def update_user(user_id: str, body: UserUpdate, admin: dict = Depends(requ
     target = await erp.db.users.find_one({"user_id": user_id, **IN_ENV}, {"_id": 0})
     if target is None:
         raise HTTPException(status_code=404, detail="User not found")
+    keep_protected(target)
     if not _full_admin(admin) and (user_id == admin["user_id"] or body.role == "admin" or effective_role(target.get("role")) == "admin"):
         raise HTTPException(status_code=403, detail="Only an administrator with full access can change an administrator or their own access")
     await check_mobile(body.phone, user_id, required=False)
@@ -215,8 +230,10 @@ PHOTO_TYPES = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
 
 @router.post("/user-control/{user_id}/photo")
 async def upload_photo(user_id: str, file: UploadFile = File(...), _: dict = Depends(require("user:manage"))):
-    if not await erp.db.users.find_one({"user_id": user_id, **IN_ENV}):
+    target = await erp.db.users.find_one({"user_id": user_id, **IN_ENV}, {"_id": 0})
+    if not target:
         raise HTTPException(status_code=404, detail="User not found")
+    keep_protected(target)
     data = await file.read()
     if file.content_type not in PHOTO_TYPES or len(data) > 2 * 1024 * 1024:
         raise HTTPException(status_code=415, detail="Use a JPG, PNG or WEBP photo up to 2 MB")

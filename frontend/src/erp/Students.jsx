@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { BarChart3, CheckCircle2, Download, Eye, GraduationCap, PauseCircle, Pencil, Phone, Search, UserPlus, Users, Wallet } from "lucide-react";
@@ -16,10 +16,16 @@ export default function Students() {
   const [typed, setTyped] = useState(params.get("q") || "");
   const filters = ["q", "class_name", "section", "status"].map((k) => [k, params.get(k) || ""]);
   const { data, error, reload } = useLoad(`/students?${new URLSearchParams(filters)}`);
+  const [page, setPage] = useState(1);
+  useEffect(() => setPage(1), [params]);
   const setFilter = (key, value) => { const next = new URLSearchParams(params); value ? next.set(key, value) : next.delete(key); setParams(next, { replace: true }); };
   const exportList = () => downloadCsv("students.csv", [["Admission No", "Name", "Class", "Section", "Roll No", "Mobile", "Father", "Mother", "Status"],
     ...data.students.map((s) => [s.admission_no, s.name, s.class_name, s.section, s.roll_no, s.mobile, s.father_name, s.mother_name, s.status])]);
   if (!data) return <Loading error={error} />;
+  const PER = 20;
+  const pages = Math.max(1, Math.ceil(data.students.length / PER));
+  const at = Math.min(page, pages);
+  const shown = data.students.slice((at - 1) * PER, at * PER);
   const select = (key, label, options) => (
     <select value={params.get(key) || ""} onChange={(e) => setFilter(key, e.target.value)} data-testid={`students-filter-${key}`}>
       <option value="">{label}</option>{options.map((o) => <option key={o}>{o}</option>)}
@@ -47,7 +53,7 @@ export default function Students() {
       <Card className="flush" testid="students-table-card">
         {data.students.length ? <div className="erp-table-wrap"><table className="erp-table" data-testid="students-table">
           <thead><tr><th>#</th><th>Student</th><th>Class &amp; Section</th><th>Roll No.</th><th>Contact</th><th>Status</th><th>Actions</th></tr></thead>
-          <tbody>{data.students.map((s, i) => (
+          <tbody>{shown.map((s, n) => { const i = (at - 1) * PER + n; return (
             <tr key={s.id} data-testid={`student-row-${s.admission_no}`}>
               <td>{i + 1}</td>
               <td><Link to={`/erp/students/${s.id}`} className="erp-person"><Photo fileId={s.photo_file_id} name={s.name} size={40} lazy /><span><b>{s.name}</b><small>{s.admission_no}</small></span></Link></td>
@@ -58,8 +64,10 @@ export default function Students() {
                 <button title="Fee details" onClick={() => navigate(`/erp/students/${s.id}/fees`)} data-testid={`student-fees-${s.admission_no}`}><Wallet size={16} /></button>
                 <button title="Edit" onClick={() => navigate(`/erp/students/${s.id}/edit`)} data-testid={`student-edit-${s.admission_no}`}><Pencil size={16} /></button>
               </td>
-            </tr>))}</tbody>
+            </tr>); })}</tbody>
         </table></div> : <Empty>No students match these filters.</Empty>}
+        {data.students.length > PER && <div className="erp-pager" data-testid="students-pager"><span data-testid="students-page-info">Showing {(at - 1) * PER + 1}–{Math.min(at * PER, data.students.length)} of {data.students.length} students · Page {at} of {pages}</span>
+          <div><button className="erp-btn ghost sm" disabled={at === 1} onClick={() => setPage(at - 1)} data-testid="students-prev-page">← Previous</button><button className="erp-btn ghost sm" disabled={at === pages} onClick={() => setPage(at + 1)} data-testid="students-next-page">Next →</button></div></div>}
       </Card>
       <div className="erp-grid two"><ActivitiesCard /><QuickActions students={data.students} onExport={exportList} reload={reload} query={new URLSearchParams(filters.filter(([k]) => k !== "q" && k !== "status")).toString()} /></div>
       <AllYearsSearch />

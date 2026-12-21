@@ -176,6 +176,13 @@ function Details({ user, catalog, roles, onSaved }) {
     try { await sendPhoto(api, user.user_id, file); toast.success("Photo saved"); onSaved(); } catch (err) { toast.error(errorText(err)); }
   };
   const TABS = [["permissions", "Permissions", ShieldCheck], ["profile", "Profile", User], ["password", "Password", KeyRound]];
+  if (user.protected) return (
+    <Card className="panel" title="User Details" icon={User} testid="user-details">
+      <div className="uc-head"><div className="uc-photo"><Avatar user={user} big /></div>
+        <div><h3>{user.name || "—"} <span className="erp-badge active">Active</span> <span className="erp-badge on-hold" data-testid="user-protected-badge">Protected</span></h3>
+          <dl><dt>Role</dt><dd>{ROLE[user.role]}</dd><dt>Login Mobile</dt><dd>{user.phone || "—"}</dd><dt>Email</dt><dd>{user.email}</dd><dt>Joined</dt><dd>{shortDate(user.created_at)}</dd></dl></div></div>
+      <p className="erp-note" data-testid="user-protected-note"><ShieldCheck size={15} /> This is the school's main administrator login. It is protected: nobody can edit, deactivate or delete it here.</p>
+    </Card>);
   return (
     <Card className="panel" title="User Details" icon={User} testid="user-details">
       <div className="uc-head"><div className="uc-photo"><Avatar user={user} big /><label className="erp-btn ghost"><Camera size={15} /> Change Photo<input type="file" hidden accept="image/jpeg,image/png,image/webp" onChange={changePhoto} data-testid="detail-photo-input" /></label></div>

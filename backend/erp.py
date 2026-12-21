@@ -74,7 +74,7 @@ def next_class(class_name: str, stream: str = "") -> str:
     return CLASSES[CLASSES.index(class_name) + 1]
 SECTIONS = ["A", "B", "C"]
 STATUSES = ["Active", "On Hold", "Inactive"]
-PAYMENT_MODES = ["Cash", "UPI", "Card", "Net Banking", "Bank Transfer"]
+PAYMENT_MODES = ["Cash", "UPI", "Cheque", "Card", "Net Banking", "Bank Transfer"]
 DOC_KINDS = ["photo", "birth_certificate", "transfer_certificate", "identity", "other"]
 MAX_BYTES = 8 * 1024 * 1024
 
@@ -104,7 +104,7 @@ PERMS = {
                   "staffattendance:read", "request:decide", "notice:school", "field:report", "certificate:decide", "payroll:read"} | TALK,
     "admin": STAFF_PERMS | TALK | {"certificate:decide", "request:decide", "notice:school", "field:report", "student:delete", "feestructure:write", "user:manage", "sample:delete", "file:delete", "staffmember:write", "staffmember:delete", "register:delete", "settings:write", "concession:write", "staffattendance:read", "promotion:manage", "payroll:read", "payroll:write"},
     "staff": STAFF_PERMS | TALK | {"selfattendance:mark", "request:create", "field:work"},
-    "teacher": {"attendance:read", "attendance:write", "marks:read", "marks:write", "selfattendance:mark", "request:create", "field:work"} | TALK,
+    "teacher": {"attendance:read", "attendance:write", "marks:read", "marks:write", "selfattendance:mark", "request:create", "field:work", "fee:collect"} | TALK,
     "pending": set(),
 }
 # Modules an administrator can switch off for one user. A permission outside every module is never switched off.
@@ -115,7 +115,7 @@ MODULES = {
     "Teachers & Staff": {"staffmember:read", "staffmember:write", "staffmember:delete"},
     "Attendance": {"attendance:read", "attendance:write", "staffattendance:read"},
     "Examinations": {"marks:read", "marks:write", "exam:manage"},
-    "Fee Management": {"fee:read", "payment:create", "feestructure:write", "concession:write"},
+    "Fee Management": {"fee:read", "payment:create", "feestructure:write", "concession:write", "fee:collect"},
     "Certificates": {"certificate:apply", "certificate:decide"},
     "Payroll & Expenses": {"payroll:read", "payroll:write"},
     "Reports": {"report:read"},
@@ -735,7 +735,7 @@ async def record_payment(body: PaymentIn, member: dict = Depends(require("paymen
         raise HTTPException(status_code=409, detail=f"Amount is more than the outstanding balance of ₹{outstanding:,.0f}")
     payment = {"id": str(uuid.uuid4()), "receipt_no": f"RCP-{await next_number('receipt'):04d}", "student_id": student["id"],
                "amount": body.amount, "mode": body.mode, "reference": body.reference, "date": body.date or today(),
-               "note": body.note, "collected_by": member.get("name") or member.get("email", ""), "is_sample": False, "academic_year": year, "created_at": now_iso()}
+               "note": body.note, "collected_by": member.get("name") or member.get("email", ""), "collected_by_id": member["user_id"], "is_sample": False, "academic_year": year, "created_at": now_iso()}
     await db.payments.insert_one(payment.copy())
     await log_activity("fee", f"Fee payment received: ₹{body.amount:,.0f} from {student['name']} ({payment['receipt_no']})", student["id"])
     return payment

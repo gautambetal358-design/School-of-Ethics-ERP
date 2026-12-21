@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { errorText, shortDate, todayIso, useApi, useLoad } from "@/erp/api";
 import { Card, Empty, Field, Loading, PageHead } from "@/erp/ui";
 
-const clock = (iso) => new Date(iso).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+export const clock = (iso) => new Date(iso).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", second: "2-digit" });
 const mapLink = (p) => `https://www.google.com/maps?q=${p.lat},${p.lng}`;
 
 const GEO_ERRORS = { 1: "Location permission is blocked. Allow location for this app in your phone settings.", 2: "Your location could not be found. Turn on GPS and try again.", 3: "Finding your location took too long. Try again near a window or outside." };
@@ -62,6 +62,7 @@ export function MyAttendance() {
   const { data, error, reload } = useLoad("/staff-attendance/me");
   const [camera, setCamera] = useState("");  // "", "register", "in", "out"
   const [busy, setBusy] = useState(false);
+  const [matched, setMatched] = useState(null);  // the person the last selfie was matched to
   if (!data) return <Loading error={error} />;
   const { today } = data;
   const next = !today ? "in" : !today.out ? "out" : "";
@@ -79,6 +80,7 @@ export function MyAttendance() {
         body.append("kind", camera); body.append("lat", where.latitude); body.append("lng", where.longitude); body.append("accuracy", Math.round(where.accuracy || 0));
         const row = await api("post", "/staff-attendance/mark", body);
         toast.success(`${camera === "in" ? "Checked in" : "Checked out"} at ${clock(row[camera].time)}`);
+        setMatched({ ...row, kind: camera });
       }
       setCamera(""); reload();
     } catch (err) { toast.error(err.response ? errorText(err) : err.message); } finally { setBusy(false); }
@@ -104,6 +106,11 @@ export function MyAttendance() {
           <p className="erp-note">{data.campus.restrict ? `Attendance can be marked only within ${data.campus.radius_m} m of the school. ` : ""}Your selfie, the exact time and your location are saved and shown to the administrator.</p>
         </Card>
       )}
+      {matched && !camera && <Card title="Face Matched" icon={ShieldCheck} testid="my-attendance-matched">
+        <div className="ap-profile"><Photo path={`/staff-attendance/faces/${matched.user_id}/photo`} alt={`${matched.name} registered face`} />
+          <div><h1>{matched.name}</h1><p>{[matched.employee_no, matched.designation || (matched.role === "teacher" ? "Teacher" : "Office staff")].filter(Boolean).join(" · ")}</p><p>{matched.email}</p></div></div>
+        <p className="ap-ok" data-testid="my-attendance-matched-status"><CheckCircle2 size={22} /><span><b>{matched.kind === "in" ? "Checked In" : "Checked Out"}</b>{clock(matched[matched.kind].time)}{matched[matched.kind].distance_m != null ? ` · ${matched[matched.kind].distance_m} m from the school` : ""}</span></p>
+      </Card>}
       <Card title="My Last 30 Days" className="flush" testid="my-attendance-history">
         {data.recent.length ? <div className="erp-table-wrap"><table className="erp-table"><thead><tr><th>Date</th><th>Check In</th><th>Check Out</th></tr></thead>
           <tbody>{data.recent.map((r) => <tr key={r.id}><td>{shortDate(r.date)}</td><td>{clock(r.in.time)}</td><td>{r.out ? clock(r.out.time) : "—"}</td></tr>)}</tbody></table></div> : <Empty>No attendance marked yet.</Empty>}
@@ -140,7 +147,7 @@ function StampCell({ row, kind }) {
   );
 }
 
-function CampusCard({ campus, reload }) {
+export function CampusCard({ campus, reload }) {
   const api = useApi();
   const [form, setForm] = useState(campus);
   const [finding, setFinding] = useState(false);

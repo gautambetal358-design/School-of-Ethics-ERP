@@ -5,6 +5,19 @@ import { Mail, MapPin, Phone, CalendarCheck, ClipboardList, FileText, Pencil, Pr
 import { toast } from "sonner";
 import { chooseYear, errorText, money, shortDate, timeAgo, useApi, useLoad } from "@/erp/api";
 import { Badge, Card, Empty, Loading, Photo } from "@/erp/ui";
+import { BlobImg } from "@/erp/AppCommon";
+
+// The face a teacher registered for face attendance (kept apart from the profile photo).
+function FaceCard({ id }) {
+  const { data } = useLoad(`/app/student-faces/${id}`);
+  if (!data) return null;
+  return (
+    <Card title="Registered Face (for attendance)" icon={User} className="no-print" testid="profile-registered-face">
+      {data.registered_at ? <div className="ap-profile" style={{ marginBottom: 0 }}><BlobImg path={`/app/student-faces/${id}/photo`} name="" className="lg" /><div><p style={{ margin: 0 }}><b>Registered on {shortDate(data.registered_at)}</b></p><p>by {data.by_name || "teacher"}</p></div></div>
+        : <Empty>No face registered yet. A teacher registers it in the phone app under Mark Student Attendance → Register Faces.</Empty>}
+    </Card>
+  );
+}
 
 const DOC_LABEL = { photo: "Student Photo", birth_certificate: "Birth Certificate", transfer_certificate: "Transfer Certificate", identity: "Identity Document", other: "Other Document" };
 const grade = (pct) => (pct >= 90 ? "A+" : pct >= 80 ? "A" : pct >= 70 ? "B+" : pct >= 60 ? "B" : pct >= 50 ? "C" : pct >= 35 ? "D" : "E");
@@ -86,6 +99,7 @@ export default function StudentProfile() {
             <Info label="Last Exam Passed" value={s.last_exam_passed} /><Info label="Birth Place" value={s.birth_place} /><Info label="Mother Tongue" value={s.mother_tongue} /><Info label="Admission Quota" value={s.admission_quota} /></div>
           <Info label="Address" value={s.address} />
         </Card>
+        <FaceCard id={id} />
         <Card title="Attendance" icon={CalendarCheck} testid="profile-attendance">
           <div className="erp-stats"><div><b>{attendance.percent === null ? "—" : `${attendance.percent}%`}</b><span>Overall</span></div><div><b>{attendance.present}</b><span>Present days</span></div><div><b>{attendance.absent}</b><span>Absent days</span></div></div>
           {attendance.monthly.length ? <ResponsiveContainer width="100%" height={150}><BarChart data={attendance.monthly}><XAxis dataKey="month" tick={{ fontSize: 11 }} /><YAxis allowDecimals={false} width={24} tick={{ fontSize: 11 }} /><Tooltip />

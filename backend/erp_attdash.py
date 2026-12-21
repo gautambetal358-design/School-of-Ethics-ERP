@@ -44,10 +44,10 @@ async def student_records(date_from: str = Query(default="", pattern=r"^(\d{4}-\
     search = {"date": {"$gte": date_from, "$lte": date_to}, "student_id": {"$in": list(students)}, **({"status": status} if status else {})}
     rows = await erp.db.attendance.find(search, {"_id": 0}).sort([("date", -1)]).to_list(5000)
     order = {c: i for i, c in enumerate(CLASSES)}
-    out = [{"date": r["date"], "status": r["status"],
+    out = [{"date": r["date"], "status": r["status"], "check_in": r.get("check_in"), "check_out": r.get("check_out"),
             **{k: students[r["student_id"]].get(k, "") for k in ("id", "name", "roll_no", "class_name", "section", "admission_no", "photo_file_id")}} for r in rows]
     out.sort(key=lambda r: (-int(r["date"].replace("-", "")), order.get(r["class_name"], 99), r["section"], int(r["roll_no"]) if str(r["roll_no"]).isdigit() else 9999, r["name"]))
-    return {"records": out, "present": sum(1 for r in out if r["status"] == "P"), "absent": sum(1 for r in out if r["status"] != "P"), "truncated": len(rows) == 5000}
+    return {"records": out, "present": sum(1 for r in out if r["status"] == "P"), "absent": sum(1 for r in out if r["status"] != "P"), "truncated": len(rows) == 5000, "campus": await campus()}
 
 
 def _is_late(row: dict, late_after: str) -> bool:

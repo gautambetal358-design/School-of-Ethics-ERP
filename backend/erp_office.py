@@ -40,7 +40,7 @@ def _public(row: dict) -> dict:
 async def _person(person_type: str, person_id: str) -> dict:
     if person_type == "student":
         return await erp.get_student(person_id)
-    person = await erp.db.staff_members.find_one({"id": person_id, "is_deleted": {"$ne": True}}, {"_id": 0, "photo_path": 0, "salary": 0, "notes": 0})
+    person = await erp.db.staff_members.find_one({"id": person_id, "is_deleted": {"$ne": True}}, {"_id": 0, "photo_path": 0, "salary": 0, "notes": 0, "aadhaar_no": 0, "pan_no": 0})
     if not person:
         raise HTTPException(status_code=404, detail="Staff member not found")
     return person

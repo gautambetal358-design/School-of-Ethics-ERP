@@ -28,10 +28,7 @@ const LINKS = [
   ["/erp/exams", "Examinations", ClipboardList, "marks:read"],
   ["/erp/fees", "Fees & Finance", Wallet, "fee:read"],
   ["/erp/payroll", "Payroll & Expenses", Banknote, "payroll:read"],
-  ["/erp/reports", "Reports", BarChart3, "report:read"],
-  ["/erp/modules", "More Modules", LayoutGrid, "register:read"],
-  ["/erp/users", "User Control", UserCog, "user:manage"],
-  ["/erp/settings", "Settings", SettingsIcon, "student:read"],
+  ["/erp/modules", "More Modules", LayoutGrid, "register:read|report:read|student:read|user:manage"],
 ];
 
 function Shell() {

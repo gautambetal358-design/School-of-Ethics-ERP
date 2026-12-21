@@ -176,7 +176,7 @@ async def my_profile(member: dict = Depends(current_member)):
     if member["role"] == "pending":
         raise HTTPException(status_code=403, detail="Not allowed")
     person = await staff_record(member)
-    full = await erp.db.staff_members.find_one({"id": person["id"]}, {"_id": 0, "photo_path": 0, "salary": 0, "notes": 0}) if person else {}
+    full = await erp.db.staff_members.find_one({"id": person["id"]}, {"_id": 0, "photo_path": 0, "salary": 0, "notes": 0, "aadhaar_no": 0, "pan_no": 0}) if person else {}
     photo = await erp.db.staff_members.find_one({"id": person["id"]}, {"_id": 0, "photo_path": 1}) if person else {}
     keys = ("employee_no", "designation", "department", "mobile", "qualification", "joining_date", "class_teacher_of", "subjects", "assignments", "gender", "dob", "blood_group", "address")
     return {"name": full.get("name") or member.get("name") or member.get("email", ""), "email": member.get("email", ""), "role": member["role"], "has_photo": bool(photo.get("photo_path")),

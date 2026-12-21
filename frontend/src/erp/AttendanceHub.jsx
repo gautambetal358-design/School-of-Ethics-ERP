@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { Area, AreaChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { BarChart3, CalendarCheck, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, ClipboardList, Clock, Download, Pencil, Eye, History, Plane, UserCheck, Users, XCircle } from "lucide-react";
+import { BarChart3, CalendarCheck, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, ClipboardList, Clock, Download, Pencil, Eye, History, Plane, RefreshCw, ScanFace, UserCheck, Users, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import Attendance from "@/erp/Attendance";
-import { StaffAttendance } from "@/erp/StaffAttendance";
-import { shortDate, timeAgo, todayIso, useApi, useLoad } from "@/erp/api";
+import { CampusCard, clock as scanTime, StaffAttendance } from "@/erp/StaffAttendance";
+import { BlobImg } from "@/erp/AppCommon";
+import { errorText, shortDate, timeAgo, todayIso, useApi, useLoad } from "@/erp/api";
 import { Card, ClassOptions, Empty, Kpi, Loading, PageHead, Photo } from "@/erp/ui";
 
 const TONE = { Present: "#16a34a", Absent: "#e11d48", Late: "#f59e0b", "On Leave": "#2563eb", "Not marked": "#94a3b8" };
@@ -116,15 +117,40 @@ function StaffTab({ day, setDay }) {
   );
 }
 
-// Every student attendance entry between two dates (the student counterpart of the staff "Records & Settings" list).
+// Student Records & Settings: date-wise check-in / check-out, school location and the registered student faces (same layout as the staff tab).
+function ScanCell({ stamp }) {
+  return <td>{stamp ? <><b>{scanTime(stamp.time)}</b><small style={{ display: "block", color: "var(--muted)" }}>by {stamp.by_name || "teacher"}</small></> : "—"}</td>;
+}
+
+function StudentFaces({ pick, canReset }) {
+  const api = useApi();
+  const { data, error, reload } = useLoad(`/app/student-faces?${new URLSearchParams({ class_name: pick.class_name, section: pick.class_name ? pick.section : "" })}`);
+  const reset = async (s) => {
+    if (!window.confirm(`Reset the registered face of ${s.name}? A teacher will have to register it again before face attendance.`)) return;
+    try { await api("delete", `/app/student-faces/${s.id}`); toast.success("Face reset"); reload(); } catch (err) { toast.error(errorText(err)); }
+  };
+  return (
+    <Card title="Registered Faces" icon={ScanFace} className="flush" testid="student-faces-card">
+      {!data ? <Loading error={error} /> : <>
+        <p className="erp-note" style={{ margin: "0 20px 12px" }}>{pick.class_name ? `${data.registered} of ${data.total} students of this class have a registered face.` : `${data.registered} students have a registered face. Choose a class above to also see who is not registered.`} Teachers register faces in the phone app.</p>
+        {data.students.length ? <div className="erp-table-wrap" style={{ maxHeight: 420, overflowY: "auto" }}><table className="erp-table" data-testid="student-faces-table"><thead><tr><th>Student</th><th>Face</th><th /></tr></thead>
+          <tbody>{data.students.map((s) => <tr key={s.id} data-testid={`student-face-row-${s.admission_no}`}><td><b>{s.name}</b><small style={{ display: "block" }}>{s.class_name} - {s.section} · Roll {s.roll_no || "—"}</small></td>
+            <td>{s.face_registered_at ? <span className="erp-stampcell"><BlobImg path={`/app/student-faces/${s.id}/photo`} name={s.name} className="sm" /> since {shortDate(s.face_registered_at)}</span> : <span className="erp-badge inactive">Not registered</span>}</td>
+            <td>{s.face_registered_at && canReset && <button className="erp-btn ghost sm" onClick={() => reset(s)} data-testid={`student-face-reset-${s.admission_no}`}>Reset</button>}</td></tr>)}</tbody></table></div>
+          : <Empty>No student face is registered yet.</Empty>}
+      </>}
+    </Card>
+  );
+}
+
 function StudentRecords() {
-  const { meta } = useOutletContext();
+  const { meta, can } = useOutletContext();
   const [pick, setPick] = useState({ date_from: todayIso(), date_to: todayIso(), class_name: "", section: "", status: "" });
-  const { data, error } = useLoad(`/attendance/records?${new URLSearchParams(pick)}`);
+  const { data, error, reload } = useLoad(`/attendance/records?${new URLSearchParams(pick)}`);
   const set = (k) => (e) => setPick({ ...pick, [k]: e.target.value, ...(k === "date_from" && e.target.value > pick.date_to ? { date_to: e.target.value } : {}) });
   return (
     <div data-testid="student-attendance-records">
-      <PageHead icon={ClipboardList} title="Student Attendance Records" text="Present and absent entries of students between two dates" />
+      <PageHead icon={ClipboardList} title="Student Attendance" text="Check-in and check-out of students by face scan, with the exact time"><button className="erp-btn ghost" onClick={reload} data-testid="student-records-refresh"><RefreshCw size={15} /> Refresh</button></PageHead>
       <div className="erp-filters">
         <input type="date" value={pick.date_from} max={todayIso()} onChange={set("date_from")} data-testid="student-records-from" />
         <input type="date" value={pick.date_to} min={pick.date_from} max={todayIso()} onChange={set("date_to")} data-testid="student-records-to" />
@@ -132,15 +158,16 @@ function StudentRecords() {
         <select value={pick.section} onChange={set("section")} data-testid="student-records-section"><option value="">All sections</option>{meta.sections.map((s) => <option key={s}>{s}</option>)}</select>
         <select value={pick.status} onChange={set("status")} data-testid="student-records-status"><option value="">Present and absent</option><option value="P">Present only</option><option value="A">Absent only</option></select>
       </div>
-      {!data ? <Loading error={error} /> : <Card className="flush" title={`${data.records.length} attendance records · ${data.present} present, ${data.absent} absent`} testid="student-records-card">
+      {!data ? <Loading error={error} /> : <><Card className="flush" title={`${data.records.length} attendance records · ${data.present} present, ${data.absent} absent`} testid="student-records-card">
         {data.truncated && <p className="erp-note" style={{ margin: "0 20px 12px" }}>Only the first 5,000 entries are shown. Choose a class or a shorter period to see the rest.</p>}
-        {data.records.length ? <div className="erp-table-wrap"><table className="erp-table" data-testid="student-records-table"><thead><tr><th>Date</th><th>Student</th><th>Class</th><th>Roll No.</th><th>Status</th></tr></thead>
-          <tbody>{data.records.map((r) => <tr key={r.date + r.id}><td>{shortDate(r.date)}</td>
-            <td><Link className="erp-person" to={`/erp/students/${r.id}`}><Photo fileId={r.photo_file_id} name={r.name} size={34} /><span><b>{r.name}</b><small>{r.admission_no}</small></span></Link></td>
-            <td>{r.class_name} - {r.section}</td><td>{r.roll_no || "—"}</td>
-            <td><span className={`erp-badge ${r.status === "P" ? "active" : "overdue"}`}>{r.status === "P" ? "Present" : "Absent"}</span></td></tr>)}</tbody></table></div>
+        {data.records.length ? <div className="erp-table-wrap"><table className="erp-table" data-testid="student-records-table"><thead><tr><th>Date</th><th>Name</th><th>Check In</th><th>Check Out</th><th>Status</th></tr></thead>
+          <tbody>{data.records.map((r) => <tr key={r.date + r.id} data-testid={`student-record-${r.admission_no}-${r.date}`}><td>{shortDate(r.date)}</td>
+            <td><Link className="erp-person" to={`/erp/students/${r.id}`}><Photo fileId={r.photo_file_id} name={r.name} size={34} /><span><b>{r.name}</b><small>{r.class_name} - {r.section} · Roll {r.roll_no || "—"}</small></span></Link></td>
+            <ScanCell stamp={r.check_in} /><ScanCell stamp={r.check_out} />
+            <td><span className={`erp-badge ${r.status === "P" ? "active" : "overdue"}`}>{r.status === "P" ? "Present" : "Absent"}</span>{r.status === "P" && !r.check_in && <small style={{ display: "block", color: "var(--muted)" }}>marked by hand</small>}</td></tr>)}</tbody></table></div>
           : <Empty>No student attendance was marked in this period.</Empty>}
-      </Card>}
+      </Card>
+        <div className="erp-grid two">{can("settings:write") && <CampusCard campus={data.campus} reload={reload} />}<StudentFaces pick={pick} canReset={can("student:write")} /></div></>}
     </div>
   );
 }

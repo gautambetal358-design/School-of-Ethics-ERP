@@ -9,12 +9,18 @@ const show = (f, v) => (v === "" || v == null ? "—" : f.type === "money" ? mon
 
 // All modules, grouped.
 export function Modules() {
-  const { data, error } = useLoad("/registers");
-  if (!data) return <Loading error={error} />;
+  const { can } = useOutletContext();
+  const { data: loaded, error } = useLoad(can("register:read") ? "/registers" : "");
+  if (!loaded && can("register:read")) return <Loading error={error} />;
+  const data = loaded || [];
   const groups = [...new Set(data.map((m) => m.group))];
+  const system = [can("user:manage") && ["/erp/users", "User Control", "Logins, roles, module access and passwords", "users"], can("report:read") && ["/erp/reports", "Reports", "Download student, fee, attendance and staff reports", "reports"],
+    can("student:read") && ["/erp/settings", "Settings", "Academic year, school details and data clean-up", "settings"]].filter(Boolean);
   return (
     <div data-testid="erp-modules">
-      <PageHead icon={LayoutGrid} title="More Modules" text="Transfers, timetable, transport and school settings registers" />
+      <PageHead icon={LayoutGrid} title="More Modules" text="Transfers, timetable, transport, reports, user control and settings" />
+      {system.length > 0 && <section className="erp-modgroup"><h2>System</h2>
+        <div className="erp-modgrid">{system.map(([to, title, text, key]) => <Link key={to} to={to} className="erp-modcard" data-testid={`module-${key}`}><b>{title}</b><span>{text}</span></Link>)}</div></section>}
       {groups.map((g) => (
         <section key={g} className="erp-modgroup"><h2>{g}</h2>
           <div className="erp-modgrid">{data.filter((m) => m.group === g).map((m) => (
