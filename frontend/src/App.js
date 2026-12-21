@@ -16,6 +16,7 @@ import StudentProfile from "@/erp/StudentProfile";
 import StudentFees from "@/erp/StudentFees";
 import Receipt from "@/erp/Receipt";
 import AdmissionForm from "@/erp/AdmissionForm";
+import Payroll, { SalarySlip } from "@/erp/Payroll";
 import Fees from "@/erp/Fees";
 import Attendance from "@/erp/Attendance";
 import UserControl, { UserForm } from "@/erp/Users";
@@ -84,6 +85,8 @@ export default function App() {
             <Route path="students/:id/fees" element={<StudentFees />} />
             <Route path="receipts/:id" element={<Receipt />} />
             <Route path="fees" element={<Fees />} />
+            <Route path="payroll" element={<Payroll />} />
+            <Route path="payroll/slip/:id" element={<SalarySlip />} />
             <Route path="attendance" element={<AttendanceHub />} />
             <Route path="promotion" element={<Promotion />} />
             <Route path="my-attendance" element={<MyAttendance />} />

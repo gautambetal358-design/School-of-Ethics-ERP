@@ -101,8 +101,8 @@ STAFF_PERMS = {
 TALK = {"notice:send", "message:send"}
 PERMS = {
     "principal": {"dashboard:read", "student:read", "staffmember:read", "attendance:read", "marks:read", "fee:read", "file:read", "report:read", "reminder:read",
-                  "staffattendance:read", "request:decide", "notice:school", "field:report", "certificate:decide"} | TALK,
-    "admin": STAFF_PERMS | TALK | {"certificate:decide", "request:decide", "notice:school", "field:report", "student:delete", "feestructure:write", "user:manage", "sample:delete", "file:delete", "staffmember:write", "staffmember:delete", "register:delete", "settings:write", "concession:write", "staffattendance:read", "promotion:manage"},
+                  "staffattendance:read", "request:decide", "notice:school", "field:report", "certificate:decide", "payroll:read"} | TALK,
+    "admin": STAFF_PERMS | TALK | {"certificate:decide", "request:decide", "notice:school", "field:report", "student:delete", "feestructure:write", "user:manage", "sample:delete", "file:delete", "staffmember:write", "staffmember:delete", "register:delete", "settings:write", "concession:write", "staffattendance:read", "promotion:manage", "payroll:read", "payroll:write"},
     "staff": STAFF_PERMS | TALK | {"selfattendance:mark", "request:create", "field:work"},
     "teacher": {"attendance:read", "attendance:write", "marks:read", "marks:write", "selfattendance:mark", "request:create", "field:work"} | TALK,
     "pending": set(),
@@ -117,6 +117,7 @@ MODULES = {
     "Examinations": {"marks:read", "marks:write", "exam:manage"},
     "Fee Management": {"fee:read", "payment:create", "feestructure:write", "concession:write"},
     "Certificates": {"certificate:apply", "certificate:decide"},
+    "Payroll & Expenses": {"payroll:read", "payroll:write"},
     "Reports": {"report:read"},
     "More Modules": {"register:read", "register:write", "register:delete"},
     "Settings": {"settings:write"},

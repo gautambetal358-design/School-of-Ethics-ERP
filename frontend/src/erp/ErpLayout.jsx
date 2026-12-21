@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Show, UserButton } from "@clerk/react";
-import { ArrowLeft, Bell as BellIcon, LayoutGrid as MoreIcon, User, Award, IdCard, FileText, Megaphone, MessageSquare, Smartphone, BookOpen, Settings as SettingsIcon, BarChart3, Briefcase, LayoutGrid, CalendarCheck, ClipboardList, Inbox, Crown, Home, MapPin, Menu, ScanFace, Search, X, UserCog, Users, Wallet } from "lucide-react";
+import { ArrowLeft, Banknote, Bell as BellIcon, LayoutGrid as MoreIcon, User, Award, IdCard, FileText, Megaphone, MessageSquare, Smartphone, BookOpen, Settings as SettingsIcon, BarChart3, Briefcase, LayoutGrid, CalendarCheck, ClipboardList, Inbox, Crown, Home, MapPin, Menu, ScanFace, Search, X, UserCog, Users, Wallet } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 import { useLoad } from "@/erp/api";
 import { Loading, LOGO } from "@/erp/ui";
@@ -27,6 +27,7 @@ const LINKS = [
   ["/erp/field", "Survey & Mobilization", Megaphone, "field:work|field:report"],
   ["/erp/exams", "Examinations", ClipboardList, "marks:read"],
   ["/erp/fees", "Fees & Finance", Wallet, "fee:read"],
+  ["/erp/payroll", "Payroll & Expenses", Banknote, "payroll:read"],
   ["/erp/reports", "Reports", BarChart3, "report:read"],
   ["/erp/modules", "More Modules", LayoutGrid, "register:read"],
   ["/erp/users", "User Control", UserCog, "user:manage"],
