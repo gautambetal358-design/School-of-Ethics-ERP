@@ -511,3 +511,12 @@
 @media (max-width: 700px) { .ap-donut { justify-content: center; text-align: left; } }
 .erp-tabs a { display: inline-flex; align-items: center; height: 40px; padding: 0 18px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font-weight: 700; color: var(--muted); text-decoration: none; }
 .ap-navy .erp-tabs a { border: 0; background: transparent; border-radius: 12px; }
+
+/* Staff documents, admission application form */
+.st-docs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } .st-docs li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.st-docs li > div { flex: 1; min-width: 0; display: grid; gap: 3px; } .st-docs span { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; } .st-docs span.none { font-style: italic; } .st-docs .erp-link { overflow-wrap: anywhere; text-align: left; }
+.erp-adm.af { max-width: 820px; margin: 0 auto; } .af h4 { margin: 14px 0 6px; padding: 4px 8px; background: #eef3fb; font-size: 12.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.af-row { display: flex; gap: 14px; margin-bottom: 7px; } .af-row > div { flex: 1; min-width: 0; display: flex; align-items: flex-end; gap: 6px; font-size: 12.5px; } .af-row span { white-space: nowrap; color: #333; } .af-row b { flex: 1; min-width: 0; min-height: 18px; border-bottom: 1px dotted #555; font-weight: 700; overflow-wrap: anywhere; }
+.af-top { display: flex; gap: 16px; align-items: flex-start; } .af-top > div:first-child { flex: 1; min-width: 0; } .af-photo { width: 104px; height: 124px; flex: none; border: 1px solid #555; display: grid; place-items: center; text-align: center; font-size: 10px; color: #666; overflow: hidden; } .af-photo .erp-photo { border-radius: 0; }
+.af-text { font-size: 12.5px; margin: 0 0 10px; line-height: 1.5; } .af-body { padding: 12px 14px 14px; } .erp-adm > footer.af-sign { padding-top: 70px; gap: 16px; } .af-sign span { flex: 1; padding-top: 6px; border-top: 1px solid #333; text-align: center; font-size: 12px; font-weight: 700; }
+@media (max-width: 640px) { .af-row { flex-direction: column; gap: 7px; } .af-top { flex-direction: column-reverse; align-items: center; } .af-top > div:first-child { width: 100%; } }

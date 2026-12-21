@@ -35,6 +35,21 @@ async def student_overview(day: str = DAY, _: dict = Depends(require("student:re
             "activities": await erp.db.activities.find({"kind": "attendance"}, {"_id": 0}).sort("created_at", -1).to_list(6)}
 
 
+@router.get("/attendance/records")
+async def student_records(date_from: str = Query(default="", pattern=r"^(\d{4}-\d{2}-\d{2})?$"), date_to: str = Query(default="", pattern=r"^(\d{4}-\d{2}-\d{2})?$"), class_name: str = "", section: str = "", status: str = Query(default="", pattern="^(P|A)?$"), _: dict = Depends(require("student:read"))):
+    """Every student attendance entry between two dates, newest day first."""
+    date_from = date_from or today()
+    date_to = max(date_to or date_from, date_from)
+    students = {s["id"]: s for s in await roster(class_name, section)}
+    search = {"date": {"$gte": date_from, "$lte": date_to}, "student_id": {"$in": list(students)}, **({"status": status} if status else {})}
+    rows = await erp.db.attendance.find(search, {"_id": 0}).sort([("date", -1)]).to_list(5000)
+    order = {c: i for i, c in enumerate(CLASSES)}
+    out = [{"date": r["date"], "status": r["status"],
+            **{k: students[r["student_id"]].get(k, "") for k in ("id", "name", "roll_no", "class_name", "section", "admission_no", "photo_file_id")}} for r in rows]
+    out.sort(key=lambda r: (-int(r["date"].replace("-", "")), order.get(r["class_name"], 99), r["section"], int(r["roll_no"]) if str(r["roll_no"]).isdigit() else 9999, r["name"]))
+    return {"records": out, "present": sum(1 for r in out if r["status"] == "P"), "absent": sum(1 for r in out if r["status"] != "P"), "truncated": len(rows) == 5000}
+
+
 def _is_late(row: dict, late_after: str) -> bool:
     return datetime.fromisoformat(row["in"]["time"]).astimezone(IST).strftime("%H:%M") > late_after
 

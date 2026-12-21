@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, Ban, Camera, Briefcase, Crown, Eye, EyeOff, GraduationCap, KeyRound, LayoutGrid, Pencil, RotateCcw, Save, Search, Settings, ShieldCheck, User, UserCog, UserPlus, Users as UsersIcon } from "lucide-react";
+import { ArrowLeft, Ban, Camera, Briefcase, Crown, Eye, EyeOff, GraduationCap, KeyRound, LayoutGrid, Pencil, RotateCcw, Save, Search, Settings, ShieldCheck, Trash2, User, UserCog, UserPlus, Users as UsersIcon } from "lucide-react";
 import { toast } from "sonner";
 import { errorText, shortDate, useApi, useLoad } from "@/erp/api";
 import { Card, Empty, Field, Kpi, Loading, PageHead } from "@/erp/ui";
@@ -129,6 +129,10 @@ export function UserForm() {
 function StaffLogin({ user, onSaved }) {
   const api = useApi();
   const [password, setPassword] = useState("");
+  const remove = async () => {
+    if (!window.confirm(`Delete ${user.name}? Their Teachers & Staff record is removed. This cannot be undone here.`)) return;
+    try { await api("delete", `/user-control/${user.user_id}`); toast.success(`${user.name} deleted`); onSaved(); } catch (err) { toast.error(errorText(err)); }
+  };
   const create = async (e) => {
     e.preventDefault();
     try { await api("post", `/user-control/staff/${user.staff_id}/login`, { password }); toast.success(`${user.name} can now log in with mobile number ${user.phone}`); onSaved(); } catch (err) { toast.error(errorText(err)); }
@@ -139,7 +143,7 @@ function StaffLogin({ user, onSaved }) {
         <dl><dt>Role</dt><dd>{ROLE[user.role]}</dd><dt>Mobile</dt><dd>{user.phone || "—"}</dd><dt>Designation</dt><dd>{user.designation || "—"}</dd><dt>Employee ID</dt><dd>{user.employee_no || "—"}</dd></dl></div></div>
       <p className="erp-note">Added from Teachers &amp; Staff. Type a password to let this person log in with their mobile number{user.phone ? ` ${user.phone}` : " (add the mobile number on the staff record first)"}. Deleting the staff record deletes this login too.</p>
       <form onSubmit={create} data-testid="staff-login-form"><Field label="Password" required><PasswordInput required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} testid="staff-login-password-input" /></Field>
-        <div className="erp-formactions"><button className="erp-btn" disabled={!user.phone} data-testid="staff-login-create-button"><KeyRound size={16} /> Set Password &amp; Create Login</button></div></form>
+        <div className="erp-formactions"><button type="button" className="erp-btn uc-off" onClick={remove} data-testid="staff-login-delete-button"><Trash2 size={16} /> Delete</button><button className="erp-btn" disabled={!user.phone} data-testid="staff-login-create-button"><KeyRound size={16} /> Set Password &amp; Create Login</button></div></form>
     </Card>
   );
 }
@@ -159,6 +163,11 @@ function Details({ user, catalog, roles, onSaved }) {
         role: f.role, modules: f.modules, access_level: f.access_level, valid_until: f.valid_until, active: f.active, password: f.password });
       toast.success(`${f.name || f.email} updated`); onSaved();
     } catch (err) { toast.error(errorText(err)); }
+  };
+  const remove = async () => {
+    const staff = user.role === "staff" || user.role === "teacher";
+    if (!window.confirm(`Delete ${user.name || user.email} for good? They can no longer log in${staff ? ", and their Teachers & Staff record is removed too" : ""}. This cannot be undone here.`)) return;
+    try { const out = await api("delete", `/user-control/${user.user_id}`); toast.success(`${user.name || user.email} deleted${out.staff_removed ? " with their staff record" : ""}`); onSaved(); } catch (err) { toast.error(errorText(err)); }
   };
   const changePhoto = async (e) => {
     const file = e.target.files[0];
@@ -187,7 +196,8 @@ function Details({ user, catalog, roles, onSaved }) {
         <p className="erp-note">Saving a new password signs this user out of their other devices. Tell them the new password yourself.</p></>}
       <div className="erp-formactions"><button type="button" className="erp-btn ghost" onClick={() => setForm({ ...user, password: "" })} data-testid="detail-reset-button"><RotateCcw size={16} /> Reset</button>
         <button type="button" className="erp-btn" onClick={() => save()} data-testid="detail-update-button"><Save size={16} /> Update User</button>
-        <button type="button" className={`erp-btn ${user.active ? "uc-off" : "green"}`} onClick={() => save({ active: !user.active, valid_until: user.active ? form.valid_until : "" })} data-testid="detail-deactivate-button"><Ban size={16} /> {user.active ? "Deactivate" : "Activate"}</button></div>
+        <button type="button" className={`erp-btn ${user.active ? "uc-off" : "green"}`} onClick={() => save({ active: !user.active, valid_until: user.active ? form.valid_until : "" })} data-testid="detail-deactivate-button"><Ban size={16} /> {user.active ? "Deactivate" : "Activate"}</button>
+        <button type="button" className="erp-btn uc-off" onClick={remove} data-testid="detail-delete-button"><Trash2 size={16} /> Delete User</button></div>
     </Card>
   );
 }

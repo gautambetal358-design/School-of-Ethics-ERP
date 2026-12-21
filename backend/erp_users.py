@@ -149,6 +149,45 @@ async def create_user(body: NewUser, admin: dict = Depends(require("user:manage"
     return public(user)
 
 
+@router.delete("/user-control/{user_id}")
+async def delete_user(user_id: str, admin: dict = Depends(require("user:manage"))):
+    """Deletes a login for good, together with the Teachers & Staff record it belongs to. A row that is only a staff record (no login yet) removes that record."""
+    if user_id.startswith("staff:"):
+        target, staff_ids = None, [user_id[6:]]
+    else:
+        target = await erp.db.users.find_one({"user_id": user_id, **IN_ENV}, {"_id": 0})
+        if target is None:
+            raise HTTPException(status_code=404, detail="User not found")
+        if user_id == admin["user_id"]:
+            raise HTTPException(status_code=409, detail="You cannot delete your own login")
+        if effective_role(target.get("role")) == "admin":
+            if not _full_admin(admin):
+                raise HTTPException(status_code=403, detail="Only an administrator with full access can delete an administrator")
+            if _full_admin(target) and sum(1 for u in await erp.db.users.find({"role": "admin", **IN_ENV}, {"_id": 0}).to_list(500) if _full_admin(u)) <= 1:
+                raise HTTPException(status_code=409, detail="This is the only administrator with full access. Create another one first.")
+        staff_ids = [target["staff_id"]] if target.get("staff_id") else []
+        if not staff_ids and effective_role(target.get("role")) in ("staff", "teacher"):  # older logins are tied to the staff record by email only
+            emails = [e for e in target.get("verified_emails", []) if not e.endswith("@login.schoolofethics.in")]
+            if emails:
+                staff_ids = [s["id"] async for s in erp.db.staff_members.find({"is_deleted": {"$ne": True}, "email": {"$regex": "^(" + "|".join(re.escape(e) for e in emails) + ")$", "$options": "i"}}, {"_id": 0, "id": 1})]
+        try:
+            await run_in_threadpool(_clerk, "DELETE", f"/users/{user_id}")
+        except HTTPException:
+            try:  # already gone from the sign-in service is fine; anything else must not leave a working login behind
+                await run_in_threadpool(_clerk, "GET", f"/users/{user_id}")
+            except HTTPException:
+                pass
+            else:
+                raise HTTPException(status_code=502, detail="The sign-in service could not delete this login. Try again shortly.")
+        await erp.db.deleted_users.insert_one({**target, "deleted_at": now_iso(), "deleted_by": admin["user_id"]})
+        await erp.db.users.delete_one({"user_id": user_id})
+    removed = await erp.db.staff_members.update_many({"id": {"$in": staff_ids}, "is_deleted": {"$ne": True}}, {"$set": {"is_deleted": True, "deleted_at": now_iso()}})
+    if target is None and not removed.modified_count:
+        raise HTTPException(status_code=404, detail="Staff record not found")
+    await erp.log_activity("user", f"User deleted: {(target or {}).get('name') or (target or {}).get('email') or 'staff record'}{' (with staff record)' if removed.modified_count else ''}")
+    return {"deleted": True, "staff_removed": removed.modified_count}
+
+
 @router.put("/user-control/{user_id}")
 async def update_user(user_id: str, body: UserUpdate, admin: dict = Depends(require("user:manage"))):
     target = await erp.db.users.find_one({"user_id": user_id, **IN_ENV}, {"_id": 0})

@@ -15,6 +15,7 @@ import StudentForm from "@/erp/StudentForm";
 import StudentProfile from "@/erp/StudentProfile";
 import StudentFees from "@/erp/StudentFees";
 import Receipt from "@/erp/Receipt";
+import AdmissionForm from "@/erp/AdmissionForm";
 import Fees from "@/erp/Fees";
 import Attendance from "@/erp/Attendance";
 import UserControl, { UserForm } from "@/erp/Users";
@@ -114,6 +115,7 @@ export default function App() {
             <Route path="staff-certificates/:id" element={<StaffCertificate />} />
             <Route path="settings" element={<Settings />} />
             <Route path="print/:key/:id" element={<PrintDoc />} />
+            <Route path="students/:id/application-form" element={<AdmissionForm />} />
             <Route path="students/:id/admission-receipt" element={<AdmissionReceipt />} />
             <Route path="timetable" element={<TimetableGrid />} />
             <Route path="students/:id/certificates" element={<Certificate />} />

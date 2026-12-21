@@ -66,8 +66,8 @@ export default function StudentForm({ lockedYear = "", embedded = false, enquiry
         try { await api("post", `/students/${student.id}/files`, body); } catch (err) { failed.push(`${file.name}: ${errorText(err)}`); }
       }
       if (failed.length) toast.error(`Student saved, but these uploads failed — ${failed.join("; ")}`, { duration: 9000 });
-      else toast.success(id ? "Student updated" : `Student saved (${student.admission_no})`);
-      navigate(`/erp/students/${student.id}`);
+      else toast.success(id ? "Student updated" : `Student saved (${student.admission_no}). Print the application form for signatures.`);
+      navigate(id ? `/erp/students/${student.id}` : `/erp/students/${student.id}/application-form`);
     } catch (err) {
       toast.error(errorText(err));
     } finally {

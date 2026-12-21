@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { useOutletContext, useSearchParams } from "react-router-dom";
+import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { Area, AreaChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { BarChart3, CalendarCheck, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clock, Download, Eye, History, Plane, UserCheck, Users, XCircle } from "lucide-react";
+import { BarChart3, CalendarCheck, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, ClipboardList, Clock, Download, Pencil, Eye, History, Plane, UserCheck, Users, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import Attendance from "@/erp/Attendance";
 import { StaffAttendance } from "@/erp/StaffAttendance";
 import { shortDate, timeAgo, todayIso, useApi, useLoad } from "@/erp/api";
-import { Card, Empty, Kpi, Loading, PageHead } from "@/erp/ui";
+import { Card, ClassOptions, Empty, Kpi, Loading, PageHead, Photo } from "@/erp/ui";
 
 const TONE = { Present: "#16a34a", Absent: "#e11d48", Late: "#f59e0b", "On Leave": "#2563eb", "Not marked": "#94a3b8" };
 const clock = (iso) => new Date(iso).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" });
@@ -116,14 +116,43 @@ function StaffTab({ day, setDay }) {
   );
 }
 
+// Every student attendance entry between two dates (the student counterpart of the staff "Records & Settings" list).
+function StudentRecords() {
+  const { meta } = useOutletContext();
+  const [pick, setPick] = useState({ date_from: todayIso(), date_to: todayIso(), class_name: "", section: "", status: "" });
+  const { data, error } = useLoad(`/attendance/records?${new URLSearchParams(pick)}`);
+  const set = (k) => (e) => setPick({ ...pick, [k]: e.target.value, ...(k === "date_from" && e.target.value > pick.date_to ? { date_to: e.target.value } : {}) });
+  return (
+    <div data-testid="student-attendance-records">
+      <PageHead icon={ClipboardList} title="Student Attendance Records" text="Present and absent entries of students between two dates" />
+      <div className="erp-filters">
+        <input type="date" value={pick.date_from} max={todayIso()} onChange={set("date_from")} data-testid="student-records-from" />
+        <input type="date" value={pick.date_to} min={pick.date_from} max={todayIso()} onChange={set("date_to")} data-testid="student-records-to" />
+        <select value={pick.class_name} onChange={set("class_name")} data-testid="student-records-class"><option value="">All classes</option><ClassOptions meta={meta} /></select>
+        <select value={pick.section} onChange={set("section")} data-testid="student-records-section"><option value="">All sections</option>{meta.sections.map((s) => <option key={s}>{s}</option>)}</select>
+        <select value={pick.status} onChange={set("status")} data-testid="student-records-status"><option value="">Present and absent</option><option value="P">Present only</option><option value="A">Absent only</option></select>
+      </div>
+      {!data ? <Loading error={error} /> : <Card className="flush" title={`${data.records.length} attendance records · ${data.present} present, ${data.absent} absent`} testid="student-records-card">
+        {data.truncated && <p className="erp-note" style={{ margin: "0 20px 12px" }}>Only the first 5,000 entries are shown. Choose a class or a shorter period to see the rest.</p>}
+        {data.records.length ? <div className="erp-table-wrap"><table className="erp-table" data-testid="student-records-table"><thead><tr><th>Date</th><th>Student</th><th>Class</th><th>Roll No.</th><th>Status</th></tr></thead>
+          <tbody>{data.records.map((r) => <tr key={r.date + r.id}><td>{shortDate(r.date)}</td>
+            <td><Link className="erp-person" to={`/erp/students/${r.id}`}><Photo fileId={r.photo_file_id} name={r.name} size={34} /><span><b>{r.name}</b><small>{r.admission_no}</small></span></Link></td>
+            <td>{r.class_name} - {r.section}</td><td>{r.roll_no || "—"}</td>
+            <td><span className={`erp-badge ${r.status === "P" ? "active" : "overdue"}`}>{r.status === "P" ? "Present" : "Absent"}</span></td></tr>)}</tbody></table></div>
+          : <Empty>No student attendance was marked in this period.</Empty>}
+      </Card>}
+    </div>
+  );
+}
+
 export default function AttendanceHub({ initial = "" }) {
   const api = useApi();
   const { can } = useOutletContext();
   const [params, setParams] = useSearchParams();
   const [day, setDay] = useState(todayIso());
-  const tabs = [can("student:read") && ["students", "Students Attendance"], ["mark", "Mark Attendance"], can("staffattendance:read") && ["staff", "Staff Attendance"], can("staffattendance:read") && ["records", "Records & Settings"]].filter(Boolean);
-  const tab = params.get("tab") || initial || tabs[0][0];
-  if (tabs.length === 1) return <Attendance />;  // teachers only mark their classes
+  const tabs = [can("student:read") && ["students", "Students Attendance"], can("student:read") && ["student-records", "Student Records & Settings"], can("staffattendance:read") && ["staff", "Staff Attendance"], can("staffattendance:read") && ["records", "Staff Records & Settings"]].filter(Boolean);
+  if (!tabs.length) return <Attendance />;  // teachers only mark their classes
+  const tab = params.get("tab") || initial || tabs[0][0];  // "mark" has no tab of its own: it opens from the Mark Attendance button
   const report = async () => {
     const month = day.slice(0, 7);
     try {
@@ -136,10 +165,12 @@ export default function AttendanceHub({ initial = "" }) {
     <div data-testid="erp-attendance-hub">
       {(tab === "students" || tab === "staff") && <PageHead icon={CalendarCheck} title="Attendance Management" text="Track and manage attendance for students and staff">
         <input type="date" className="erp-dateinput" value={day} max={todayIso()} onChange={(e) => e.target.value && setDay(e.target.value)} data-testid="attendance-day-input" />
+        {tab === "students" && can("attendance:write") && <button className="erp-btn ghost" onClick={() => setParams({ tab: "mark" })} data-testid="attendance-mark-button"><Pencil size={16} /> Mark Attendance</button>}
         {can("report:read") && <button className="erp-btn" onClick={report} data-testid="attendance-generate-report"><Download size={16} /> Generate Report</button>}
       </PageHead>}
       <div className="erp-tabs" role="tablist">{tabs.map(([k, label]) => <button key={k} role="tab" className={tab === k ? "on" : ""} onClick={() => setParams({ tab: k })} data-testid={`attendance-tab-${k}`}>{label}</button>)}</div>
       {tab === "students" && <StudentsTab day={day} />}
+      {tab === "student-records" && <StudentRecords />}
       {tab === "mark" && <Attendance />}
       {tab === "staff" && <StaffTab day={day} setDay={setDay} />}
       {tab === "records" && <StaffAttendance />}

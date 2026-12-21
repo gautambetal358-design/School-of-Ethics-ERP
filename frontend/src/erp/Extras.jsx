@@ -15,7 +15,7 @@ export const CardFace = ({ s }) => (
         <Photo fileId={s.photo_file_id} name={s.name} size={104} />
         <h2>{s.name}</h2><p>{s.class_name} - {s.section} · Roll No. {s.roll_no || "—"}</p>
         <dl><dt>Admission No.</dt><dd>{s.admission_no}</dd><dt>Date of Birth</dt><dd>{s.dob ? shortDate(s.dob) : "—"}</dd><dt>Blood Group</dt><dd>{s.blood_group || "—"}</dd><dt>Parent</dt><dd>{s.father_name || s.mother_name || "—"}</dd><dt>Contact</dt><dd>{s.mobile}</dd><dt>Address</dt><dd>{s.address || "—"}</dd></dl>
-        <footer>STUDENT IDENTITY CARD · +91 94047 05804</footer>
+        <footer>STUDENT IDENTITY CARD · www.schoolofethics.in</footer>
       </section>
 );
 

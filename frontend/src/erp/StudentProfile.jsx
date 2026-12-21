@@ -73,6 +73,7 @@ export default function StudentProfile() {
           <Link className="erp-btn ghost" to={`/erp/students/${id}/id-card`} data-testid="profile-id-card-button">ID Card</Link>
           <Link className="erp-btn ghost" to={`/erp/students/${id}/report-card`} data-testid="profile-report-card-button">Report Card</Link>
           <Link className="erp-btn ghost" to="/erp/certificates" data-testid="profile-certificates-button">Certificates</Link>
+          <Link className="erp-btn ghost" to={`/erp/students/${id}/application-form`} data-testid="profile-application-form-button">Application Form</Link>
           <Link className="erp-btn ghost" to={`/erp/students/${id}/admission-receipt`} data-testid="profile-admission-receipt-button">Admission Receipt</Link>
         </div>
       </section>

@@ -10,7 +10,7 @@ from html import escape
 from typing import Literal
 
 import requests
-from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
 from starlette.concurrency import run_in_threadpool
 from storage import APP_NAME, get_object, put_object
 from pydantic import BaseModel, Field
@@ -132,6 +132,59 @@ async def staff_photo(staff_id: str, _: dict = Depends(require("staffmember:read
     except (requests.RequestException, RuntimeError):
         raise HTTPException(status_code=502, detail="Photo storage is unavailable. Try again shortly.")
     return Response(content=data, media_type=content_type, headers={"Cache-Control": "private, max-age=600"})
+
+
+# ---------- Staff documents (Aadhaar, qualification, experience, joining letter): administrators only ----------
+STAFF_DOCS = {"aadhaar": "Aadhaar Card", "qualification": "Qualification Documents", "experience": "Experience Certificate", "joining_letter": "Signed Joining Letter", "other": "Other Documents"}
+
+
+@router.get("/staff/{staff_id}/documents")
+async def staff_documents(staff_id: str, _: dict = Depends(require("staffmember:write"))):
+    files = await erp.db.staff_files.find({"staff_id": staff_id, "is_deleted": False}, {"_id": 0, "storage_path": 0}).sort("created_at", -1).to_list(200)
+    return {"files": files, "kinds": STAFF_DOCS}
+
+
+@router.post("/staff/{staff_id}/documents")
+async def staff_document_upload(staff_id: str, kind: str = Form(...), file: UploadFile = File(...), member: dict = Depends(require("staffmember:write"))):
+    if not await erp.db.staff_members.find_one({"id": staff_id, "is_deleted": {"$ne": True}}):
+        raise HTTPException(status_code=404, detail="Staff member not found")
+    if kind not in STAFF_DOCS:
+        raise HTTPException(status_code=422, detail="Unknown document type")
+    data = await file.read()
+    ext = file.filename.rsplit(".", 1)[-1].lower() if "." in (file.filename or "") else ""
+    if ext not in erp.MIME_TYPES:
+        raise HTTPException(status_code=415, detail="Use a PDF or a JPG, PNG or WEBP image")
+    if len(data) > erp.MAX_BYTES:
+        raise HTTPException(status_code=413, detail="File is too large (8 MB maximum)")
+    try:
+        saved = await run_in_threadpool(put_object, f"{APP_NAME}/staff-documents/{staff_id}/{uuid.uuid4()}.{ext}", data, erp.MIME_TYPES[ext])
+    except (requests.RequestException, RuntimeError):
+        raise HTTPException(status_code=502, detail="File storage is unavailable. Try again shortly.")
+    record = {"id": str(uuid.uuid4()), "staff_id": staff_id, "kind": kind, "storage_path": saved["path"], "original_filename": file.filename, "content_type": erp.MIME_TYPES[ext],
+              "size": len(data), "is_deleted": False, "uploaded_by": member["user_id"], "created_at": now_iso()}
+    await erp.db.staff_files.insert_one(record.copy())
+    record.pop("storage_path")
+    return record
+
+
+@router.get("/staff-documents/{file_id}")
+async def staff_document(file_id: str, _: dict = Depends(require("staffmember:write"))):
+    record = await erp.db.staff_files.find_one({"id": file_id, "is_deleted": False})
+    if not record:
+        raise HTTPException(status_code=404, detail="File not found")
+    try:
+        data, _type = await run_in_threadpool(get_object, record["storage_path"])
+    except (requests.RequestException, RuntimeError):
+        raise HTTPException(status_code=502, detail="File storage is unavailable. Try again shortly.")
+    return Response(content=data, media_type=record["content_type"], headers={"Content-Disposition": f'inline; filename="{file_id}"'})
+
+
+@router.delete("/staff-documents/{file_id}")
+async def staff_document_delete(file_id: str, _: dict = Depends(require("staffmember:write"))):
+    done = await erp.db.staff_files.update_one({"id": file_id, "is_deleted": False}, {"$set": {"is_deleted": True, "deleted_at": now_iso(), "deleted_by": _["user_id"]}})
+    if not done.matched_count:
+        raise HTTPException(status_code=404, detail="File not found")
+    return {"deleted": True}
 
 
 @router.delete("/staff/{staff_id}")

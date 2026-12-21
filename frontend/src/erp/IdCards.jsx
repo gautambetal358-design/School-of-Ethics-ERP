@@ -15,7 +15,7 @@ const StaffCard = ({ p }) => (
     <BlobImg path={p.has_photo ? `/staff/${p.id}/photo` : ""} name={p.name} className="idc" />
     <h2>{p.name}</h2><p>{p.designation || "Staff"}{p.department && ` · ${p.department}`}</p>
     <dl><dt>Employee ID</dt><dd>{p.employee_no}</dd><dt>Card No.</dt><dd>{p.card_no || "—"}</dd><dt>Blood Group</dt><dd>{p.blood_group || "—"}</dd><dt>Date of Birth</dt><dd>{p.dob ? shortDate(p.dob) : "—"}</dd><dt>Contact</dt><dd>{p.mobile || "—"}</dd><dt>Address</dt><dd>{p.address || "—"}</dd></dl>
-    <footer>STAFF IDENTITY CARD · +91 94047 05804</footer>
+    <footer>STAFF IDENTITY CARD · www.schoolofethics.in</footer>
   </section>
 );
 

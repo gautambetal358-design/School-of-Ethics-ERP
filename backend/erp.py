@@ -505,13 +505,13 @@ async def list_students(q: str = "", class_name: str = "", section: str = "", st
 
 
 async def next_roll(class_name: str, section: str, year: str) -> str:
-    """Roll numbers run 1, 2, 3… within a class and section of an academic year."""
-    used = [int(s["roll_no"]) for s in await roster(class_name, section, year=year) if str(s.get("roll_no", "")).isdigit()]
+    """Roll numbers run in one series for the whole school in an academic year: the next number after the highest in use."""
+    used = [int(s["roll_no"]) for s in await roster(year=year) if str(s.get("roll_no", "")).isdigit()]
     return str(max(used, default=0) + 1)
 
 
 async def fill_roll_numbers() -> None:
-    """Students saved without a roll number get the next free one in their class (by name)."""
+    """Students saved without a roll number get the next free one in the school series (by name)."""
     year = await settings_year()
     blanks = await db.students.find({"academic_year": year, "roll_no": {"$in": ["", None]}}, {"_id": 0, "id": 1, "class_name": 1, "section": 1}).sort("name", 1).to_list(20000)
     for s in blanks:
