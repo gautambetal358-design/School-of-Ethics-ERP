@@ -29,7 +29,7 @@ class Profile(BaseModel):
     department: str = Field(default="", max_length=80)
     designation: str = Field(default="", max_length=80)
     employee_no: str = Field(default="", max_length=40)
-    role: Literal["admin", "principal", "staff", "teacher", "pending"]
+    role: Literal["admin", "principal", "staff", "teacher", "driver", "pending"]
     modules: Optional[list[str]] = None  # None = every module of the role
     access_level: Literal["full", "view"] = "full"
     valid_until: str = Field(default="", pattern=DATE)

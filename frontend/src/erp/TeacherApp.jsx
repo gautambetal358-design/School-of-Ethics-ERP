@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
-import { User, UserPlus, Megaphone, BarChart3, Bell as BellIcon, CalendarCheck, CheckCircle2, FileText, MessageSquare, ScanFace, UserCheck, Users, Wallet } from "lucide-react";
+import { User, UserPlus, Megaphone, BarChart3, Bell as BellIcon, CalendarCheck, CheckCircle2, FileText, MessageSquare, ScanFace, UserCheck, Users, Wallet, Bus } from "lucide-react";
 import { toast } from "sonner";
 import { classOptions, errorText, firstClass, sectionOptions, shortDate, useApi, useLoad } from "@/erp/api";
 import { BlobImg, NotificationCentre, when } from "@/erp/AppCommon";
@@ -19,6 +19,7 @@ export function TeacherHome() {
     can("selfattendance:mark") && ["/erp/my-attendance", "Mark My Self Attendance", UserCheck, "green"],
     ["/erp/requests", can("request:decide") ? "Leave & Requests to Decide" : "Leave & Other Requests", FileText, "orange", data.to_decide || data.pending_requests],
     can("fee:collect") && ["/erp/collect-fee", "Collect Fees", Wallet, "green"],
+    can("transport:read") && ["/erp/van-tracking", "Van Tracking", Bus, "blue"],
     can("notice:send") && ["/erp/communication", "Notices & Messages", MessageSquare, "violet"],
     can("field:work") && ["/erp/field", "Survey & Mobilization", Megaphone, "green"],
     can("field:work") && ["/erp/enquiry", "Generate Enquiry", UserPlus, "orange"],

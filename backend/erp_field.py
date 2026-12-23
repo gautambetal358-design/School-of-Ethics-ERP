@@ -173,7 +173,7 @@ async def survey_report(key: str, member: dict = Depends(field_member)):
 # ---------- My Profile ----------
 @router.get("/profile")
 async def my_profile(member: dict = Depends(current_member)):
-    if member["role"] == "pending":
+    if member["role"] in ("pending", "driver"):
         raise HTTPException(status_code=403, detail="Not allowed")
     person = await staff_record(member)
     full = await erp.db.staff_members.find_one({"id": person["id"]}, {"_id": 0, "photo_path": 0, "salary": 0, "notes": 0, "aadhaar_no": 0, "pan_no": 0}) if person else {}

@@ -1,3 +1,4 @@
+import { QRCodeSVG } from "qrcode.react";
 import { useState } from "react";
 import { Link, useOutletContext, useParams } from "react-router-dom";
 import { CalendarCheck, Download, Printer } from "lucide-react";
@@ -15,6 +16,7 @@ export const CardFace = ({ s }) => (
         <Photo fileId={s.photo_file_id} name={s.name} size={104} />
         <h2>{s.name}</h2><p>{s.class_name} - {s.section} · Roll No. {s.roll_no || "—"}</p>
         <dl><dt>Admission No.</dt><dd>{s.admission_no}</dd><dt>Date of Birth</dt><dd>{s.dob ? shortDate(s.dob) : "—"}</dd><dt>Blood Group</dt><dd>{s.blood_group || "—"}</dd><dt>Parent</dt><dd>{s.father_name || s.mother_name || "—"}</dd><dt>Contact</dt><dd>{s.mobile}</dd><dt>Address</dt><dd>{s.address || "—"}</dd></dl>
+        <div className="idc-qr" data-testid="id-card-qr"><QRCodeSVG value={`SOE-STUDENT:${s.admission_no}`} size={72} /><small>Scan in the school van</small></div>
         <footer>STUDENT IDENTITY CARD · www.schoolofethics.in</footer>
       </section>
 );

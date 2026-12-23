@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Show, UserButton } from "@clerk/react";
-import { ArrowLeft, Banknote, Bell as BellIcon, LayoutGrid as MoreIcon, User, Award, IdCard, FileText, Megaphone, MessageSquare, Smartphone, BookOpen, Settings as SettingsIcon, BarChart3, Briefcase, LayoutGrid, CalendarCheck, ClipboardList, Inbox, Crown, Home, MapPin, Menu, ScanFace, Search, X, UserCog, Users, Wallet } from "lucide-react";
+import { ArrowLeft, Banknote, Bus, Bell as BellIcon, LayoutGrid as MoreIcon, User, Award, IdCard, FileText, Megaphone, MessageSquare, Smartphone, BookOpen, Settings as SettingsIcon, BarChart3, Briefcase, LayoutGrid, CalendarCheck, ClipboardList, Inbox, Crown, Home, MapPin, Menu, ScanFace, Search, X, UserCog, Users, Wallet } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 import { useLoad } from "@/erp/api";
 import { Loading, LOGO } from "@/erp/ui";
 import { chooseYear } from "@/erp/api";
 import { ParentApp } from "@/erp/ParentApp";
+import { DriverApp } from "@/erp/DriverApp";
+
 import { Bell } from "@/erp/AppCommon";
 import { InstallButton } from "@/erp/Install";
 
@@ -28,6 +30,7 @@ const LINKS = [
   ["/erp/exams", "Examinations", ClipboardList, "marks:read"],
   ["/erp/fees", "Fees & Finance", Wallet, "fee:read"],
   ["/erp/payroll", "Payroll & Expenses", Banknote, "payroll:read"],
+  ["/erp/van-tracking", "Van Tracking", Bus, "transport:read"],
   ["/erp/modules", "More Modules", LayoutGrid, "register:read|report:read|student:read|user:manage"],
 ];
 
@@ -37,9 +40,10 @@ function Shell() {
   const [menu, setMenu] = useState(false);
   const { pathname } = useLocation();
   const { data: me, error } = useLoad("/me");
-  const { data: meta } = useLoad(me && me.role !== "pending" ? "/meta" : "");
+  const { data: meta } = useLoad(me && !["pending", "driver"].includes(me.role) ? "/meta" : "");
   if (!me) return <Loading error={error} />;
   if (me.role === "pending") return <ParentApp me={me} />;
+  if (me.role === "driver") return <DriverApp me={me} />;
   if (!meta) return <Loading />;
   const links = LINKS.filter(([, , , perm]) => perm.split("|").some((p) => me.perms.includes(p)));
   const can = (perm) => me.perms.includes(perm);

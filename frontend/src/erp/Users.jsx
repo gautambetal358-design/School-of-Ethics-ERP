@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { errorText, shortDate, useApi, useLoad } from "@/erp/api";
 import { Card, Empty, Field, Kpi, Loading, PageHead } from "@/erp/ui";
 
-const ROLE = { admin: "Administrator", principal: "Principal", staff: "Office Staff", teacher: "Teacher", pending: "Parent / Student" };
+const ROLE = { admin: "Administrator", principal: "Principal", staff: "Office Staff", teacher: "Teacher", driver: "Van Driver", pending: "Parent / Student" };
 const BLANK = { name: "", email: "", phone: "", dob: "", address: "", gender: "", role: "staff", department: "", designation: "", employee_no: "", password: "", confirm: "", modules: null, access_level: "full", valid_until: "", active: true };
 const initials = (name) => (name || "?").split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 

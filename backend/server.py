@@ -29,6 +29,7 @@ import erp_app
 import erp_field
 import erp_office
 import erp_payroll
+import erp_transport
 import whatsapp
 
 
@@ -79,6 +80,7 @@ INDEXES: dict[str, list[IndexModel]] = {
     "concessions": [IndexModel([("student_id", ASCENDING)], name="student")],
     "issued_certificates": [IndexModel([("student_id", ASCENDING)], name="student")],
     "counters": [IndexModel([("name", ASCENDING)], name="name", unique=True)],
+    "van_trips": [IndexModel([("van_id", ASCENDING)], name="one_open_trip", unique=True, partialFilterExpression={"active": True}), IndexModel([("date", DESCENDING)], name="date_desc")],
     "salaries": [IndexModel([("staff_id", ASCENDING), ("month", ASCENDING)], name="staff_month", unique=True), IndexModel([("id", ASCENDING)], name="id", unique=True)],
     "expenses": [IndexModel([("id", ASCENDING)], name="id", unique=True), IndexModel([("date", DESCENDING)], name="date_desc")],
     "staff_attendance": [IndexModel([("user_id", ASCENDING), ("date", ASCENDING)], name="user_day", unique=True)],
@@ -216,6 +218,7 @@ app.include_router(erp_app.router)
 app.include_router(erp_field.router)
 app.include_router(erp_office.router)
 app.include_router(erp_payroll.router)
+app.include_router(erp_transport.router)
 app.include_router(whatsapp.router)
 app.include_router(erp_more.cron_router)
 

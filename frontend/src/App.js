@@ -18,6 +18,7 @@ import Receipt from "@/erp/Receipt";
 import AdmissionForm from "@/erp/AdmissionForm";
 import Payroll, { SalarySlip } from "@/erp/Payroll";
 import FeeCollect from "@/erp/FeeCollect";
+import Transport from "@/erp/Transport";
 import Fees from "@/erp/Fees";
 import Attendance from "@/erp/Attendance";
 import UserControl, { UserForm } from "@/erp/Users";
@@ -108,6 +109,7 @@ export default function App() {
             <Route path="communication" element={<Communication />} />
             <Route path="face-attendance" element={<FaceAttendance />} />
             <Route path="collect-fee" element={<FeeCollect />} />
+            <Route path="van-tracking" element={<Transport />} />
             <Route path="notifications" element={<NotificationsPage />} />
             <Route path="staff/:id/edit" element={<StaffForm />} />
             <Route path="admissions/:id" element={<EnquiryDetails />} />

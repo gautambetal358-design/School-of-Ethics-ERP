@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { UserButton, useClerk } from "@clerk/react";
-import { ChevronRight, KeyRound, LogOut, User, ArrowLeft, Bell as BellIcon, CalendarCheck, CalendarDays, ClipboardList, Home, Megaphone, MessageCircle, MessageSquare, Send, Wallet } from "lucide-react";
+import { Bus, ChevronRight, KeyRound, LogOut, User, ArrowLeft, Bell as BellIcon, CalendarCheck, CalendarDays, ClipboardList, Home, Megaphone, MessageCircle, MessageSquare, Send, Wallet } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 import { toast } from "sonner";
 import { errorText, money, shortDate, useApi, useLoad } from "@/erp/api";
@@ -9,12 +9,13 @@ import { Bell, BlobImg, Conversation, NotificationCentre, ThreadList } from "@/e
 import { NoticeList } from "@/erp/Communication";
 import { InstallButton } from "@/erp/Install";
 import { PayNow } from "@/erp/FeePay";
+import { ParentVan } from "@/erp/ParentVan";
 import { Badge, Card, Empty, Loading, LOGO } from "@/erp/ui";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const BANNER = "https://customer-assets-4nw71qhi.emergentagent.net/job_school-of-ethics--5xzac5iv/artifacts/0018d6f4c340cca6_WhatsApp%20Image%202026-12-08%20at%203.48.50%20PM.jpeg";
-const TILES = [["profile", "My Profile", User, "blue"], ["attendance", "Attendance", CalendarCheck, "blue"], ["results", "Results", ClipboardList, "violet"], ["notices", "Notices", Megaphone, "orange"], ["messages", "Messages", MessageSquare, "blue"], ["fees", "Fees", Wallet, "green"], ["timetable", "Timetable", CalendarDays, "violet"]];
-const TITLE = { attendance: "Child Attendance", results: "Examination Results", notices: "Notices & Messages", messages: "Messages", fees: "Fees & Payments", timetable: "Class Timetable", notifications: "Notifications", profile: "My Profile" };
+const TILES = [["profile", "My Profile", User, "blue"], ["attendance", "Attendance", CalendarCheck, "blue"], ["results", "Results", ClipboardList, "violet"], ["notices", "Notices", Megaphone, "orange"], ["messages", "Messages", MessageSquare, "blue"], ["fees", "Fees", Wallet, "green"], ["van", "School Van", Bus, "orange"], ["timetable", "Timetable", CalendarDays, "violet"]];
+const TITLE = { attendance: "Child Attendance", results: "Examination Results", notices: "Notices & Messages", messages: "Messages", fees: "Fees & Payments", van: "School Van", timetable: "Class Timetable", notifications: "Notifications", profile: "My Profile" };
 
 function Attendance({ child, extra }) {
   const m = extra.month;
@@ -124,6 +125,7 @@ export function ParentApp({ me }) {
               {extra.group_url && <a className="erp-btn ap-wide wa" href={extra.group_url} target="_blank" rel="noreferrer" data-testid="parent-notices-whatsapp-group"><MessageCircle size={18} /> Open WhatsApp Group</a>}</>}
             {tab === "messages" && <Messages child={child} extra={extra} thread={params.get("thread")} go={go} />}
             {tab === "fees" && <Fees child={child} pay={extras.data.pay} />}
+            {tab === "van" && <ParentVan studentId={child.student.id} />}
             {tab === "timetable" && <Timetable extra={extra} />}
             {tab === "profile" && <Profile child={child} me={me} go={go} />}
             {tab === "notifications" && <Card><NotificationCentre /></Card>}

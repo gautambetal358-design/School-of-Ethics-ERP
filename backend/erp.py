@@ -88,7 +88,7 @@ def now_iso() -> str:
 
 
 # ---------- Roles (highest first; keep `admin`) ----------
-ROLES = ["admin", "principal", "staff", "teacher", "pending"]
+ROLES = ["admin", "principal", "staff", "teacher", "driver", "pending"]
 DEFAULT_ROLE = "pending"  # a new sign-up sees nothing until an admin makes them staff
 RETIRED_ROLES: dict[str, str] = {}
 RANK = {r: len(ROLES) - i for i, r in enumerate(ROLES)}
@@ -101,10 +101,11 @@ STAFF_PERMS = {
 TALK = {"notice:send", "message:send"}
 PERMS = {
     "principal": {"dashboard:read", "student:read", "staffmember:read", "attendance:read", "marks:read", "fee:read", "file:read", "report:read", "reminder:read",
-                  "staffattendance:read", "request:decide", "notice:school", "field:report", "certificate:decide", "payroll:read"} | TALK,
-    "admin": STAFF_PERMS | TALK | {"certificate:decide", "request:decide", "notice:school", "field:report", "student:delete", "feestructure:write", "user:manage", "sample:delete", "file:delete", "staffmember:write", "staffmember:delete", "register:delete", "settings:write", "concession:write", "staffattendance:read", "promotion:manage", "payroll:read", "payroll:write"},
-    "staff": STAFF_PERMS | TALK | {"selfattendance:mark", "request:create", "field:work"},
-    "teacher": {"attendance:read", "attendance:write", "marks:read", "marks:write", "selfattendance:mark", "request:create", "field:work", "fee:collect"} | TALK,
+                  "staffattendance:read", "request:decide", "notice:school", "field:report", "certificate:decide", "payroll:read", "transport:read"} | TALK,
+    "admin": STAFF_PERMS | TALK | {"certificate:decide", "request:decide", "notice:school", "field:report", "student:delete", "feestructure:write", "user:manage", "sample:delete", "file:delete", "staffmember:write", "staffmember:delete", "register:delete", "settings:write", "concession:write", "staffattendance:read", "promotion:manage", "payroll:read", "payroll:write", "transport:read", "transport:manage"},
+    "staff": STAFF_PERMS | TALK | {"selfattendance:mark", "request:create", "field:work", "transport:read"},
+    "teacher": {"attendance:read", "attendance:write", "marks:read", "marks:write", "selfattendance:mark", "request:create", "field:work", "fee:collect", "transport:read"} | TALK,
+    "driver": {"transport:drive"},  # the van driver app only
     "pending": set(),
 }
 # Modules an administrator can switch off for one user. A permission outside every module is never switched off.

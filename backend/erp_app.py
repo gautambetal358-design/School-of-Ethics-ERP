@@ -74,7 +74,7 @@ def date_time(iso: str) -> datetime:
 
 
 def is_staff(member: dict) -> bool:
-    return member["role"] != "pending"
+    return member["role"] not in ("pending", "driver")
 
 
 # ---------- Notifications ----------
