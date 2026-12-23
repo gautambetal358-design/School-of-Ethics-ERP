@@ -243,3 +243,15 @@ Build a complete modern School of Ethics website with a responsive homepage, Abo
 - Tested: testing agent iteration 12, 93/93 backend tests (`tests/test_iter12_payroll.py`), UI for admin / principal / teacher. No defects.
 - Open (cosmetic): a teacher/office user typing /erp/payroll sees the page title and tabs before "Not allowed" (no data shown).
 - Preview test data left: structure "TEST Teacher Grade", December 2026 salaries for Gautam (paid) and TEST Anjali Deshmukh (pending), expenses EXP-0001 (approved), EXP-0002 (pending).
+
+## Update — Dec 21, 2026 (protected admin, staff Aadhaar/PAN, More Modules, paging, student faces, teacher fee collection)
+- Protected login: `PROTECTED_EMAILS` in erp_users.py (info@schoolofethics.in). Update, delete and photo upload return 403; UI shows a read-only panel with a Protected badge.
+- Staff: `aadhaar_no` (12 digits) and `pan_no` (ABCDE1234F) on the staff form; like salary, returned only to administrators (`PRIVATE` in erp_more.py).
+- Sidebar: User Control, Reports and Settings moved into More Modules > System tiles (`module-users|reports|settings`).
+- Students list: 20 per page (client-side pager; export still exports all).
+- Student face attendance (erp_app.py): `student_face_reg` collection. Teacher registers a face once per student (`POST /app/student-faces/{id}`), scan (`POST /app/face-attendance`) matches against the class's registered faces: first scan = check-in + present, a scan 30+ minutes later = check-out (`CHECKOUT_GAP_MIN`). Result shows student details. Reset = `DELETE /app/student-faces/{id}` (student:write, administrators). Registered face shown on the student profile.
+- Attendance > Student Records & Settings: Date / Name / Check In / Check Out / Status table, School Location card (admin), Registered Faces with Reset.
+- Staff self attendance: Face Matched card with the person's details after check-in/out.
+- Teacher fee collection: perm `fee:collect` (teacher only). `/erp/collect-fee`, `GET /app/fee-students` (search or class, whole school), `POST /app/fee-collect` (Cash / UPI / Cheque, reference needed for UPI/Cheque, saved at once, same receipt series), `GET /app/fee-receipt/{id}` (own collections only). `Cheque` added to PAYMENT_MODES; payments store `collected_by_id`.
+- Tested: testing agent iteration 13, 21/21 backend (`tests/test_iter13_faces_fees.py`), UI as admin / principal / teacher. No defects. Not exercised: live camera capture on a phone, staff Face Matched card, unknown-face 404 branch, hand-marking after a scan.
+- Preview data left: payment RCP-0079 (Rs 500, Cheque, Kabir Bhoyar) collected by the test teacher.
