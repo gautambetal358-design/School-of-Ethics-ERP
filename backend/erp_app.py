@@ -494,6 +494,9 @@ async def set_group(body: GroupIn, member: dict = Depends(require("notice:send")
 class TemplateIn(BaseModel):
     template: str = Field(pattern=r"^[a-z0-9_]{1,80}$")
     language: str = Field(pattern=r"^[a-z]{2}(_[A-Z]{2})?$")
+    scan_alerts: bool = True
+    checkin_template: str = Field(default="student_check_in", pattern=r"^[a-z0-9_]{1,80}$")
+    checkout_template: str = Field(default="student_check_out", pattern=r"^[a-z0-9_]{1,80}$")
 
 
 @router.put("/whatsapp-template")
@@ -602,6 +605,7 @@ async def face_attendance(class_name: str = Form(...), section: str = Form(...),
         await erp.db.attendance.update_one({"date": day, "student_id": student["id"]}, {"$set": {**base, "check_in": stamp}}, upsert=True)
         if before.get("status") != "P":
             await attendance_hook([(student["id"], "P")], day)
+        background(scan_alert(student, "in", now, day))
     elif before.get("check_out"):
         kind = "complete"
     elif (date_time(now) - date_time(before["check_in"]["time"])).total_seconds() < CHECKOUT_GAP_MIN * 60:
@@ -609,10 +613,20 @@ async def face_attendance(class_name: str = Form(...), section: str = Form(...),
     else:
         kind = "out"
         await erp.db.attendance.update_one({"date": day, "student_id": student["id"], "check_out": {"$exists": False}}, {"$set": {"check_out": stamp}})
+        background(scan_alert(student, "out", now, day))
     after = await erp.db.attendance.find_one({"date": day, "student_id": student["id"]}, {"_id": 0, "check_in": 1, "check_out": 1})
     present = await erp.db.attendance.count_documents({"date": day, "status": "P", "student_id": {"$in": list(students)}})
     return {"student": {k: student.get(k, "") for k in CARD}, "kind": kind, "check_in": (after.get("check_in") or {}).get("time"), "check_out": (after.get("check_out") or {}).get("time"),
-            "checkout_gap_min": CHECKOUT_GAP_MIN, "present": present, "total": len(students), "registered": len(faces)}
+            "checkout_gap_min": CHECKOUT_GAP_MIN, "whatsapp": "off" if kind not in ("in", "out") or not (await whatsapp.template())["scan_alerts"] else "queued" if whatsapp.connected() else "not_connected", "present": present, "total": len(students), "registered": len(faces)}
+
+
+async def scan_alert(student: dict, kind: str, at: str, day: str) -> None:
+    """WhatsApp to the parent when a face scan checks the student in or out. Template variables: {{1}} name, {{2}} date, {{3}} time, {{4}} class."""
+    if not (await whatsapp.template())["scan_alerts"]:
+        return
+    local = date_time(at).astimezone(erp.IST)
+    params = [student["name"], f"{local.day} {local.strftime('%B %Y')}", local.strftime("%I:%M %p"), f"{student['class_name']} - {student['section']}"]
+    await whatsapp.send(parent_phone(student), "", "", "scan", f"{student['id']}:{day}:{kind}", student["id"], template_key="checkin_template" if kind == "in" else "checkout_template", params=params)
 
 
 # ---------- Fee collection by a teacher (phone app) ----------

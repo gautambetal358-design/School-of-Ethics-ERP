@@ -107,8 +107,14 @@ function Groups({ meta, data, can, reload }) {
         <p className={`ap-state ${data.whatsapp_connected ? "on" : ""}`} data-testid="whatsapp-status">{data.whatsapp_connected ? "Connected: notices and messages can be sent from the school's WhatsApp Business number." : "Not connected yet. Notices and messages reach parents inside the app; WhatsApp sending starts after the school's WhatsApp Business keys are added."}</p>
         <form onSubmit={saveTpl} className="erp-fields"><Field label="Approved template name"><input required value={tpl.template} onChange={(e) => setTpl({ ...tpl, template: e.target.value })} data-testid="whatsapp-template-input" /></Field>
           <Field label="Template language code"><input required value={tpl.language} onChange={(e) => setTpl({ ...tpl, language: e.target.value })} data-testid="whatsapp-language-input" /></Field>
-          <div className="erp-formactions"><button className="erp-btn ghost" data-testid="whatsapp-template-save">Save Template</button></div></form>
-        <p className="erp-note">The template body must have two variables: {"{{1}}"} = heading, {"{{2}}"} = text. Status updates address for Meta: <b>{process.env.REACT_APP_BACKEND_URL}/api/whatsapp/webhook</b></p>
+          <Field label="Student Check-In template name"><input required value={tpl.checkin_template} onChange={(e) => setTpl({ ...tpl, checkin_template: e.target.value })} data-testid="whatsapp-checkin-input" /></Field>
+          <Field label="Student Check-Out template name"><input required value={tpl.checkout_template} onChange={(e) => setTpl({ ...tpl, checkout_template: e.target.value })} data-testid="whatsapp-checkout-input" /></Field>
+          <Field label="Check-in / check-out messages to parents" wide><label className="erp-check"><input type="checkbox" checked={tpl.scan_alerts} onChange={(e) => setTpl({ ...tpl, scan_alerts: e.target.checked })} data-testid="whatsapp-scan-toggle" /> Send a WhatsApp message to the parent when a face scan checks a student in or out</label></Field>
+          <div className="erp-formactions"><button className="erp-btn ghost" data-testid="whatsapp-template-save">Save</button></div></form>
+        <details className="erp-note" data-testid="whatsapp-scan-help"><summary><b>Text to submit in WhatsApp Manager for the two attendance templates</b> (category Utility; variables {"{{1}}"} name, {"{{2}}"} date, {"{{3}}"} time, {"{{4}}"} class)</summary>
+          <pre className="wa-tpl">{`School of Ethics, Kangaon\n\nDear Parent,\nYour child {{1}} has successfully checked in at school.\n\nDate: {{2}}\nArrival Time: {{3}}\nClass: {{4}}\nStatus: Present\n\nThank you.\nSchool of Ethics`}</pre>
+          <pre className="wa-tpl">{`School of Ethics, Kangaon\n\nDear Parent,\nYour child {{1}} has checked out from school.\n\nDate: {{2}}\nDeparture Time: {{3}}\nClass: {{4}}\nStatus: Checked Out\n\nThank you.\nSchool of Ethics`}</pre></details>
+        <p className="erp-note">The notice template body must have two variables: {"{{1}}"} = heading, {"{{2}}"} = text. Status updates address for Meta: <b>{process.env.REACT_APP_BACKEND_URL}/api/whatsapp/webhook</b></p>
       </Card>)}
   </>);
 }

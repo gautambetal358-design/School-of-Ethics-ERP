@@ -537,3 +537,4 @@
 
 .ap-rows { list-style: none; margin: 0; padding: 0; } .ap-rows li { display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-top: 1px solid var(--line); } .ap-rows li:first-child { border-top: 0; } .ap-rows li > span:not(.ap-face) { flex: 1; min-width: 0; display: grid; } .ap-rows small { color: var(--muted); font-size: 12px; } .ap-rows em { font-style: normal; }
 .ap-face.sm { width: 34px; height: 34px; font-size: 12px; }
+.wa-tpl { margin: 10px 0 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: #f7fbff; font: 13px/1.5 ui-monospace, monospace; white-space: pre-wrap; color: var(--ink); } .erp-check { display: flex; align-items: center; gap: 8px; font-size: 14px; } .erp-check input { width: 18px; height: 18px; }

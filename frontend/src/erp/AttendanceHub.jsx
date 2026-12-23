@@ -118,8 +118,9 @@ function StaffTab({ day, setDay }) {
 }
 
 // Student Records & Settings: date-wise check-in / check-out, school location and the registered student faces (same layout as the staff tab).
-function ScanCell({ stamp }) {
-  return <td>{stamp ? <><b>{scanTime(stamp.time)}</b><small style={{ display: "block", color: "var(--muted)" }}>by {stamp.by_name || "teacher"}</small></> : "—"}</td>;
+const WA = { not_connected: "WhatsApp not connected", failed: "WhatsApp failed", accepted: "WhatsApp sent", sent: "WhatsApp sent", delivered: "WhatsApp delivered", read: "WhatsApp read" };
+function ScanCell({ stamp, wa }) {
+  return <td>{stamp ? <><b>{scanTime(stamp.time)}</b><small style={{ display: "block", color: "var(--muted)" }}>by {stamp.by_name || "teacher"}</small>{wa && <small style={{ display: "block", color: wa === "failed" ? "#c2410c" : "var(--muted)" }} data-testid="scan-whatsapp-status">{WA[wa]}</small>}</> : "—"}</td>;
 }
 
 function StudentFaces({ pick, canReset }) {
@@ -163,7 +164,7 @@ function StudentRecords() {
         {data.records.length ? <div className="erp-table-wrap"><table className="erp-table" data-testid="student-records-table"><thead><tr><th>Date</th><th>Name</th><th>Check In</th><th>Check Out</th><th>Status</th></tr></thead>
           <tbody>{data.records.map((r) => <tr key={r.date + r.id} data-testid={`student-record-${r.admission_no}-${r.date}`}><td>{shortDate(r.date)}</td>
             <td><Link className="erp-person" to={`/erp/students/${r.id}`}><Photo fileId={r.photo_file_id} name={r.name} size={34} /><span><b>{r.name}</b><small>{r.class_name} - {r.section} · Roll {r.roll_no || "—"}</small></span></Link></td>
-            <ScanCell stamp={r.check_in} /><ScanCell stamp={r.check_out} />
+            <ScanCell stamp={r.check_in} wa={r.whatsapp_in} /><ScanCell stamp={r.check_out} wa={r.whatsapp_out} />
             <td><span className={`erp-badge ${r.status === "P" ? "active" : "overdue"}`}>{r.status === "P" ? "Present" : "Absent"}</span>{r.status === "P" && !r.check_in && <small style={{ display: "block", color: "var(--muted)" }}>marked by hand</small>}</td></tr>)}</tbody></table></div>
           : <Empty>No student attendance was marked in this period.</Empty>}
       </Card>

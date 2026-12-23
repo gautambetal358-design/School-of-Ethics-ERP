@@ -255,3 +255,10 @@ Build a complete modern School of Ethics website with a responsive homepage, Abo
 - Teacher fee collection: perm `fee:collect` (teacher only). `/erp/collect-fee`, `GET /app/fee-students` (search or class, whole school), `POST /app/fee-collect` (Cash / UPI / Cheque, reference needed for UPI/Cheque, saved at once, same receipt series), `GET /app/fee-receipt/{id}` (own collections only). `Cheque` added to PAYMENT_MODES; payments store `collected_by_id`.
 - Tested: testing agent iteration 13, 21/21 backend (`tests/test_iter13_faces_fees.py`), UI as admin / principal / teacher. No defects. Not exercised: live camera capture on a phone, staff Face Matched card, unknown-face 404 branch, hand-marking after a scan.
 - Preview data left: payment RCP-0079 (Rs 500, Cheque, Kabir Bhoyar) collected by the test teacher.
+
+## Update — Dec 23, 2026 (WhatsApp check-in / check-out alerts)
+- On a face scan check-in or check-out (`face_attendance` in erp_app.py), `scan_alert` sends a WhatsApp template to the parent's mobile (father_mobile, else mobile, else mother_mobile). Hand marking sends nothing (user choice).
+- Templates (names editable in Communication > WhatsApp set-up, with an on/off toggle `scan_alerts`): `student_check_in`, `student_check_out`; body variables {{1}} name, {{2}} date (23 December 2026), {{3}} time (08:15 AM IST), {{4}} class (Class 5 - A). The exact text to submit to Meta is shown in the set-up card.
+- `whatsapp.send(..., template_key, params)`; log rows kind `scan`, ref_id `<student_id>:<date>:in|out`. Student Records & Settings shows the WhatsApp status under each time; the teacher's scan result says whether a message went.
+- WhatsApp keys still NOT added (user: later): every alert is logged as not_connected until META_ACCESS_TOKEN + META_PHONE_NUMBER_ID are saved and Meta approves both templates.
+- Self-tested by direct function call (log row + request payload with a stubbed HTTP client). Not tested: real WhatsApp delivery, the new settings fields in the browser.

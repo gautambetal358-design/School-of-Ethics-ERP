@@ -115,6 +115,7 @@ export function FaceAttendance() {
         {result && <StudentCard s={result.student} face>
           <p className="ap-ok" data-testid="face-result-status"><CheckCircle2 size={22} /><span><b>{SCAN[result.kind][0]}</b>{SCAN[result.kind][1]}</span></p>
           <dl className="erp-dl" style={{ marginTop: 0 }}><div><dt>Check In</dt><dd data-testid="face-result-in">{result.check_in ? when(result.check_in) : "—"}</dd></div><div><dt>Check Out</dt><dd data-testid="face-result-out">{result.check_out ? when(result.check_out) : "—"}</dd></div></dl>
+          {result.whatsapp !== "off" && <p className="erp-note" data-testid="face-result-whatsapp">{result.whatsapp === "queued" ? "WhatsApp message sent to the parent." : "WhatsApp is not connected yet, so no message was sent to the parent."}</p>}
           <p className="erp-note">{result.present} of {result.total} students present · {result.registered} faces registered in this class.</p>
         </StudentCard>}
       </>}
