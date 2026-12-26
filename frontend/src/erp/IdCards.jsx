@@ -9,8 +9,8 @@ import { Card, Empty, Loading, LOGO, PageHead, Photo, ClassOptions } from "@/erp
 
 const when = (iso) => (iso ? new Date(iso).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—");
 
-const StaffCard = ({ p }) => (
-  <section className="erp-idcard" data-testid="staff-id-card-paper">
+const StaffCard = ({ p, orientation }) => (
+  <section className={`erp-idcard ${orientation}`} data-testid="staff-id-card-paper">
     <header><img src={LOGO} alt="School of Ethics" /><span>Kapasi Road, Kangaon, Hinganghat</span></header>
     <BlobImg path={p.has_photo ? `/staff/${p.id}/photo` : ""} name={p.name} className="idc" />
     <h2>{p.name}</h2><p>{p.designation || "Staff"}{p.department && ` · ${p.department}`}</p>
@@ -60,6 +60,7 @@ function CardList({ type }) {
   const [pick, setPick] = useState({ class_name: type === "student" ? "Class 1" : "", section: "" });
   const { data, error, reload } = useLoad(`/id-cards?${new URLSearchParams({ person_type: type, ...pick })}`);
   const [chosen, setChosen] = useState([]);
+  const [orientation, setOrientation] = useState("landscape");
   const [printing, setPrinting] = useState(null);
   if (!data) return <Loading error={error} />;
   const people = data.people;
@@ -77,12 +78,39 @@ function CardList({ type }) {
   if (printing) return (
     <div data-testid="id-cards-print">
       <div className="erp-inline no-print" style={{ marginBottom: 16 }}><button className="erp-btn ghost" onClick={() => setPrinting(null)} data-testid="id-cards-back">← Back to list</button><button className="erp-btn" onClick={() => window.print()} data-testid="print-button"><Printer size={16} /> Print {printing.length} ID Card{printing.length === 1 ? "" : "s"}</button></div>
-      <div className="erp-cardsheet" data-testid="id-cards-sheet">{printing.map((p) => (type === "student" ? <div key={p.id} className="idc-wrap"><CardFace s={p} /><small>Card No. {p.card_no}</small></div> : <StaffCard key={p.id} p={p} />))}</div>
+      <div
+        className={`erp-cardsheet ${orientation}`}
+        data-testid="id-cards-sheet"
+      >
+        {printing.map((p) =>
+          type === "student" ? (
+            <div key={p.id} className="idc-wrap">
+              <CardFace s={p} orientation={orientation} />
+              <small>Card No. {p.card_no}</small>
+            </div>
+          ) : (
+            <StaffCard
+              key={p.id}
+              p={p}
+              orientation={orientation}
+            />
+          )
+        )}
+      </div>
     </div>
   );
   const issue = can("student:write");
   return (
     <>
+    <select
+  value={orientation}
+  onChange={(e) => setOrientation(e.target.value)}
+  aria-label="ID card orientation"
+  data-testid="id-card-orientation"
+>
+  <option value="landscape">Landscape</option>
+  <option value="portrait">Portrait</option>
+</select>
       <div className="erp-filters">
         {type === "student" && <><select value={pick.class_name} onChange={(e) => { setPick({ ...pick, class_name: e.target.value }); setChosen([]); }} data-testid="pick-class-select"><option value="">All Classes</option><ClassOptions meta={meta} /></select>
           <select value={pick.section} onChange={(e) => { setPick({ ...pick, section: e.target.value }); setChosen([]); }} data-testid="pick-section-select"><option value="">All Sections</option>{meta.sections.map((c) => <option key={c}>{c}</option>)}</select></>}

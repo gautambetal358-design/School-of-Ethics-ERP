@@ -10,8 +10,8 @@ const PrintBar = ({ back, label }) => (
   <div className="erp-inline no-print" style={{ marginBottom: 16 }}><Link className="erp-btn ghost" to={back}>← Back to profile</Link><button className="erp-btn" onClick={() => window.print()} data-testid="print-button"><Printer size={16} /> Print {label}</button></div>
 );
 
-export const CardFace = ({ s }) => (
-  <section className="erp-idcard" data-testid="id-card-paper">
+export const CardFace = ({ s, orientation = "landscape" }) => (
+  <section className={`erp-idcard ${orientation}`} data-testid="id-card-paper">
         <header><img src={LOGO} alt="School of Ethics" /><span>Kapasi Road, Kangaon, Hinganghat</span></header>
         <Photo fileId={s.photo_file_id} name={s.name} size={104} />
         <h2>{s.name}</h2><p>{s.class_name} - {s.section} · Roll No. {s.roll_no || "—"}</p>
