@@ -73,12 +73,13 @@ export function QuickActions({ students, onExport, reload, query }) {
 
 // ---------- Administration ----------
 export function Administration() {
-  const tiles = [["/erp/admissions", "Admissions", "Website enquiries and admit as student", Inbox],     ["/erp/general-register", "General Register", "Printable register of all students", BookOpen], ["/erp/id-cards", "ID Cards", "Student and staff ID cards, with issue record", IdIcon],
-    ["/erp/certificates", "Certificates", "Applications, principal approval and issue record", GraduationCap], ["/erp/r/transfers", "Transfers", "Leaving certificates issued and students transferred out", RefreshCw],
-    ["/erp/promotion", "Promotion", "Publish the final result and promote to the next year", GraduationCap]];
+  const tiles = [
+  ["/erp/general-register", "General Register", "Printable register of all students", BookOpen],
+  ["/erp/promotion", "Promotion", "Publish the final result and promote to the next year", GraduationCap],
+];
   return (
     <div data-testid="erp-administration">
-      <PageHead icon={BookOpen} title="Administration" text="Admissions, general register, ID cards & certificates" />
+      <PageHead icon={BookOpen} title="Administration" text="General register and student promotion" />
       <div className="erp-modgrid">{tiles.map(([to, title, text, Icon]) => <Link key={title} to={to} className="erp-modcard" data-testid={`admin-tile-${title.toLowerCase().split(" ")[0]}`}><Icon size={22} color="#1583d8" /><b>{title}</b><span>{text}</span></Link>)}</div>
     </div>
   );

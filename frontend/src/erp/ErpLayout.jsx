@@ -16,7 +16,6 @@ const LINKS = [
   ["/erp/home", "My Home", Smartphone, "request:create"],
   ["/erp/my-attendance", "Check-In / Out", ScanFace, "selfattendance:mark"],
   ["/erp", "Dashboard", Home, "dashboard:read"],
-  ["/erp/administration", "Administration", BookOpen, "admission:read"],
   ["/erp/admissions", "Admissions", Inbox, "admission:read"],
   ["/erp/students", "Students", Users, "student:read"],
   ["/erp/staff", "Teachers & Staff", Briefcase, "staffmember:read"],
@@ -26,12 +25,8 @@ const LINKS = [
   ["/erp/staff-attendance", "Staff Attendance", MapPin, "staffattendance:read"],
   ["/erp/requests", "Leave & Requests", FileText, "request:create|request:decide"],
   ["/erp/communication", "Communication", MessageSquare, "notice:send"],
-  ["/erp/field", "Survey & Mobilization", Megaphone, "field:work|field:report"],
-  ["/erp/exams", "Examinations", ClipboardList, "marks:read"],
-  ["/erp/fees", "Fees & Finance", Wallet, "fee:read"],
   ["/erp/payroll", "Payroll & Expenses", Banknote, "payroll:read"],
-  ["/erp/van-tracking", "Van Tracking", Bus, "transport:read"],
-  ["/erp/modules", "More Modules", LayoutGrid, "register:read|report:read|student:read|user:manage"],
+  ["/erp/modules", "More Modules", LayoutGrid, "register:read|report:read|student:read|user:manage|admission:read|marks:read|fee:read|field:work|field:report|transport:read"],
 ];
 
 function Shell() {

@@ -12,13 +12,18 @@ export function Modules() {
   const { can } = useOutletContext();
   const { data: loaded, error } = useLoad(can("register:read") ? "/registers" : "");
   if (!loaded && can("register:read")) return <Loading error={error} />;
-  const data = loaded || [];
+  const hiddenModules = new Set(["transfers", "timetable", "vehicles", "routes"]);
+const data = (loaded || []).filter((module) => !hiddenModules.has(module.key));
   const groups = [...new Set(data.map((m) => m.group))];
-  const system = [can("user:manage") && ["/erp/users", "User Control", "Logins, roles, module access and passwords", "users"], can("report:read") && ["/erp/reports", "Reports", "Download student, fee, attendance and staff reports", "reports"],
-    can("student:read") && ["/erp/settings", "Settings", "Academic year, school details and data clean-up", "settings"]].filter(Boolean);
+  const system = [
+  can("marks:read") && ["/erp/exams", "Examinations", "Manage examinations and student results", "examinations"],
+can("fee:read") && ["/erp/fees", "Fees & Finance", "Fee structures, payments and student balances", "fees"],
+(can("field:work") || can("field:report")) && ["/erp/field", "Survey & Mobilization", "Field surveys and mobilization work", "field"],
+can("transport:read") && ["/erp/van-tracking", "Van Tracking", "Track school vehicles", "van-tracking"],
+].filter(Boolean);
   return (
     <div data-testid="erp-modules">
-      <PageHead icon={LayoutGrid} title="More Modules" text="Transfers, timetable, transport, reports, user control and settings" />
+      <PageHead icon={LayoutGrid} title="More Modules" text="Additional school registers, reports, user control and settings" />
       {system.length > 0 && <section className="erp-modgroup"><h2>System</h2>
         <div className="erp-modgrid">{system.map(([to, title, text, key]) => <Link key={to} to={to} className="erp-modcard" data-testid={`module-${key}`}><b>{title}</b><span>{text}</span></Link>)}</div></section>}
       {groups.map((g) => (
