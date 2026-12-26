@@ -10,29 +10,114 @@ const show = (f, v) => (v === "" || v == null ? "—" : f.type === "money" ? mon
 // All modules, grouped.
 export function Modules() {
   const { can } = useOutletContext();
-  const { data: loaded, error } = useLoad(can("register:read") ? "/registers" : "");
-  if (!loaded && can("register:read")) return <Loading error={error} />;
-  const hiddenModules = new Set(["transfers", "timetable", "vehicles", "routes"]);
-const data = (loaded || []).filter((module) => !hiddenModules.has(module.key));
+  const { data, error } = useLoad("/registers");
+
+  if (!data) return <Loading error={error} />;
+
   const groups = [...new Set(data.map((m) => m.group))];
-  const system = [
-  can("marks:read") && ["/erp/exams", "Examinations", "Manage examinations and student results", "examinations"],
-can("fee:read") && ["/erp/fees", "Fees & Finance", "Fee structures, payments and student balances", "fees"],
-(can("field:work") || can("field:report")) && ["/erp/field", "Survey & Mobilization", "Field surveys and mobilization work", "field"],
-can("transport:read") && ["/erp/van-tracking", "Van Tracking", "Track school vehicles", "van-tracking"],
-].filter(Boolean);
+
+  // ही कार्ड्स More Modules मधून लपवली जातील.
+  const hiddenTitles = new Set([
+    "transfers",
+    "timetable",
+    "vehicles & drivers",
+    "routes",
+  ]);
+
+  // System मॉड्यूल्स एकाच grid मध्ये दाखवा.
+  const systemModules = [
+    {
+      to: "/erp/users",
+      title: "User Control",
+      description: "Manage user logins, roles and access",
+      permission: "user:manage",
+    },
+    {
+      to: "/erp/exams",
+      title: "Examinations",
+      description: "Manage exams and student marks",
+      permission: "marks:read",
+    },
+    {
+      to: "/erp/fees",
+      title: "Fees & Finance",
+      description: "Manage student fees and finance",
+      permission: "fee:read",
+    },
+    {
+      to: "/erp/van-tracking",
+      title: "Van Tracking",
+      description: "Manage school vehicles and tracking",
+      permission: "transport:read",
+    },
+    {
+      to: "/erp/field",
+      title: "Survey & Mobilization",
+      description: "Manage surveys and field mobilization",
+      permission: null,
+    },
+  ].filter((module) => !module.permission || can(module.permission));
+
   return (
     <div data-testid="erp-modules">
-      <PageHead icon={LayoutGrid} title="More Modules" text="Additional school registers, reports, user control and settings" />
-      {system.length > 0 && <section className="erp-modgroup"><h2>System</h2>
-        <div className="erp-modgrid">{system.map(([to, title, text, key]) => <Link key={to} to={to} className="erp-modcard" data-testid={`module-${key}`}><b>{title}</b><span>{text}</span></Link>)}</div></section>}
-      {groups.map((g) => (
-        <section key={g} className="erp-modgroup"><h2>{g}</h2>
-          <div className="erp-modgrid">{data.filter((m) => m.group === g).map((m) => (
-            <Link key={m.key} to={`/erp/r/${m.key}`} className="erp-modcard" data-testid={`module-${m.key}`}><b>{m.title}</b><span>{m.description}</span><small>{m.count} record{m.count === 1 ? "" : "s"}</small></Link>
-          ))}</div>
+      <PageHead
+        icon={LayoutGrid}
+        title="More Modules"
+        text="Record registers for academics, HR, library, transport, hostel and more"
+      />
+
+      {systemModules.length > 0 && (
+        <section className="erp-modgroup">
+          <h2>System</h2>
+
+          <div className="erp-modgrid">
+            {systemModules.map((module) => (
+              <Link
+                key={module.to}
+                to={module.to}
+                className="erp-modcard"
+              >
+                <b>{module.title}</b>
+                <span>{module.description}</span>
+              </Link>
+            ))}
+          </div>
         </section>
-      ))}
+      )}
+
+      {groups.map((group) => {
+        const visibleModules = data.filter(
+          (module) =>
+            module.group === group &&
+            !hiddenTitles.has(module.title.trim().toLowerCase())
+        );
+
+        if (visibleModules.length === 0) return null;
+
+        return (
+          <section key={group} className="erp-modgroup">
+            <h2>{group}</h2>
+
+            <div className="erp-modgrid">
+              {visibleModules.map((module) => (
+                <Link
+                  key={module.key}
+                  to={`/erp/r/${module.key}`}
+                  className="erp-modcard"
+                  data-testid={`module-${module.key}`}
+                >
+                  <b>{module.title}</b>
+                  <span>{module.description}</span>
+                  <small>
+                    {module.count} record
+                    {module.count === 1 ? "" : "s"}
+                  </small>
+                </Link>
+              ))}
+            </div>
+          </section>
+        );
+      })}
     </div>
   );
 }
