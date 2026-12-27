@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Show, UserButton } from "@clerk/react";
 import { ArrowLeft, Banknote, Bus, Bell as BellIcon, LayoutGrid as MoreIcon, User, Award, IdCard, FileText, Megaphone, MessageSquare, Smartphone, BookOpen, Settings as SettingsIcon, BarChart3, Briefcase, LayoutGrid, CalendarCheck, ClipboardList, Inbox, Crown, Home, MapPin, Menu, ScanFace, Search, X, UserCog, Users, Wallet } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
-import { useLoad } from "@/erp/api";
+import { useApi, useLoad } from "@/erp/api";
+import { syncAttendanceQueue } from "@/erp/offlineAttendance";
 import { Loading, LOGO } from "@/erp/ui";
 import { chooseYear } from "@/erp/api";
 import { ParentApp } from "@/erp/ParentApp";
@@ -31,10 +32,20 @@ const LINKS = [
 
 function Shell() {
   const navigate = useNavigate();
+  const api = useApi();
   const [query, setQuery] = useState("");
   const [menu, setMenu] = useState(false);
   const { pathname } = useLocation();
   const { data: me, error } = useLoad("/me");
+  useEffect(() => {
+    if (!me?.user_id) return undefined;
+    const syncPendingAttendance = () => {
+      if (navigator.onLine) void syncAttendanceQueue(api, me.user_id);
+    };
+    syncPendingAttendance();
+    window.addEventListener("online", syncPendingAttendance);
+    return () => window.removeEventListener("online", syncPendingAttendance);
+  }, [api, me?.user_id]);
   const { data: meta } = useLoad(me && !["pending", "driver"].includes(me.role) ? "/meta" : "");
   if (!me) return <Loading error={error} />;
   if (me.role === "pending") return <ParentApp me={me} />;
