@@ -67,8 +67,8 @@ export default function ClerkAuthProvider({ children }) {
     </ClerkProvider>
   );
 
-  if (!navigator.onLine && hasOfflineAccess()) {
-    if (!offlineSession) return <OfflineUnlock config={config} onUnlock={setOfflineSession} />;
+  if (!navigator.onLine) {
+    if (!offlineSession) return <OfflineUnlock config={hasOfflineAccess() ? config : null} onUnlock={setOfflineSession} />;
     return provider({ ...offlineSession, lock: () => setOfflineSession(null) }, children);
   }
   return provider(null, children);
