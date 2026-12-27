@@ -18,6 +18,8 @@ export function useApi() {
     const methodName = String(method).toLowerCase();
     const isRead = methodName === "get";
     const isMutation = ["post", "put", "patch", "delete"].includes(methodName);
+    const isAttendanceWrite = methodName === "put" && path.split("?")[0] === "/attendance";
+    const shouldQueueMutation = isMutation && !isAttendanceWrite;
     const operationId = isMutation ? requestedOperationId || (window.crypto?.randomUUID ? window.crypto.randomUUID() : `erp-${Date.now()}-${Math.random().toString(36).slice(2)}`) : "";
     const year = selectedYear();  // the Academic Year picked in the top bar applies to every screen
     const params = year && !/[?&]year=/.test(path) ? { year, ...requestConfig.params } : requestConfig.params;
@@ -29,7 +31,7 @@ export function useApi() {
       throw queued;
     };
 
-    if (isMutation && !skipOfflineQueue && !navigator.onLine) await queueIfOffline();
+    if (shouldQueueMutation && !skipOfflineQueue && !navigator.onLine) await queueIfOffline();
 
     try {
       const token = await getToken();
@@ -44,7 +46,7 @@ export function useApi() {
       }
       return res.data;
     } catch (err) {
-      if (isMutation && !skipOfflineQueue && (!err?.response || err.response.status >= 500)) {
+      if (shouldQueueMutation && !skipOfflineQueue && (!err?.response || err.response.status >= 500)) {
         return queueIfOffline();
       }
       const canUseSavedCopy = key && !requireNetwork && (!navigator.onLine || !err?.response || err.response.status >= 500);
