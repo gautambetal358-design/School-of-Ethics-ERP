@@ -11,13 +11,30 @@ export const chooseYear = (year, current) => { year && year !== current ? window
 
 // Every ERP call carries the signed-in user's session token; the server decides what is allowed.
 export function useApi() {
-  const { getToken } = useAuth();
+  const { getToken, userId } = useAuth();
   return useCallback(async (method, path, data, config = {}) => {
     const year = selectedYear();  // the Academic Year picked in the top bar applies to every screen
     const params = year && !/[?&]year=/.test(path) ? { year, ...config.params } : config.params;
-    const res = await axios({ method, url: `${API}${path}`, data, ...config, params, headers: { Authorization: `Bearer ${await getToken()}` } });
-    return res.data;
-  }, [getToken]);
+    const isRead = String(method).toLowerCase() === "get";
+    const key = isRead && userId ? apiCacheKey(userId, path, selectedYear()) : "";
+    try {
+      const token = await getToken();
+      const res = await axios({ method, url: `${API}${path}`, data, ...config, params, headers: { Authorization: `Bearer ${token}` } });
+      if (key) {
+        try { await writeApiCache(key, res.data); } catch { /* Continue online if local storage is disabled. */ }
+      }
+      return res.data;
+    } catch (err) {
+      const canUseSavedCopy = key && (!navigator.onLine || !err?.response || err.response.status >= 500);
+      if (canUseSavedCopy) {
+        try {
+          const cached = await readApiCache(key);
+          if (cached?.data !== undefined) return cached.data;
+        } catch { /* Re-throw the original network error below. */ }
+      }
+      throw err;
+    }
+  }, [getToken, userId]);
 }
 
 export const errorText = (err) => {
