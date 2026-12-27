@@ -129,7 +129,11 @@ export async function syncAttendanceQueue(api, userId) {
         continue;
       }
 
-      await api("put", "/attendance", item.payload, { params: { year: item.year } });
+      const result = await api("put", "/attendance", item.payload, { params: { year: item.year } });
+      if (result.saved !== item.payload.records.length) {
+        await putIn(QUEUE_STORE, { ...item, lastError: "Some students are no longer in this active class roster. Review the roster before syncing." });
+        continue;
+      }
       await deleteFrom(QUEUE_STORE, item.key);
       synced += 1;
     } catch (error) {
@@ -142,7 +146,10 @@ export async function syncAttendanceQueue(api, userId) {
 }
 
 export async function forceSyncQueuedAttendance(api, item) {
-  await api("put", "/attendance", item.payload, { params: { year: item.year } });
+  const result = await api("put", "/attendance", item.payload, { params: { year: item.year } });
+  if (result.saved !== item.payload.records.length) {
+    throw new Error("Some students are no longer in this active class roster. The offline record was kept for review.");
+  }
   await deleteFrom(QUEUE_STORE, item.key);
 }
 
