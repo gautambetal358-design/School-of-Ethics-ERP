@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@clerk/react";
 import { apiCacheKey, readApiCache, writeApiCache } from "@/erp/offlineCache";
+import { enqueueMutation } from "@/erp/offlineMutations";
 import axios from "axios";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api/erp`;
@@ -13,19 +14,40 @@ export const chooseYear = (year, current) => { year && year !== current ? window
 export function useApi() {
   const { getToken, userId } = useAuth();
   return useCallback(async (method, path, data, config = {}) => {
+    const { skipOfflineQueue = false, operationId: requestedOperationId = "", requireNetwork = false, ...requestConfig } = config;
+    const methodName = String(method).toLowerCase();
+    const isRead = methodName === "get";
+    const isMutation = ["post", "put", "patch", "delete"].includes(methodName);
+    const operationId = isMutation ? requestedOperationId || (window.crypto?.randomUUID ? window.crypto.randomUUID() : `erp-${Date.now()}-${Math.random().toString(36).slice(2)}`) : "";
     const year = selectedYear();  // the Academic Year picked in the top bar applies to every screen
-    const params = year && !/[?&]year=/.test(path) ? { year, ...config.params } : config.params;
-    const isRead = String(method).toLowerCase() === "get";
+    const params = year && !/[?&]year=/.test(path) ? { year, ...requestConfig.params } : requestConfig.params;
     const key = isRead && userId ? apiCacheKey(userId, path, selectedYear()) : "";
+    const queueIfOffline = async () => {
+      await enqueueMutation({ userId, method: methodName, path, data, params, operationId });
+      const queued = new Error("Saved on this device; it will sync when internet returns.");
+      queued.offlineQueued = true;
+      throw queued;
+    };
+
+    if (isMutation && !skipOfflineQueue && !navigator.onLine) await queueIfOffline();
+
     try {
       const token = await getToken();
-      const res = await axios({ method, url: `${API}${path}`, data, ...config, params, headers: { Authorization: `Bearer ${token}` } });
+      const headers = {
+        ...(requestConfig.headers || {}),
+        Authorization: `Bearer ${token}`,
+        ...(operationId ? { "X-ERP-Operation-ID": operationId } : {}),
+      };
+      const res = await axios({ method: methodName, url: `${API}${path}`, data, ...requestConfig, params, headers });
       if (key) {
         try { await writeApiCache(key, res.data); } catch { /* Continue online if local storage is disabled. */ }
       }
       return res.data;
     } catch (err) {
-      const canUseSavedCopy = key && (!navigator.onLine || !err?.response || err.response.status >= 500);
+      if (isMutation && !skipOfflineQueue && (!err?.response || err.response.status >= 500)) {
+        return queueIfOffline();
+      }
+      const canUseSavedCopy = key && !requireNetwork && (!navigator.onLine || !err?.response || err.response.status >= 500);
       if (canUseSavedCopy) {
         try {
           const cached = await readApiCache(key);
@@ -38,6 +60,7 @@ export function useApi() {
 }
 
 export const errorText = (err) => {
+  if (err?.offlineQueued) return "Saved on this device. It will sync automatically when internet returns.";
   const detail = err?.response?.data?.detail;
   if (typeof detail === "string") return detail;
   if (Array.isArray(detail)) return detail.map((d) => `${d.loc?.slice(-1)[0]}: ${d.msg}`).join(", ");
