@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@clerk/react";
+import { apiCacheKey, readApiCache, writeApiCache } from "@/erp/offlineCache";
 import axios from "axios";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api/erp`;
@@ -29,12 +30,31 @@ export const errorText = (err) => {
 // Loads GET data and reloads when `path` changes or reload() is called.
 export function useLoad(path) {
   const api = useApi();
+  const { userId } = useAuth();
   const [state, setState] = useState({ data: null, error: "" });
-  const reload = useCallback(() => {
+  const reload = useCallback(async () => {
     if (!path) return;
-    api("get", path).then((data) => setState({ data, error: "" })).catch((err) => setState({ data: null, error: errorText(err) }));
-  }, [api, path]);
-  useEffect(reload, [reload]);
+    const key = userId ? apiCacheKey(userId, path, selectedYear()) : "";
+    try {
+      const data = await api("get", path);
+      setState({ data, error: "" });
+      if (key) {
+        try { await writeApiCache(key, data); } catch { /* Keep online use working if local storage is unavailable. */ }
+      }
+    } catch (err) {
+      if (key) {
+        try {
+          const cached = await readApiCache(key);
+          if (cached?.data !== undefined) {
+            setState({ data: cached.data, error: "" });
+            return;
+          }
+        } catch { /* Fall through to the normal API error. */ }
+      }
+      setState({ data: null, error: errorText(err) });
+    }
+  }, [api, path, userId]);
+  useEffect(() => { void reload(); }, [reload]);
   return { ...state, reload };
 }
 
