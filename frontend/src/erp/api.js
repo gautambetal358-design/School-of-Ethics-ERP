@@ -59,7 +59,8 @@ export function useLoad(path) {
         try { await writeApiCache(key, data); } catch { /* Keep online use working if local storage is unavailable. */ }
       }
     } catch (err) {
-      if (key) {
+      const canUseSavedCopy = !navigator.onLine || !err?.response || err.response.status >= 500;
+      if (key && canUseSavedCopy) {
         try {
           const cached = await readApiCache(key);
           if (cached?.data !== undefined) {
