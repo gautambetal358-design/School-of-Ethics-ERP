@@ -35,16 +35,28 @@ async function allFrom(storeName) {
   return requestResult(tx.objectStore(storeName).getAll());
 }
 
+function transactionDone(tx) {
+  return new Promise((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error || new Error("Offline storage transaction failed."));
+    tx.onabort = () => reject(tx.error || new Error("Offline storage transaction was interrupted."));
+  });
+}
+
 async function putIn(storeName, value) {
   const db = await openDatabase();
   const tx = db.transaction(storeName, "readwrite");
-  await requestResult(tx.objectStore(storeName).put(value));
+  const done = transactionDone(tx);
+  tx.objectStore(storeName).put(value);
+  await done;
 }
 
 async function deleteFrom(storeName, key) {
   const db = await openDatabase();
   const tx = db.transaction(storeName, "readwrite");
-  await requestResult(tx.objectStore(storeName).delete(key));
+  const done = transactionDone(tx);
+  tx.objectStore(storeName).delete(key);
+  await done;
 }
 
 export async function readAttendanceCache(key) {
