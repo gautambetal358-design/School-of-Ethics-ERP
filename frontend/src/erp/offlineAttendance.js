@@ -109,7 +109,7 @@ export async function syncAttendanceQueue(api, userId) {
       continue;
     }
     try {
-      const current = await api("get", pathFor(item.payload), undefined, { params: { year: item.year } });
+      const current = await api("get", pathFor(item.payload), undefined, { params: { year: item.year }, skipOfflineQueue: true });
       const currentStatus = Object.fromEntries(current.students.map((student) => [student.id, student.status || ""]));
       const changedElsewhere = item.payload.records.filter((record) =>
         (currentStatus[record.student_id] || "") !== (item.baseRecords[record.student_id] || "") &&
