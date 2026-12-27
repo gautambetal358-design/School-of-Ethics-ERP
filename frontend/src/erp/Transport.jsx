@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
-import { AlertTriangle, Bus, MapPin, Pencil, Phone, Plus, Save, Search, Trash2, Users, X } from "lucide-react";
+import { Activity, AlertTriangle, Bus, CheckCircle2, Clock3, MapPin, Navigation, Pencil, Phone, Plus, Route, Save, Search, Trash2, UserRound, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { errorText, shortDate, todayIso, useApi, useLoad } from "@/erp/api";
 import { TRIP, vanClock } from "@/erp/DriverApp";
@@ -134,14 +134,329 @@ function History() {
   );
 }
 
+function riderState(rider, trip) {
+  if (rider.dropped_at) return ["Dropped", "inactive"];
+  if (rider.boarded_at && trip.kind === "pickup" && trip.reached_school_at) return ["At school", "active"];
+  if (rider.boarded_at) return ["On board", "active"];
+  return ["Waiting", "on-hold"];
+}
+
+function onboardCount(trip) {
+  if (!trip || trip.status !== "running") return 0;
+  return trip.riders.filter(
+    (rider) =>
+      rider.boarded_at &&
+      (trip.kind === "pickup" ? !trip.reached_school_at : !rider.dropped_at)
+  ).length;
+}
+
+function OperationsOverview() {
+  const { data, error, reload } = useLoad("/transport/live");
+  const [selectedId, setSelectedId] = useState("");
+  usePolling(reload);
+
+  if (!data) return <Loading error={error} />;
+
+  const vans = data.vans || [];
+  const active = vans.filter(
+    (van) => van.trip && ["boarding", "running"].includes(van.trip.status)
+  );
+  const running = active.filter((van) => van.trip.status === "running");
+  const assignedStudents = vans.reduce((sum, van) => sum + (van.riders || 0), 0);
+  const studentsOnboard = active.reduce(
+    (sum, van) => sum + onboardCount(van.trip),
+    0
+  );
+  const freshGps = running.filter((van) => !van.trip.stale).length;
+  const gpsPercent = running.length
+    ? Math.round((freshGps / running.length) * 100)
+    : null;
+
+  const selected =
+    vans.find((van) => van.id === selectedId) || active[0] || vans[0] || null;
+  const trip = selected?.trip;
+  const riders = trip && ["boarding", "running"].includes(trip.status) ? trip.riders || [] : [];
+
+  const alerts = [];
+  vans.forEach((van) => {
+    const currentTrip = van.trip;
+    if (!currentTrip) return;
+    if (currentTrip.stale) {
+      alerts.push({
+        key: van.id + "-stale",
+        kind: "warning",
+        title: van.name + " GPS update is delayed",
+        text: "Driver phone has not sent a recent location.",
+        time: currentTrip.last?.at ? vanClock(currentTrip.last.at) : "No GPS update",
+      });
+    }
+    const latestDelay = currentTrip.delays?.[currentTrip.delays.length - 1];
+    if (latestDelay) {
+      alerts.push({
+        key: van.id + "-delay",
+        kind: "warning",
+        title: van.name + " delay reported",
+        text: latestDelay.minutes + " min late" + (latestDelay.reason ? " · " + latestDelay.reason : ""),
+        time: latestDelay.at ? vanClock(latestDelay.at) : "",
+      });
+    }
+    if (currentTrip.reached_school_at) {
+      alerts.push({
+        key: van.id + "-arrival",
+        kind: "success",
+        title: van.name + " reached school",
+        text: "Arrival recorded from the driver's trip.",
+        time: vanClock(currentTrip.reached_school_at),
+      });
+    }
+  });
+
+  return (
+    <div className="to-dashboard" data-testid="transport-operations-dashboard">
+      <section className="to-hero">
+        <div className="to-hero-icon"><Bus size={30} /></div>
+        <div>
+          <h2>Transport Operations</h2>
+          <p>Live fleet, trips and student boarding information</p>
+        </div>
+        <span className="to-live-pill"><i /> Updating every 10 seconds</span>
+      </section>
+
+      <section className="to-kpis" aria-label="Fleet summary">
+        <div className="to-kpi blue"><Bus /><span>Total Vehicles</span><b>{vans.length}</b></div>
+        <div className="to-kpi green"><Users /><span>Students On Board</span><b>{studentsOnboard} <small>/ {assignedStudents}</small></b></div>
+        <div className="to-kpi purple"><Navigation /><span>Active Trips</span><b>{active.length}</b></div>
+        <div className="to-kpi amber"><Activity /><span>GPS Fresh</span><b>{gpsPercent == null ? "—" : gpsPercent + "%"}</b></div>
+        <div className="to-kpi pink"><AlertTriangle /><span>Alerts</span><b>{alerts.filter((item) => item.kind === "warning").length}</b></div>
+      </section>
+
+      <div className="to-top-grid">
+        <section className="to-panel">
+          <header className="to-panel-head map-head">
+            <span><MapPin size={19} /> Live GPS Tracking</span>
+            {trip?.last && <small><i /> Updated {vanClock(trip.last.at)}</small>}
+          </header>
+          {trip && (trip.last || trip.track?.length > 1) ? (
+            <div className="to-map-wrap">
+              <VanMap
+                last={trip.last}
+                track={trip.track}
+                school={trip.school}
+                stops={trip.stops}
+                stale={trip.stale}
+              />
+            </div>
+          ) : (
+            <div className="to-map-empty">
+              <MapPin size={28} />
+              <b>{selected ? selected.name : "No vehicles added"}</b>
+              <span>
+                {trip?.status === "boarding"
+                  ? "GPS tracking starts when the driver starts the trip."
+                  : "A driver's active trip will appear here when GPS starts."}
+              </span>
+            </div>
+          )}
+          {active.length > 0 && (
+            <div className="to-vehicle-picks">
+              {active.map((van) => (
+                <button
+                  type="button"
+                  key={van.id}
+                  className={selected?.id === van.id ? "selected" : ""}
+                  onClick={() => setSelectedId(van.id)}
+                  data-testid={"operations-map-van-" + van.id}
+                >
+                  <Bus size={14} /> {van.name}
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <div className="to-right-stack">
+          <section className="to-panel">
+            <header className="to-panel-head trips-head">
+              <span><Bus size={18} /> Active Trips</span>
+              <b>{active.length}</b>
+            </header>
+            {active.length ? (
+              <div className="to-trip-list">
+                {active.map((van) => {
+                  const currentTrip = van.trip;
+                  const status = STATUS[currentTrip.status] || ["Unknown", "inactive"];
+                  const location = currentTrip.last
+                    ? currentTrip.last.lat.toFixed(4) + ", " + currentTrip.last.lng.toFixed(4)
+                    : "GPS not reporting";
+                  return (
+                    <button
+                      type="button"
+                      className={"to-trip-row" + (selected?.id === van.id ? " selected" : "")}
+                      key={van.id}
+                      onClick={() => setSelectedId(van.id)}
+                    >
+                      <span className="to-trip-main">
+                        <b>{van.vehicle_no || van.name}</b>
+                        <small>{van.name} · {currentTrip.driver_name || van.driver_name || "Driver not assigned"}</small>
+                      </span>
+                      <span className="to-trip-location">{location}</span>
+                      <span className={"erp-badge " + status[1]}>{status[0]}</span>
+                      <small className="to-trip-eta">
+                        {currentTrip.eta_min != null
+                          ? currentTrip.eta_min + " min to " + (currentTrip.eta_to || "destination")
+                          : "ETA —"}
+                      </small>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="to-panel-empty">No active trips have been started.</div>
+            )}
+          </section>
+
+          <section className="to-panel">
+            <header className="to-panel-head alerts-head">
+              <span><AlertTriangle size={18} /> Transport Alerts</span>
+              <b>{alerts.length}</b>
+            </header>
+            {alerts.length ? (
+              <ul className="to-alert-list">
+                {alerts.slice(0, 5).map((item) => (
+                  <li key={item.key} className={item.kind}>
+                    {item.kind === "success" ? <CheckCircle2 size={17} /> : <AlertTriangle size={17} />}
+                    <span><b>{item.title}</b><small>{item.text}</small></span>
+                    <time>{item.time}</time>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="to-panel-empty">No delays or GPS alerts reported today.</div>
+            )}
+          </section>
+        </div>
+      </div>
+
+      <div className="to-bottom-grid">
+        <section className="to-panel">
+          <header className="to-panel-head students-head">
+            <span><Users size={18} /> Student List</span>
+            <b>{riders.length}</b>
+          </header>
+          {riders.length ? (
+            <div className="to-table-wrap">
+              <table className="to-table">
+                <thead><tr><th>Roll No.</th><th>Student</th><th>Class</th><th>Stop</th><th>Status</th></tr></thead>
+                <tbody>
+                  {riders.map((rider) => {
+                    const status = riderState(rider, trip);
+                    return (
+                      <tr key={rider.id}>
+                        <td>{rider.roll_no || "—"}</td>
+                        <td><b>{rider.name}</b></td>
+                        <td>{rider.class_name} - {rider.section}</td>
+                        <td>{rider.stop || "—"}</td>
+                        <td><span className={"erp-badge " + status[1]}>{status[0]}</span></td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="to-panel-empty">
+              {selected ? "Student boarding details appear when a trip is opened." : "Add a vehicle and students to begin."}
+            </div>
+          )}
+        </section>
+
+        <section className="to-panel">
+          <header className="to-panel-head driver-head">
+            <span><UserRound size={18} /> Driver Details</span>
+          </header>
+          {selected ? (
+            <div className="to-driver-card">
+              <div className="to-driver-avatar">
+                {(selected.driver_name || "D").split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}
+              </div>
+              <div className="to-driver-data">
+                <b>{trip?.driver_name || selected.driver_name || "Driver not assigned"}</b>
+                <span>{selected.vehicle_no || selected.name}</span>
+                {selected.driver_mobile
+                  ? <a href={"tel:" + selected.driver_mobile}><Phone size={14} /> {selected.driver_mobile}</a>
+                  : <small>No driver mobile saved</small>}
+                <span className={"erp-badge " + (trip?.status === "running" ? "active" : trip?.status === "boarding" ? "on-hold" : "inactive")}>
+                  {trip?.status === "running" ? "On duty" : trip?.status === "boarding" ? "Boarding" : "No active trip"}
+                </span>
+              </div>
+            </div>
+          ) : (
+            <div className="to-panel-empty">Driver details will appear after a van is added.</div>
+          )}
+          <p className="to-footnote">Driver photo and licence details are not stored in the current transport records.</p>
+        </section>
+
+        <section className="to-panel">
+          <header className="to-panel-head route-head">
+            <span><Route size={18} /> Route & Driver Status</span>
+          </header>
+          {vans.length ? (
+            <div className="to-route-list">
+              {vans.map((van) => {
+                const currentTrip = van.trip;
+                const totalStops = currentTrip?.stops?.length || 0;
+                const reached = Object.keys(currentTrip?.stops_reached || {}).length;
+                const progress = totalStops ? Math.min(100, Math.round((reached / totalStops) * 100)) : 0;
+                const state = currentTrip
+                  ? (STATUS[currentTrip.status] || ["Unknown", "inactive"])
+                  : ["No trip", "inactive"];
+                return (
+                  <div className="to-route-row" key={van.id}>
+                    <div className="to-route-top">
+                      <span><b>{van.name}</b><small>{van.driver_name || "Driver unassigned"}</small></span>
+                      <span className={"erp-badge " + state[1]}>{state[0]}</span>
+                    </div>
+                    <div className="to-progress"><i style={{ width: progress + "%" }} /></div>
+                    <small>{reached} of {totalStops} stops recorded</small>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="to-panel-empty">No routes are configured yet.</div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
+
 export default function Transport() {
   const { can } = useOutletContext();
-  const [tab, setTab] = useState("live");
-  const tabs = [["live", "Live Tracking"], can("transport:manage") && ["vans", "Vans & Students"], ["history", "Trip History"]].filter(Boolean);
+  const [tab, setTab] = useState("operations");
+  const tabs = [
+    ["operations", "Transport Operations"],
+    ["live", "Live Tracking"],
+    can("transport:manage") && ["vans", "Vans & Students"],
+    ["history", "Trip History"],
+  ].filter(Boolean);
   return (
-    <div data-testid="erp-transport">
-      <PageHead icon={Bus} title="Van Tracking" text="School vans, boarded students, live location and arrival times" />
-      <div className="erp-tabs" role="tablist">{tabs.map(([k, label]) => <button key={k} role="tab" className={tab === k ? "on" : ""} onClick={() => setTab(k)} data-testid={`transport-tab-${k}`}>{label}</button>)}</div>
+    <div className="erp-transport" data-testid="erp-transport">
+      <PageHead icon={Bus} title="Transport Operations" text="Fleet, student boarding, live trip status and route progress" />
+      <div className="erp-tabs" role="tablist">
+        {tabs.map(([key, label]) => (
+          <button
+            key={key}
+            role="tab"
+            className={tab === key ? "on" : ""}
+            onClick={() => setTab(key)}
+            data-testid={"transport-tab-" + key}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === "operations" && <OperationsOverview />}
       {tab === "live" && <Live />}
       {tab === "vans" && <Vans />}
       {tab === "history" && <History />}

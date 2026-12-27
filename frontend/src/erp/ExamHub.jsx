@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import Exams from "@/erp/Exams";
 import { errorText, shortDate, timeAgo, useApi, useLoad } from "@/erp/api";
 import { Card, Empty, Field, Kpi, Loading, PageHead, ClassOptions } from "@/erp/ui";
-
+import ExamTimetable from "@/erp/ExamTimetable";
 const STATUS_TONE = { Completed: "active", Scheduled: "on-hold", Ongoing: "on-hold", Draft: "inactive" };
 
 // ---------- Result details of one student ----------
@@ -14,31 +14,170 @@ function ResultDetails({ exam, results }) {
   const [studentId, setStudentId] = useState("");
   const [tab, setTab] = useState("marks");
   const withMarks = results.students.filter((s) => s.result);
-  const s = results.students.find((x) => x.id === studentId) || withMarks[0] || results.students[0];
-  if (!s) return <Card className="panel" title="Result Details" icon={BarChart3} testid="result-details"><Empty>No students in {exam.class_name} for {exam.academic_year}.</Empty></Card>;
-  const grades = s.subjects.reduce((acc, x) => { if (x.grade) acc[x.grade] = (acc[x.grade] || 0) + 1; return acc; }, {});
+  const s =
+    results.students.find((x) => x.id === studentId) ||
+    withMarks[0] ||
+    results.students[0];
+
+  if (!s) {
+    return (
+      <Card className="panel" title="Result Details" icon={BarChart3} testid="result-details">
+        <Empty>No students in {exam.class_name} for {exam.academic_year}.</Empty>
+      </Card>
+    );
+  }
+
+  const grades = s.subjects.reduce((acc, x) => {
+    if (x.grade) acc[x.grade] = (acc[x.grade] || 0) + 1;
+    return acc;
+  }, {});
+
   return (
-    <Card className="panel" title="Result Details" icon={BarChart3} testid="result-details"
-      action={<Link className="erp-btn ghost" to={`/erp/students/${s.id}/report-card`} data-testid="result-download-report"><Download size={15} /> Report Card</Link>}>
-      <select className="ex-pick" value={s.id} onChange={(e) => setStudentId(e.target.value)} data-testid="result-student-select">{results.students.map((x) => <option key={x.id} value={x.id}>{x.roll_no ? `${x.roll_no}. ` : ""}{x.name} ({x.section}){x.result ? ` — ${x.result}` : ""}</option>)}</select>
-      <div className="ex-head"><div><h3>{s.name}</h3><p>Roll No: {s.roll_no || "—"}<br />Class: {exam.class_name} - {s.section}<br />Exam: {exam.name}<br />Academic Year: {exam.academic_year}</p></div>
-        <div className={`ex-status ${s.result === "Pass" ? "good" : s.result === "Fail" ? "bad" : ""}`} data-testid="result-status"><small>Result Status</small><b>{s.result === "Pass" && <CheckCircle2 size={22} />} {s.result || "No marks yet"}</b>
-          <span>Total Marks: <b>{s.total} / {s.max}</b></span><span>Percentage: <b>{s.percent == null ? "—" : `${s.percent}%`}</b></span></div></div>
-      <div className="erp-tabs small" role="tablist">{[["marks", "Subject Marks"], ["grades", "Grade Summary"], ["remarks", "Remarks"]].map(([k, label]) => <button key={k} role="tab" className={tab === k ? "on" : ""} onClick={() => setTab(k)} data-testid={`result-tab-${k}`}>{label}</button>)}</div>
-      {tab === "marks" && <div className="erp-table-wrap"><table className="erp-table compact" data-testid="result-marks-table"><thead><tr><th>Subject</th><th>Max Marks</th><th>Obtained Marks</th><th>Grade</th></tr></thead>
-        <tbody>{s.subjects.map((x) => <tr key={x.subject}><td>{x.subject}</td><td>{x.max_marks}</td><td className={x.passed === false ? "erp-bad" : ""}>{x.marks ?? "—"}</td><td>{x.grade || "—"}</td></tr>)}
-          <tr className="total"><td>Total</td><td>{s.max}</td><td>{s.total}</td><td>{s.grade || "—"}</td></tr></tbody></table></div>}
-      {tab === "grades" && (Object.keys(grades).length ? <div className="erp-chips big">{Object.entries(grades).map(([g, n]) => <span key={g}>Grade {g}: <b>{n} subject{n > 1 ? "s" : ""}</b></span>)}<span>Overall: <b>{s.grade}</b></span></div> : <Empty>No marks entered yet.</Empty>)}
-      {tab === "remarks" && <p className="erp-note" data-testid="result-remarks">{!s.result ? "Marks are not entered yet." : s.result === "Incomplete" ? "Marks of some subjects are still to be entered." : s.result === "Fail" ? `Below ${exam.pass_marks} out of ${exam.total_marks} in: ${s.subjects.filter((x) => x.passed === false).map((x) => x.subject).join(", ")}.`
-        : s.percent >= 90 ? "Outstanding performance. Keep it up!" : s.percent >= 75 ? "Very good performance." : s.percent >= 60 ? "Good performance, with room to improve." : "Passed. Needs more regular practice."}</p>}
+    <Card
+      className="panel"
+      title="Result Details"
+      icon={BarChart3}
+      testid="result-details"
+      action={
+        <Link
+          className="erp-btn ghost"
+          to={`/erp/students/${s.id}/report-card`}
+          data-testid="result-download-report"
+        >
+          <Download size={15} /> Report Card
+        </Link>
+      }
+    >
+      <select
+        className="ex-pick"
+        value={s.id}
+        onChange={(e) => setStudentId(e.target.value)}
+        data-testid="result-student-select"
+      >
+        {results.students.map((x) => (
+          <option key={x.id} value={x.id}>
+            {x.roll_no ? `${x.roll_no}. ` : ""}
+            {x.name} ({x.section}){x.result ? ` — ${x.result}` : ""}
+          </option>
+        ))}
+      </select>
+
+      <div className="ex-head">
+        <div>
+          <h3>{s.name}</h3>
+          <p>
+            Roll No: {s.roll_no || "—"}
+            <br />
+            Class: {exam.class_name} - {s.section}
+            <br />
+            Exam: {exam.name}
+            <br />
+            Academic Year: {exam.academic_year}
+          </p>
+        </div>
+        <div
+          className={`ex-status ${
+            s.result === "Pass" ? "good" : s.result === "Fail" ? "bad" : ""
+          }`}
+          data-testid="result-status"
+        >
+          <small>Result Status</small>
+          <b>{s.result === "Pass" && <CheckCircle2 size={22} />} {s.result || "No marks yet"}</b>
+          <span>Total Marks: <b>{s.total} / {s.max}</b></span>
+          <span>Percentage: <b>{s.percent == null ? "—" : `${s.percent}%`}</b></span>
+        </div>
+      </div>
+
+      <div className="erp-tabs small" role="tablist">
+        {[
+          ["marks", "Subject Marks"],
+          ["grades", "Grade Summary"],
+          ["remarks", "Remarks"],
+        ].map(([key, label]) => (
+          <button
+            key={key}
+            role="tab"
+            className={tab === key ? "on" : ""}
+            onClick={() => setTab(key)}
+            data-testid={`result-tab-${key}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "marks" && (
+        <div className="erp-table-wrap">
+          <table className="erp-table compact" data-testid="result-marks-table">
+            <thead>
+              <tr>
+                <th>Subject</th>
+                <th>Max Marks</th>
+                <th>Obtained Marks</th>
+                <th>Grade</th>
+              </tr>
+            </thead>
+            <tbody>
+              {s.subjects.map((x) => (
+                <tr key={x.subject}>
+                  <td>{x.subject}</td>
+                  <td>{x.max_marks}</td>
+                  <td className={x.passed === false ? "erp-bad" : ""}>{x.marks ?? "—"}</td>
+                  <td>{x.grade || "—"}</td>
+                </tr>
+              ))}
+              <tr className="total">
+                <td>Total</td>
+                <td>{s.max}</td>
+                <td>{s.total}</td>
+                <td>{s.grade || "—"}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {tab === "grades" &&
+        (Object.keys(grades).length ? (
+          <div className="erp-chips big">
+            {Object.entries(grades).map(([grade, count]) => (
+              <span key={grade}>
+                Grade {grade}: <b>{count} subject{count > 1 ? "s" : ""}</b>
+              </span>
+            ))}
+            <span>Overall: <b>{s.grade}</b></span>
+          </div>
+        ) : (
+          <Empty>No marks entered yet.</Empty>
+        ))}
+
+      {tab === "remarks" && (
+        <p className="erp-note" data-testid="result-remarks">
+          {!s.result
+            ? "Marks are not entered yet."
+            : s.result === "Incomplete"
+              ? "Marks of some subjects are still to be entered."
+              : s.result === "Fail"
+                ? `Below ${exam.pass_marks} out of ${exam.total_marks} in: ${s.subjects
+                    .filter((x) => x.passed === false)
+                    .map((x) => x.subject)
+                    .join(", ")}.`
+                : s.percent >= 90
+                  ? "Outstanding performance. Keep it up!"
+                  : s.percent >= 75
+                    ? "Very good performance."
+                    : s.percent >= 60
+                      ? "Good performance, with room to improve."
+                      : "Passed. Needs more regular practice."}
+        </p>
+      )}
     </Card>
   );
 }
-
 // ---------- Exam & Result Management ----------
 export default function ExamHub() {
   const api = useApi();
-  const { can } = useOutletContext();
+  const { can, meta } = useOutletContext();
   const [params, setParams] = useSearchParams();
   const tab = params.get("tab") || "exams";
   const { data, error, reload } = useLoad("/exams");
@@ -65,8 +204,8 @@ export default function ExamHub() {
         <Kpi icon={FileText} label="Total Exams" value={data.kpis.total} testid="exam-kpi-total" /><Kpi icon={CheckCircle2} label="Completed" value={data.kpis.completed} tone="teal" testid="exam-kpi-completed" />
         <Kpi icon={Clock} label="Upcoming" value={data.kpis.upcoming} tone="orange" testid="exam-kpi-upcoming" /><Kpi icon={Users} label="Students Appeared" value={data.kpis.appeared} tone="blue" testid="exam-kpi-appeared" />
       </div>
-      <div className="erp-tabs" role="tablist">{[["exams", "Exam Management", CalendarDays], ["marks", "Marks Entry", Pencil]].map(([k, label, Icon]) => <button key={k} role="tab" className={tab === k ? "on" : ""} onClick={() => setParams({ tab: k })} data-testid={`exam-tab-${k}`}><Icon size={15} /> {label}</button>)}</div>
-      {tab === "marks" ? <Exams /> : <>
+      <div className="erp-tabs" role="tablist">{[["exams", "Exam Management", CalendarDays], ["marks", "Marks Entry", Pencil], ["timetable", "Exam Timetable", CalendarDays]].map(([k, label, Icon]) => <button key={k} role="tab" className={tab === k ? "on" : ""} onClick={() => setParams({ tab: k })} data-testid={`exam-tab-${k}`}><Icon size={15} /> {label}</button>)}</div>
+      {tab === "marks" ? <Exams /> : tab === "timetable" ? <ExamTimetable /> : <>
         <div className="erp-grid ex">
           <Card className="flush" title="Exams List" testid="exams-card" action={<select value={filter} onChange={(e) => setFilter(e.target.value)} data-testid="exams-status-filter"><option value="">All Exams</option>{["Draft", "Scheduled", "Ongoing", "Completed"].map((x) => <option key={x}>{x}</option>)}</select>}>
             {list.length ? <div className="erp-table-wrap"><table className="erp-table" data-testid="exams-table"><thead><tr><th>Exam Name</th><th>Class</th><th>Type</th><th>Date</th><th>Status</th><th>Parents</th><th>Actions</th></tr></thead>

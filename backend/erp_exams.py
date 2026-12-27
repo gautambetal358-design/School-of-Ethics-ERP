@@ -186,3 +186,76 @@ async def migrate_register_exams() -> None:
                 "total_marks": total, "pass_marks": min(float(r.get("pass_marks") or 35), total), "grade_system": "A+ to F", "instructions": "", "status": r.get("status") or "Scheduled", "result_date": "",
                 "academic_year": year, "is_deleted": False, "created_by": r.get("created_by", ""), "created_at": r.get("created_at") or now_iso()})
         await erp.db.registers.update_one({"id": r["id"]}, {"$set": {"moved_to_exams": True}})
+# Paste this block at the end of backend/erp_exams.py.
+# Existing imports in that file already provide uuid, APIRouter, Depends,
+# HTTPException, BaseModel, Field, erp, now_iso, require, and today.
+
+class TimetableEntryIn(BaseModel):
+    exam_id: str = Field(min_length=1, max_length=80)
+    class_name: str = Field(min_length=1, max_length=40)
+    date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    subject: str = Field(min_length=2, max_length=60)
+    start_time: str = Field(pattern=r"^(?:[01]\d|2[0-3]):[0-5]\d$")
+    end_time: str = Field(pattern=r"^(?:[01]\d|2[0-3]):[0-5]\d$")
+    classroom: str = Field(default="", max_length=80)
+    assigned_teacher: str = Field(default="", max_length=100)
+    status: Literal["Scheduled", "Upcoming", "Completed"] = "Scheduled"
+
+
+def _timetable_data(body: TimetableEntryIn) -> dict:
+    data = body.model_dump()
+    data["subject"] = data["subject"].strip()
+    data["classroom"] = data["classroom"].strip()
+    data["assigned_teacher"] = data["assigned_teacher"].strip()
+    if data["end_time"] <= data["start_time"]:
+        raise HTTPException(status_code=422, detail="End time must be after start time")
+    if data["class_name"] not in CLASSES:
+        raise HTTPException(status_code=422, detail="Unknown class")
+    return data
+
+
+@router.get("/exam-timetable")
+async def list_exam_timetable(_: dict = Depends(require("marks:read"))):
+    year = await erp.active_year()
+    rows = await erp.db.exam_timetable.find({"academic_year": year}, {"_id": 0}).sort([("date", 1), ("start_time", 1)]).to_list(2000)
+    exams = {x["id"]: x["name"] async for x in erp.db.exam_plans.find({"academic_year": year, "is_deleted": False}, {"_id": 0, "id": 1, "name": 1})}
+    for row in rows:
+        row["exam_name"] = exams.get(row["exam_id"], "Deleted exam")
+    return {"items": rows, "academic_year": year}
+
+
+@router.post("/exam-timetable")
+async def create_exam_timetable(body: TimetableEntryIn, member: dict = Depends(require("exam:manage"))):
+    data, year = _timetable_data(body), await erp.active_year()
+    exam = await erp.db.exam_plans.find_one({"id": data["exam_id"], "academic_year": year, "is_deleted": False}, {"_id": 0})
+    if not exam:
+        raise HTTPException(status_code=404, detail="Exam not found for the current academic year")
+    if data["class_name"] != exam["class_name"]:
+        raise HTTPException(status_code=422, detail="Class must match the selected exam")
+    row = {"id": str(uuid.uuid4()), **data, "academic_year": year, "created_by": member["user_id"], "created_at": now_iso()}
+    await erp.db.exam_timetable.insert_one(row.copy())
+    return {**row, "exam_name": exam["name"]}
+
+
+@router.put("/exam-timetable/{item_id}")
+async def update_exam_timetable(item_id: str, body: TimetableEntryIn, member: dict = Depends(require("exam:manage"))):
+    year, data = await erp.active_year(), _timetable_data(body)
+    existing = await erp.db.exam_timetable.find_one({"id": item_id, "academic_year": year}, {"_id": 0})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Timetable entry not found")
+    exam = await erp.db.exam_plans.find_one({"id": data["exam_id"], "academic_year": year, "is_deleted": False}, {"_id": 0})
+    if not exam:
+        raise HTTPException(status_code=404, detail="Exam not found for the current academic year")
+    if data["class_name"] != exam["class_name"]:
+        raise HTTPException(status_code=422, detail="Class must match the selected exam")
+    await erp.db.exam_timetable.update_one({"id": item_id, "academic_year": year}, {"$set": {**data, "updated_by": member["user_id"], "updated_at": now_iso()}})
+    return {"id": item_id, **data, "academic_year": year, "exam_name": exam["name"]}
+
+
+@router.delete("/exam-timetable/{item_id}")
+async def delete_exam_timetable(item_id: str, _: dict = Depends(require("exam:manage"))):
+    year = await erp.active_year()
+    result = await erp.db.exam_timetable.delete_one({"id": item_id, "academic_year": year})
+    if not result.deleted_count:
+        raise HTTPException(status_code=404, detail="Timetable entry not found")
+    return {"deleted": True}

@@ -39,6 +39,7 @@ import { Promotion } from "@/erp/Promotion";
 import { Administration, AdmissionReceipt, PrintDoc, Settings } from "@/erp/Admin";
 import GeneralRegister from "@/erp/GeneralRegister";
 import "@/erp/erp.css";
+import ExamTimetable from "@/erp/ExamTimetable";
 
 // Clerk loads only for the ERP and sign-in pages, so the public website never waits on it.
 const WithAuth = () => <ClerkAuthProvider><Outlet /></ClerkAuthProvider>;

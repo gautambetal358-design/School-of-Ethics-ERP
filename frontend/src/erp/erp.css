@@ -976,3 +976,18 @@
   .to-map-wrap .vm-map,
   .to-map-empty { height: 260px; min-height: 260px; }
 }
+/* Paste at the very end of frontend/src/erp/erp.css */
+.et-wrap .erp-pagehead-icon { background: linear-gradient(135deg, #7c3aed, #4c1d95); box-shadow: 0 10px 24px rgba(91, 33, 182, .28); }
+.et-wrap .erp-btn { background: #5b35d5; }
+.et-wrap .erp-btn.ghost { background: #fff; color: #4c1d95 !important; border-color: #c4b5fd; }
+.et-wrap .erp-table thead th { background: #f0eaff; color: #32117f; }
+.et-wrap .erp-card.flush > header { background: linear-gradient(100deg, #5226c7, #8163f3); padding: 14px 20px; border-radius: 15px 15px 0 0; color: #fff; }
+.et-wrap .erp-card.flush > header h2 { color: #fff; }
+.et-wrap .erp-table tbody tr:hover { background: #faf8ff; }
+@media print {
+  .erp-side, .erp-top, .erp-foot, .erp-pagehead-actions, .et-wrap .erp-btn,
+  .et-wrap .erp-card.panel:not(.flush), .et-wrap .erp-note, .erp-bottom { display: none !important; }
+  .erp-content { max-width: none !important; padding: 0 !important; }
+  .et-wrap .erp-card.flush { border: 1px solid #bbb; box-shadow: none; }
+  .et-wrap .erp-card.flush > header { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
