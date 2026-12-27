@@ -43,7 +43,7 @@ async function save(item) {
   await done;
 }
 
-export async function enqueueMutation({ userId, method, path, data, params, operationId }) {
+export async function enqueueMutation({ userId, method, path, data, params, operationId, dedupe = false }) {
   if (!userId) throw new Error("Sign in again before saving changes offline.");
   const dataType = typeof FormData !== "undefined" && data instanceof FormData ? "formData" : "json";
   const payload = dataType === "formData" ? Array.from(data.entries()) : data;
@@ -56,15 +56,28 @@ export async function enqueueMutation({ userId, method, path, data, params, oper
       // The operation can still be queued without a conflict baseline.
     }
   }
+  const methodName = String(method).toLowerCase();
+  const fingerprintPayload = dataType === "formData"
+    ? payload.map(([key, value]) => [key, value instanceof Blob ? { name: value.name, size: value.size, type: value.type, lastModified: value.lastModified } : value])
+    : payload;
+  const fingerprint = JSON.stringify({ method: methodName, path, params: params || null, payload: fingerprintPayload });
+  if (dedupe) {
+    const db = await openDb();
+    const queued = await requestValue(db.transaction(STORE, "readonly").objectStore(STORE).getAll());
+    const recent = queued.find((item) => item.userId === userId && item.status === "pending" && item.fingerprint === fingerprint &&
+      Date.now() - new Date(item.createdAt).getTime() < 5000);
+    if (recent) return recent;
+  }
   const item = {
     operationId,
     userId,
-    method: String(method).toLowerCase(),
+    method: methodName,
     path,
     dataType,
     payload,
     params: params || null,
     baseline,
+    fingerprint,
     status: "pending",
     createdAt: new Date().toISOString(),
   };
