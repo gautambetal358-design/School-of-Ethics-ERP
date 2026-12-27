@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@clerk/react";
+import { useOfflineSession } from "@/components/auth/offlineAccess";
 import { apiCacheKey, readApiCache, writeApiCache } from "@/erp/offlineCache";
 import { enqueueMutation } from "@/erp/offlineMutations";
 import axios from "axios";
@@ -12,7 +13,9 @@ export const chooseYear = (year, current) => { year && year !== current ? window
 
 // Every ERP call carries the signed-in user's session token; the server decides what is allowed.
 export function useApi() {
-  const { getToken, userId } = useAuth();
+  const { getToken, userId: clerkUserId } = useAuth();
+  const offlineSession = useOfflineSession();
+  const userId = offlineSession?.userId || clerkUserId;
   return useCallback(async (method, path, data, config = {}) => {
     const { skipOfflineQueue = false, operationId: requestedOperationId = "", requireNetwork = false, ...requestConfig } = config;
     const methodName = String(method).toLowerCase();
@@ -30,6 +33,18 @@ export function useApi() {
       queued.offlineQueued = true;
       throw queued;
     };
+
+    if (offlineSession?.active) {
+      if (isRead) {
+        if (!key) throw new Error("No saved offline copy is available for this request.");
+        const cached = await readApiCache(key);
+        if (cached?.data !== undefined) return cached.data;
+        throw new Error("This page has not been saved on this PC for offline use yet.");
+      }
+      if (shouldQueueMutation && !skipOfflineQueue) return queueIfOffline(true);
+      if (isAttendanceWrite) throw new Error("Attendance must be saved from the Attendance screen while offline.");
+      throw new Error("This action is not available offline.");
+    }
 
     if (shouldQueueMutation && !skipOfflineQueue && !navigator.onLine) await queueIfOffline(true);
 
@@ -58,7 +73,7 @@ export function useApi() {
       }
       throw err;
     }
-  }, [getToken, userId]);
+  }, [getToken, userId, offlineSession]);
 }
 
 export const errorText = (err) => {
