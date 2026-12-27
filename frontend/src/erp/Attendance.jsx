@@ -191,6 +191,7 @@ export default function Attendance() {
           {pending.map((item) => (
             <div key={item.key} className="erp-note" data-testid="attendance-pending-item">
               <b>{item.payload.class_name} - {item.payload.section}</b> · {item.payload.date}
+              {item.lastError && <p role="alert">Sync needs attention: {typeof item.lastError === "string" ? item.lastError : JSON.stringify(item.lastError)}</p>}
               {item.conflicts?.length > 0 && (
                 <div>
                   <p><AlertTriangle size={15} /> Server attendance changed since this device loaded it. Choose which version to keep.</p>
