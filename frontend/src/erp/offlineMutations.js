@@ -146,7 +146,7 @@ export async function syncMutationQueue(api, userId) {
       await remove(item.operationId);
       synced += 1;
     } catch (error) {
-      if (!navigator.onLine || !error?.response || error?.response?.status === 425 || error?.response?.status >= 500) break;
+      if (!navigator.onLine || !error?.response || error?.response?.status === 425) break;
       await save({ ...item, status: "error", lastError: error?.response?.data?.detail || error.message });
     }
   }
