@@ -1,10 +1,13 @@
 import asyncio
 from contextlib import suppress
-from fastapi import FastAPI, APIRouter, Query
+from hashlib import sha256
+from fastapi import FastAPI, APIRouter, Query, Request
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 from pymongo import ASCENDING, DESCENDING, IndexModel
+from pymongo.errors import DuplicateKeyError
+from starlette.responses import JSONResponse, Response
 import os
 import logging
 from pathlib import Path
@@ -88,6 +91,10 @@ INDEXES: dict[str, list[IndexModel]] = {
         IndexModel([("id", ASCENDING)], name="id", unique=True),
         IndexModel([("timestamp", DESCENDING)], name="timestamp_desc"),
     ],
+    "offline_operations": [
+        IndexModel([("operation_id", ASCENDING)], name="operation_id", unique=True),
+        IndexModel([("created_at", ASCENDING)], name="expire_after_30_days", expireAfterSeconds=30 * 24 * 60 * 60),
+    ],
 }
 
 
@@ -101,6 +108,79 @@ async def ensure_indexes() -> None:
 
 # Create the main app without a prefix
 app = FastAPI()
+
+
+@app.middleware("http")
+async def cache_offline_operation(request: Request, call_next):
+    methods = {"POST", "PUT", "PATCH", "DELETE"}
+    operation_id = request.headers.get("x-erp-operation-id", "").strip()
+    if (request.method not in methods or not request.url.path.startswith("/api/erp/")
+            or not operation_id or len(operation_id) > 128):
+        return await call_next(request)
+
+    body = await request.body()
+    fingerprint = sha256(
+        request.method.encode() + b"\\n" + request.url.path.encode() + b"\\n"
+        + request.url.query.encode() + b"\\n" + body
+    ).hexdigest()
+    collection = db.offline_operations
+
+    async def cached_response(record):
+        if record.get("fingerprint") != fingerprint:
+            return JSONResponse({"detail": "Operation ID was already used for a different request."}, status_code=409)
+        if record.get("state") != "complete":
+            return JSONResponse({"detail": "This operation is still processing. Retry shortly."}, status_code=425)
+        return Response(
+            content=record.get("body", b""),
+            status_code=record.get("status_code", 200),
+            headers=record.get("headers", {}),
+        )
+
+    existing = await collection.find_one({"operation_id": operation_id})
+    if existing:
+        return await cached_response(existing)
+
+    record = {
+        "operation_id": operation_id,
+        "fingerprint": fingerprint,
+        "state": "processing",
+        "created_at": datetime.now(timezone.utc),
+    }
+    try:
+        await collection.insert_one(record)
+    except DuplicateKeyError:
+        existing = await collection.find_one({"operation_id": operation_id})
+        return await cached_response(existing or record)
+
+    sent = False
+    async def replay_body():
+        nonlocal sent
+        if sent:
+            return {"type": "http.disconnect"}
+        sent = True
+        return {"type": "http.request", "body": body, "more_body": False}
+
+    try:
+        response = await call_next(Request(request.scope, replay_body))
+        response_body = b"".join([chunk async for chunk in response.body_iterator])
+        headers = {
+            key: value for key, value in response.headers.items()
+            if key.lower() not in {"content-length", "transfer-encoding", "content-encoding", "connection", "date", "server", "set-cookie"}
+        }
+        await collection.update_one(
+            {"operation_id": operation_id},
+            {"$set": {
+                "state": "complete",
+                "status_code": response.status_code,
+                "headers": headers,
+                "body": response_body,
+                "finished_at": datetime.now(timezone.utc),
+            }},
+        )
+        return Response(content=response_body, status_code=response.status_code, headers=headers)
+    except Exception:
+        await collection.delete_one({"operation_id": operation_id, "state": "processing"})
+        raise
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
