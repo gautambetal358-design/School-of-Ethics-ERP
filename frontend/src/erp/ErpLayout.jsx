@@ -61,11 +61,8 @@ function Shell() {
     };
 
     const checkOnReconnect = () => {
-      if (Date.now() - lastActivity >= idleLimit) {
-        void signOut({ redirectUrl: "/sign-in" });
-      } else {
-        recordActivity();
-      }
+      // Give the offline sync queue time after reconnecting before the idle timer can sign out.
+      recordActivity();
     };
 
     const events = ["mousemove", "mousedown", "keydown", "touchstart", "scroll", "click"];
@@ -87,7 +84,11 @@ function Shell() {
     };
     syncPendingAttendance();
     window.addEventListener("online", syncPendingAttendance);
-    return () => window.removeEventListener("online", syncPendingAttendance);
+    const retryTimer = window.setInterval(syncPendingAttendance, 30 * 1000);
+    return () => {
+      window.removeEventListener("online", syncPendingAttendance);
+      window.clearInterval(retryTimer);
+    };
   }, [api, me?.user_id]);
   const { data: meta } = useLoad(me && !["pending", "driver"].includes(me.role) ? "/meta" : "");
   if (!me) return <Loading error={error} />;
