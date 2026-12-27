@@ -36,6 +36,16 @@ function Shell() {
   const { signOut } = useClerk();
   const [query, setQuery] = useState("");
   const [menu, setMenu] = useState(false);
+  const [online, setOnline] = useState(() => navigator.onLine);
+  useEffect(() => {
+    const updateConnection = () => setOnline(navigator.onLine);
+    window.addEventListener("online", updateConnection);
+    window.addEventListener("offline", updateConnection);
+    return () => {
+      window.removeEventListener("online", updateConnection);
+      window.removeEventListener("offline", updateConnection);
+    };
+  }, []);
   const { pathname } = useLocation();
   useEffect(() => {
     const idleLimit = 10 * 60 * 1000;
@@ -121,7 +131,10 @@ function Shell() {
           <InstallButton /><Link to="/" className="erp-site-link" data-testid="erp-view-website">View website</Link><Bell />
           <UserButton />
         </header>
-        <main className="erp-content"><Outlet context={{ me, meta, can }} /></main>
+        <main className="erp-content">
+          {!online && <div role="status" className="erp-note" style={{ marginBottom: 16, border: "1px solid #f59e0b", background: "#fff7ed", color: "#9a3412" }}>Offline: showing data saved on this device. Some actions still need internet.</div>}
+          <Outlet context={{ me, meta, can }} />
+        </main>
         {phoneApp && !inner && <footer className="ap-footer"><b>School of Ethics, Kangaon</b><em>Generation Making</em></footer>}
         <footer className="erp-foot">© 2026 School of Ethics. All rights reserved.</footer>
       </div>
