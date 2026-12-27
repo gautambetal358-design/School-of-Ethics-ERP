@@ -174,8 +174,10 @@ export async function forceSyncMutation(api, item) {
     skipOfflineQueue: true,
   });
   await remove(item.operationId);
+  window.dispatchEvent(new Event("erp-offline-synced"));
 }
 
 export async function discardMutation(operationId) {
   await remove(operationId);
+  window.dispatchEvent(new Event("erp-offline-synced"));
 }
