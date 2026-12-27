@@ -24,14 +24,14 @@ export function useApi() {
     const year = selectedYear();  // the Academic Year picked in the top bar applies to every screen
     const params = year && !/[?&]year=/.test(path) ? { year, ...requestConfig.params } : requestConfig.params;
     const key = isRead && userId ? apiCacheKey(userId, path, selectedYear()) : "";
-    const queueIfOffline = async () => {
-      await enqueueMutation({ userId, method: methodName, path, data, params, operationId });
+    const queueIfOffline = async (dedupe = false) => {
+      await enqueueMutation({ userId, method: methodName, path, data, params, operationId, dedupe });
       const queued = new Error("Saved on this device; it will sync when internet returns.");
       queued.offlineQueued = true;
       throw queued;
     };
 
-    if (shouldQueueMutation && !skipOfflineQueue && !navigator.onLine) await queueIfOffline();
+    if (shouldQueueMutation && !skipOfflineQueue && !navigator.onLine) await queueIfOffline(true);
 
     try {
       const token = await getToken();
