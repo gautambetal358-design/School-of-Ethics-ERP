@@ -327,7 +327,11 @@ logger = logging.getLogger(__name__)
 
 @app.on_event("startup")
 async def start_index_build():
-    app.state.index_task = asyncio.create_task(ensure_indexes())  # background: a big index build must not block boot
+    try:
+        await db.offline_operations.create_indexes(INDEXES["offline_operations"])
+    except Exception as exc:
+        logging.getLogger(__name__).error("offline operation idempotency index: %s", exc)
+    app.state.index_task = asyncio.create_task(ensure_indexes())  # background: the remaining index builds must not block boot
     app.state.seed_task = asyncio.create_task(seed_erp())
 
 
