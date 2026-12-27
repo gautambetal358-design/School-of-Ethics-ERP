@@ -157,7 +157,6 @@ function Shell() {
       await refreshMutationQueue();
     }
   };
-  const { data: meta } = useLoad(me && !["pending", "driver"].includes(me.role) ? "/meta" : "");
   if (!me) return <Loading error={error} />;
   if (me.role === "pending") return <ParentApp me={me} />;
   if (me.role === "driver") return <DriverApp me={me} />;
