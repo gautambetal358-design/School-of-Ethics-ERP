@@ -97,7 +97,12 @@ export function useLoad(path) {
       setState({ data: null, error: errorText(err) });
     }
   }, [api, path, userId]);
-  useEffect(() => { void reload(); }, [reload]);
+  useEffect(() => {
+    void reload();
+    const onOfflineSync = () => { void reload(); };
+    window.addEventListener("erp-offline-synced", onOfflineSync);
+    return () => window.removeEventListener("erp-offline-synced", onOfflineSync);
+  }, [reload]);
   return { ...state, reload };
 }
 
