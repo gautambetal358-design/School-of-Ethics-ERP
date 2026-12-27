@@ -14,7 +14,7 @@ from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
 from typing import List, Literal
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from email_service import send_email, enquiry_email
 from sheets_service import append_enquiry_row
 from clerk_auth import clerk_router
@@ -138,7 +138,15 @@ async def cache_offline_operation(request: Request, call_next):
 
     existing = await collection.find_one({"operation_id": operation_id})
     if existing:
-        return await cached_response(existing)
+        created_at = existing.get("created_at")
+        if existing.get("state") == "processing" and isinstance(created_at, datetime):
+            if created_at.tzinfo is None:
+                created_at = created_at.replace(tzinfo=timezone.utc)
+            if datetime.now(timezone.utc) - created_at > timedelta(minutes=10):
+                await collection.delete_one({"operation_id": operation_id, "state": "processing"})
+                existing = await collection.find_one({"operation_id": operation_id})
+        if existing:
+            return await cached_response(existing)
 
     record = {
         "operation_id": operation_id,
