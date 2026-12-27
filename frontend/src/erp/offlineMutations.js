@@ -1,4 +1,4 @@
-import { apiCacheKey, readApiCache, selectedYear } from "@/erp/api";
+import { apiCacheKey, readApiCache } from "@/erp/offlineCache";
 
 const DB_NAME = "soe-erp-offline-mutations";
 const STORE = "operations";
@@ -50,7 +50,7 @@ export async function enqueueMutation({ userId, method, path, data, params, oper
   let baseline = null;
   if (["put", "patch"].includes(String(method).toLowerCase())) {
     try {
-      const cached = await readApiCache(apiCacheKey(userId, path, selectedYear()));
+      const cached = await readApiCache(apiCacheKey(userId, path, window.sessionStorage.getItem("erp_year") || ""));
       baseline = cached?.data ?? null;
     } catch {
       // The operation can still be queued without a conflict baseline.
