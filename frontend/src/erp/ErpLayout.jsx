@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Show, UserButton, useClerk } from "@clerk/react";
 import { ArrowLeft, Banknote, Bus, Bell as BellIcon, LayoutGrid as MoreIcon, User, Award, IdCard, FileText, Megaphone, MessageSquare, Smartphone, BookOpen, Settings as SettingsIcon, BarChart3, Briefcase, LayoutGrid, CalendarCheck, ClipboardList, Inbox, Crown, Home, MapPin, Menu, ScanFace, Search, X, UserCog, Users, Wallet } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 import { useApi, useLoad } from "@/erp/api";
 import { syncAttendanceQueue } from "@/erp/offlineAttendance";
+import { discardMutation, forceSyncMutation, listMutationQueue, syncMutationQueue } from "@/erp/offlineMutations";
 import { Loading, LOGO } from "@/erp/ui";
 import { chooseYear } from "@/erp/api";
 import { ParentApp } from "@/erp/ParentApp";
@@ -37,6 +38,7 @@ function Shell() {
   const [query, setQuery] = useState("");
   const [menu, setMenu] = useState(false);
   const [online, setOnline] = useState(() => navigator.onLine);
+  const [mutationQueue, setMutationQueue] = useState([]);
   useEffect(() => {
     const updateConnection = () => setOnline(navigator.onLine);
     window.addEventListener("online", updateConnection);
@@ -87,19 +89,50 @@ function Shell() {
     };
   }, [signOut]);
   const { data: me, error } = useLoad("/me");
+  const refreshMutationQueue = useCallback(async () => {
+    if (!me?.user_id) return;
+    try { setMutationQueue(await listMutationQueue(me.user_id)); } catch { setMutationQueue([]); }
+  }, [me?.user_id]);
   useEffect(() => {
     if (!me?.user_id) return undefined;
-    const syncPendingAttendance = () => {
-      if (navigator.onLine) void syncAttendanceQueue(api, me.user_id);
+    let busy = false;
+    const syncPendingChanges = async () => {
+      if (!navigator.onLine || busy) return;
+      busy = true;
+      try {
+        await syncAttendanceQueue(api, me.user_id);
+        await syncMutationQueue(api, me.user_id);
+      } catch {
+        // Queued records remain on this device and will retry on the next connection event.
+      } finally {
+        busy = false;
+        await refreshMutationQueue();
+      }
     };
-    syncPendingAttendance();
-    window.addEventListener("online", syncPendingAttendance);
-    const retryTimer = window.setInterval(syncPendingAttendance, 30 * 1000);
+    void syncPendingChanges();
+    window.addEventListener("online", syncPendingChanges);
+    const retryTimer = window.setInterval(syncPendingChanges, 30 * 1000);
+    const queueTimer = window.setInterval(refreshMutationQueue, 5 * 1000);
     return () => {
-      window.removeEventListener("online", syncPendingAttendance);
+      window.removeEventListener("online", syncPendingChanges);
       window.clearInterval(retryTimer);
+      window.clearInterval(queueTimer);
     };
-  }, [api, me?.user_id]);
+  }, [api, me?.user_id, refreshMutationQueue]);
+  const resolveMutation = async (item, action) => {
+    try {
+      if (action === "apply") {
+        if (!navigator.onLine) return;
+        await forceSyncMutation(api, item);
+      } else {
+        await discardMutation(item.operationId);
+      }
+    } catch {
+      // Keep the item visible with its current error if resolution fails.
+    } finally {
+      await refreshMutationQueue();
+    }
+  };
   const { data: meta } = useLoad(me && !["pending", "driver"].includes(me.role) ? "/meta" : "");
   if (!me) return <Loading error={error} />;
   if (me.role === "pending") return <ParentApp me={me} />;
@@ -132,7 +165,19 @@ function Shell() {
           <UserButton />
         </header>
         <main className="erp-content">
-          {!online && <div role="status" className="erp-note" style={{ marginBottom: 16, border: "1px solid #f59e0b", background: "#fff7ed", color: "#9a3412" }}>Offline: showing data saved on this device. Some actions still need internet.</div>}
+          {!online && <div role="status" className="erp-note" style={{ marginBottom: 16, border: "1px solid #f59e0b", background: "#fff7ed", color: "#9a3412" }}>Offline: showing data saved on this device. New changes are saved here and will sync when possible.</div>}
+          {mutationQueue.length > 0 && <div className="erp-note" role="status" data-testid="erp-offline-mutation-queue" style={{ marginBottom: 16 }}>
+            <b>{mutationQueue.length} saved change(s) waiting to sync</b>
+            {mutationQueue.filter((item) => item.status === "conflict" || item.status === "error").map((item) => <div key={item.operationId} style={{ paddingTop: 10 }}>
+              <span><b>{item.method.toUpperCase()}</b> {item.path} — {item.status === "conflict" ? `server changed: ${(item.conflictFields || []).join(", ")}` : item.lastError || "needs review"}</span>
+              {item.status === "conflict" && <div style={{ marginTop: 6 }}>
+                <button className="erp-btn sm" type="button" onClick={() => resolveMutation(item, "apply")}>Apply my saved change</button>{" "}
+                <button className="erp-btn ghost sm" type="button" onClick={() => resolveMutation(item, "discard")}>Keep server version</button>
+              </div>}
+              {item.status === "error" && <button className="erp-btn ghost sm" type="button" onClick={() => resolveMutation(item, "discard")}>Dismiss saved action</button>}
+            </div>)}
+            {mutationQueue.every((item) => item.status === "pending") && <p>Sync runs automatically after connection returns.</p>}
+          </div>}
           <Outlet context={{ me, meta, can }} />
         </main>
         {phoneApp && !inner && <footer className="ap-footer"><b>School of Ethics, Kangaon</b><em>Generation Making</em></footer>}
