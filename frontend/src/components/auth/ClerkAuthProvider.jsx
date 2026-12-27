@@ -14,16 +14,35 @@ export default function ClerkAuthProvider({ children }) {
   const [config, setConfig] = useState(null);
   const [unavailable, setUnavailable] = useState(false);
 
-  // Retries while the backend restarts (e.g. right after provisioning): the app's
-  // Clerk components crash if they ever render without <ClerkProvider>.
+  // Cache the public Clerk runtime config so an already signed-in device can reopen offline.
   useEffect(() => {
     let cancelled = false;
-    const load = async (attempt = 0) => {
+    const cacheKey = "soe-clerk-runtime-config";
+    const readCachedConfig = () => {
       try {
-        const cfg = await (await fetch(`${BACKEND_URL}/api/clerk/config`)).json();
-        if (cfg.enabled) return cancelled || setConfig(cfg);
+        const cached = JSON.parse(window.localStorage.getItem(cacheKey) || "null");
+        return cached?.enabled && cached?.publishable_key ? cached : null;
+      } catch {
+        return null;
+      }
+    };
+    const load = async (attempt = 0) => {
+      if (!navigator.onLine) {
+        const cached = readCachedConfig();
+        if (cached) return cancelled || setConfig(cached);
+      }
+      try {
+        const response = await fetch(`${BACKEND_URL}/api/clerk/config`);
+        if (!response.ok) throw new Error("Clerk config request failed");
+        const cfg = await response.json();
+        if (cfg.enabled) {
+          try { window.localStorage.setItem(cacheKey, JSON.stringify(cfg)); } catch {}
+          return cancelled || setConfig(cfg);
+        }
       } catch {}
       if (cancelled) return;
+      const cached = readCachedConfig();
+      if (cached && (!navigator.onLine || attempt >= 20)) return setConfig(cached);
       if (attempt >= 20) return setUnavailable(true);
       setTimeout(() => load(attempt + 1), 1500);
     };
