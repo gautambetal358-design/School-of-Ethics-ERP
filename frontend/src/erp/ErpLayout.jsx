@@ -13,6 +13,7 @@ import { DriverApp } from "@/erp/DriverApp";
 
 import { Bell } from "@/erp/AppCommon";
 import { InstallButton } from "@/erp/Install";
+import { useOfflineSession, enableOfflineAccess, hasOfflineAccess, rememberOfflineProfile } from "@/components/auth/offlineAccess";
 
 const LINKS = [
   ["/erp/home", "My Home", Smartphone, "request:create"],
@@ -32,6 +33,7 @@ const LINKS = [
 ];
 
 function Shell() {
+  const offlineSession = useOfflineSession();
   const navigate = useNavigate();
   const api = useApi();
   const { signOut } = useClerk();
@@ -39,6 +41,10 @@ function Shell() {
   const [menu, setMenu] = useState(false);
   const [online, setOnline] = useState(() => navigator.onLine);
   const [mutationQueue, setMutationQueue] = useState([]);
+  const [offlineSettingsOpen, setOfflineSettingsOpen] = useState(false);
+  const [offlinePin, setOfflinePin] = useState("");
+  const [offlinePinConfirm, setOfflinePinConfirm] = useState("");
+  const [offlineSettingsMessage, setOfflineSettingsMessage] = useState("");
   useEffect(() => {
     const updateConnection = () => setOnline(navigator.onLine);
     window.addEventListener("online", updateConnection);
@@ -58,10 +64,12 @@ function Shell() {
       const remaining = idleLimit - (Date.now() - lastActivity);
       if (remaining > 0) {
         timeoutId = window.setTimeout(checkIdle, remaining);
+      } else if (offlineSession?.active) {
+        offlineSession.lock();
       } else if (navigator.onLine) {
         void signOut({ redirectUrl: "/sign-in" });
       } else {
-        // Keep the signed-in screen available offline; the local attendance queue is preserved.
+        // Existing online sessions remain available while the connection is temporarily down.
         timeoutId = window.setTimeout(checkIdle, 10 * 1000);
       }
     };
@@ -87,14 +95,20 @@ function Shell() {
       events.forEach((event) => window.removeEventListener(event, recordActivity));
       window.removeEventListener("online", checkOnReconnect);
     };
-  }, [signOut]);
-  const { data: me, error } = useLoad("/me");
+  }, [signOut, offlineSession]);
+  const { data: loadedMe, error } = useLoad("/me");
+  const me = offlineSession?.me || loadedMe;
+  const { data: loadedMeta } = useLoad(me && !["pending", "driver"].includes(me.role) ? "/meta" : "");
+  const meta = offlineSession?.meta || loadedMeta;
+  useEffect(() => {
+    if (!offlineSession && me?.user_id && meta) rememberOfflineProfile(me, meta);
+  }, [offlineSession, me, meta]);
   const refreshMutationQueue = useCallback(async () => {
     if (!me?.user_id) return;
     try { setMutationQueue(await listMutationQueue(me.user_id)); } catch { setMutationQueue([]); }
   }, [me?.user_id]);
   useEffect(() => {
-    if (!me?.user_id) return undefined;
+    if (!me?.user_id || offlineSession?.active) return undefined;
     let busy = false;
     const syncPendingChanges = async () => {
       if (!navigator.onLine || busy) return;
@@ -118,7 +132,17 @@ function Shell() {
       window.clearInterval(retryTimer);
       window.clearInterval(queueTimer);
     };
-  }, [api, me?.user_id, refreshMutationQueue]);
+  }, [api, me?.user_id, refreshMutationQueue, offlineSession]);
+  const saveOfflineAccess = async (event) => {
+    event.preventDefault();
+    setOfflineSettingsMessage("");
+    if (offlinePin !== offlinePinConfirm) { setOfflineSettingsMessage("PIN entries do not match."); return; }
+    try {
+      await enableOfflineAccess(offlinePin, me, meta);
+      setOfflineSettingsMessage("Offline access is enabled on this PC.");
+      setOfflinePin(""); setOfflinePinConfirm("");
+    } catch (error) { setOfflineSettingsMessage(error.message || "Could not enable offline access."); }
+  };
   const resolveMutation = async (item, action) => {
     try {
       if (action === "apply") {
@@ -162,10 +186,13 @@ function Shell() {
           <label className="erp-year" title="Academic year shown on every screen"><span>Academic Year</span>
             <select value={meta.academic_year} onChange={(e) => chooseYear(e.target.value, meta.current_year)} data-testid="erp-year-select">{meta.years.map((y) => <option key={y} value={y}>{y}{y === meta.current_year ? " (current)" : ""}</option>)}</select></label>
           <InstallButton /><Link to="/" className="erp-site-link" data-testid="erp-view-website">View website</Link><Bell />
-          <UserButton />
+          {offlineSession?.active ? <button className="erp-btn ghost sm" type="button" onClick={offlineSession.lock}>Lock offline session</button> : <>
+            <button className="erp-btn ghost sm" type="button" onClick={() => { setOfflineSettingsMessage(""); setOfflineSettingsOpen(true); }}>{hasOfflineAccess() ? "Offline PIN settings" : "Enable Offline PIN"}</button>
+            <UserButton />
+          </>}
         </header>
         <main className="erp-content">
-          {!online && <div role="status" className="erp-note" style={{ marginBottom: 16, border: "1px solid #f59e0b", background: "#fff7ed", color: "#9a3412" }}>Offline: showing data saved on this device. New changes are saved here and will sync when possible.</div>}
+          {(!online || offlineSession?.active) && <div role="status" className="erp-note" style={{ marginBottom: 16, border: "1px solid #f59e0b", background: "#fff7ed", color: "#9a3412" }}>{offlineSession?.active ? "Offline PIN session: saved data only. Changes are queued on this PC until online Clerk sign-in is verified." : "Offline: showing data saved on this device. New changes are saved here and will sync when possible."}</div>}
           {mutationQueue.length > 0 && <div className="erp-note" role="status" data-testid="erp-offline-mutation-queue" style={{ marginBottom: 16 }}>
             <b>{mutationQueue.length} saved change(s) waiting to sync</b>
             {mutationQueue.filter((item) => item.status === "conflict" || item.status === "error").map((item) => <div key={item.operationId} style={{ paddingTop: 10 }}>
@@ -196,16 +223,23 @@ function Shell() {
           </div>
         </div>
       )}
+      {offlineSettingsOpen && !offlineSession?.active && <div role="dialog" aria-modal="true" aria-label="Offline PIN settings" className="erp-modal-backdrop"><form className="erp-modal" onSubmit={saveOfflineAccess}>
+        <h2>Offline access on this PC</h2><p>Create an 8 to 12 digit PIN. Keep it private; do not send it in chat.</p>
+        <label>PIN<input type="password" inputMode="numeric" autoComplete="new-password" pattern="[0-9]{8,12}" minLength={8} maxLength={12} value={offlinePin} onChange={(event) => setOfflinePin(event.target.value)} required /></label>
+        <label>Confirm PIN<input type="password" inputMode="numeric" autoComplete="new-password" pattern="[0-9]{8,12}" minLength={8} maxLength={12} value={offlinePinConfirm} onChange={(event) => setOfflinePinConfirm(event.target.value)} required /></label>
+        {offlineSettingsMessage && <p role="status">{offlineSettingsMessage}</p>}
+        <div className="erp-modal-actions"><button type="button" className="erp-btn ghost" onClick={() => setOfflineSettingsOpen(false)}>Close</button><button className="erp-btn" type="submit">Save PIN</button></div>
+        <small>Saved ERP data remains in this browser’s local storage. The PIN does not encrypt files or device storage.</small>
+      </form></div>}
       <Toaster position="top-right" richColors />
     </div>
   );
 }
 
-export default function ErpLayout() {
-  return (
-    <>
-      <Show when="signed-in"><Shell /></Show>
-      <Show when="signed-out"><Navigate to="/sign-in" replace /></Show>
-    </>
-  );
+function ErpAuthGate() {
+  const offlineSession = useOfflineSession();
+  if (offlineSession?.active) return <Shell />;
+  return <><Show when="signed-in"><Shell /></Show><Show when="signed-out"><Navigate to="/sign-in" replace /></Show></>;
 }
+
+export default function ErpLayout() { return <ErpAuthGate />; }
