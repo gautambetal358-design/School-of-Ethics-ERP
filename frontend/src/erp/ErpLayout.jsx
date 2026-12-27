@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { Show, UserButton } from "@clerk/react";
+import { Show, UserButton, useClerk } from "@clerk/react";
 import { ArrowLeft, Banknote, Bus, Bell as BellIcon, LayoutGrid as MoreIcon, User, Award, IdCard, FileText, Megaphone, MessageSquare, Smartphone, BookOpen, Settings as SettingsIcon, BarChart3, Briefcase, LayoutGrid, CalendarCheck, ClipboardList, Inbox, Crown, Home, MapPin, Menu, ScanFace, Search, X, UserCog, Users, Wallet } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 import { useApi, useLoad } from "@/erp/api";
@@ -33,9 +33,52 @@ const LINKS = [
 function Shell() {
   const navigate = useNavigate();
   const api = useApi();
+  const { signOut } = useClerk();
   const [query, setQuery] = useState("");
   const [menu, setMenu] = useState(false);
   const { pathname } = useLocation();
+  useEffect(() => {
+    const idleLimit = 10 * 60 * 1000;
+    let lastActivity = Date.now();
+    let timeoutId;
+
+    const checkIdle = () => {
+      const remaining = idleLimit - (Date.now() - lastActivity);
+      if (remaining > 0) {
+        timeoutId = window.setTimeout(checkIdle, remaining);
+      } else if (navigator.onLine) {
+        void signOut({ redirectUrl: "/sign-in" });
+      } else {
+        // Keep the signed-in screen available offline; the local attendance queue is preserved.
+        timeoutId = window.setTimeout(checkIdle, 10 * 1000);
+      }
+    };
+
+    const recordActivity = () => {
+      lastActivity = Date.now();
+      window.clearTimeout(timeoutId);
+      timeoutId = window.setTimeout(checkIdle, idleLimit);
+    };
+
+    const checkOnReconnect = () => {
+      if (Date.now() - lastActivity >= idleLimit) {
+        void signOut({ redirectUrl: "/sign-in" });
+      } else {
+        recordActivity();
+      }
+    };
+
+    const events = ["mousemove", "mousedown", "keydown", "touchstart", "scroll", "click"];
+    events.forEach((event) => window.addEventListener(event, recordActivity, { passive: true }));
+    window.addEventListener("online", checkOnReconnect);
+    timeoutId = window.setTimeout(checkIdle, idleLimit);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+      events.forEach((event) => window.removeEventListener(event, recordActivity));
+      window.removeEventListener("online", checkOnReconnect);
+    };
+  }, [signOut]);
   const { data: me, error } = useLoad("/me");
   useEffect(() => {
     if (!me?.user_id) return undefined;
