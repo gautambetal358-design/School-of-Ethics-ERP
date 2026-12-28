@@ -239,6 +239,38 @@ async def generate_lesson_plan(body: LessonPlanGenerateIn, member: dict = Depend
     return plan
 
 
+class LessonPlanEditIn(BaseModel):
+    title: str = Field(min_length=2, max_length=180)
+    summary: str = Field(default="", max_length=2000)
+    lessons: list[dict] = Field(min_length=1, max_length=80)
+
+
+@router.patch("/lesson-plans/{plan_id}")
+async def edit_lesson_plan(plan_id: str, body: LessonPlanEditIn, member: dict = Depends(require("learning:manage"))):
+    year = await active_year()
+    query = {"id": plan_id, **_scope(year, member), "status": "Teacher Review"}
+    plan = await db.lesson_plans.find_one(query, {"_id": 0})
+    if not plan:
+        raise HTTPException(status_code=404, detail="Lesson plan is no longer editable or was not found.")
+    old_lessons = {x["id"]: x for x in plan["lessons"]}
+    updated = []
+    for item in body.lessons:
+        existing = old_lessons.get(str(item.get("id", "")))
+        if not existing:
+            raise HTTPException(status_code=422, detail="Lesson plan cannot add unknown lesson IDs.")
+        updated.append({
+            **existing,
+            "title": _clean_json_text(item.get("title"), 180, "lesson title"),
+            "subtopics": [str(x)[:180] for x in item.get("subtopics", [])[:30] if str(x).strip()],
+            "learning_outcomes": [str(x)[:300] for x in item.get("learning_outcomes", [])[:20] if str(x).strip()],
+        })
+    await db.lesson_plans.update_one(query, {"$set": {
+        "title": _clean_json_text(body.title, 180, "plan title"),
+        "summary": body.summary.strip(), "lessons": updated,
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+    }})
+    return await db.lesson_plans.find_one({"id": plan_id, **_scope(year, member)}, {"_id": 0})
+
 @router.post("/question-papers/generate")
 async def generate_question_paper(body: PaperGenerateIn, member: dict = Depends(require("learning:manage"))):
     year = await active_year()
@@ -310,6 +342,33 @@ async def generate_question_paper(body: PaperGenerateIn, member: dict = Depends(
     paper.pop("_id", None)
     return paper
 
+
+class PaperEditIn(BaseModel):
+    questions: list[dict] = Field(min_length=1, max_length=100)
+
+
+@router.patch("/question-papers/{paper_id}")
+async def edit_question_paper(paper_id: str, body: PaperEditIn, member: dict = Depends(require("learning:manage"))):
+    year = await active_year()
+    query = {"id": paper_id, **_scope(year, member), "status": "Pending Approval"}
+    paper = await db.learning_papers.find_one(query, {"_id": 0})
+    if not paper:
+        raise HTTPException(status_code=404, detail="Only a paper awaiting approval can be edited.")
+    old = {q["id"]: q for q in paper["questions"]}
+    if len(body.questions) != len(old):
+        raise HTTPException(status_code=422, detail="Question count cannot change after generation.")
+    edited = []
+    for item in body.questions:
+        original = old.get(str(item.get("id", "")))
+        if not original:
+            raise HTTPException(status_code=422, detail="Question IDs cannot be changed.")
+        edited.append({
+            **original,
+            "text": _clean_json_text(item.get("text"), 1000, "question"),
+            "answer": _clean_json_text(item.get("answer"), 2000, "answer"),
+        })
+    await db.learning_papers.update_one(query, {"$set": {"questions": edited, "edited_at": datetime.now(timezone.utc).isoformat(), "edited_by": _actor(member)}})
+    return await db.learning_papers.find_one({"id": paper_id, **_scope(year, member)}, {"_id": 0})
 
 @router.get("/question-papers")
 async def list_question_papers(member: dict = Depends(require("learning:manage"))):
