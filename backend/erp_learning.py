@@ -394,3 +394,73 @@ async def approve_question_paper(paper_id: str, member: dict = Depends(require("
         {"$set": {"status": "Approved", "version": version, "approved_by": _actor(member), "approved_at": datetime.now(timezone.utc).isoformat()}},
     )
     return await db.learning_papers.find_one({"id": paper_id, **_scope(year, member)}, {"_id": 0})
+
+
+# ---------- Homework and assignment delivery ----------
+class HomeworkCreateIn(BaseModel):
+    title: str = Field(min_length=2, max_length=160)
+    kind: str = Field(default="Homework", max_length=30)
+    class_name: str = Field(min_length=1, max_length=80)
+    subject: str = Field(min_length=1, max_length=80)
+    question_type: str = Field(default="Short Answer", max_length=50)
+    question_count: int = Field(default=1, ge=1, le=100)
+    total_marks: int = Field(default=0, ge=0, le=500)
+    difficulty: str = Field(default="Medium", max_length=30)
+    submission_type: str = Field(default="Online", max_length=40)
+    due_at: str = Field(min_length=1, max_length=80)
+    section: str = Field(default="", max_length=30)
+    lesson_plan_id: str = Field(min_length=1, max_length=80)
+    lesson_ids: list[str] = Field(min_length=1, max_length=30)
+    status: str = Field(default="Draft", max_length=20)
+
+
+@router.get("/homework")
+async def list_homework(member: dict = Depends(require("learning:manage"))):
+    year = await active_year()
+    rows = await db.homework_assignments.find(_scope(year, member), {"_id": 0}).sort("created_at", -1).to_list(300)
+    for row in rows:
+        row["submission_count"] = await db.homework_submissions.count_documents({"assignment_id": row["id"], "env": ENV, "academic_year": year})
+    return {"items": rows}
+
+
+@router.post("/homework")
+async def create_homework(body: HomeworkCreateIn, member: dict = Depends(require("learning:manage"))):
+    year = await active_year()
+    if body.kind not in ("Homework", "Assignment") or body.status not in ("Draft", "Published"):
+        raise HTTPException(status_code=422, detail="Choose Homework or Assignment and a valid status.")
+    try:
+        due = datetime.fromisoformat(body.due_at.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail="Choose a valid due date and time.") from exc
+    if body.status == "Published" and due.timestamp() <= datetime.now(timezone.utc).timestamp():
+        raise HTTPException(status_code=422, detail="Choose a future due date and time before publishing.")
+    if body.section and body.section not in ("A", "B"):
+        raise HTTPException(status_code=422, detail="Choose an available class section.")
+    plan = await db.lesson_plans.find_one({"id": body.lesson_plan_id, **_scope(year, member)}, {"_id": 0})
+    if not plan:
+        raise HTTPException(status_code=404, detail="The selected lesson plan was not found for this academic year.")
+    allowed = {lesson.get("id") for lesson in plan.get("lessons", [])}
+    if body.class_name != plan.get("class_name") or body.subject != plan.get("subject") or not set(body.lesson_ids).issubset(allowed):
+        raise HTTPException(status_code=422, detail="The class, subject and selected lessons must match the chosen lesson plan.")
+    item = {
+        "id": str(uuid.uuid4()), "title": body.title.strip(), "kind": body.kind,
+        "class_name": body.class_name, "section": body.section, "subject": body.subject,
+        "question_type": body.question_type, "question_count": body.question_count,
+        "total_marks": body.total_marks, "difficulty": body.difficulty,
+        "submission_type": body.submission_type, "due_at": due.isoformat(),
+        "lesson_plan_id": body.lesson_plan_id, "lesson_ids": body.lesson_ids,
+        "lesson_titles": [lesson.get("title", "") for lesson in plan.get("lessons", []) if lesson.get("id") in body.lesson_ids],
+        "status": body.status, "env": ENV, "academic_year": year,
+        "created_by": _actor(member), "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    await db.homework_assignments.insert_one(item)
+    if body.status == "Published":
+        import erp_app
+        target = await erp.roster(body.class_name, body.section, status="Active", year=year)
+        linked = await erp_app.parent_users(target)
+        recipients = [user_id for student in target for user_id in linked.get(student.get("id"), [])]
+        await erp_app.notify(recipients, "homework", f"New {body.kind.lower()}: {item['title']}",
+                             f"{body.subject} · Due {due.strftime('%d %b %Y, %I:%M %p')}", "/erp?tab=homework")
+    item.pop("_id", None)
+    item["submission_count"] = 0
+    return item
