@@ -30,6 +30,7 @@ const LINKS = [
   ["/erp/communication", "Communication", MessageSquare, "notice:send"],
   ["/erp/payroll", "Payroll & Expenses", Banknote, "payroll:read"],
   ["/erp/modules", "More Modules", LayoutGrid, "register:read|report:read|student:read|user:manage|admission:read|marks:read|fee:read|field:work|field:report|transport:read"],
+  ["/erp/homework", "Homework & Assignment", BookOpen, "dashboard:read|request:create"],
 ];
 
 function Shell() {
