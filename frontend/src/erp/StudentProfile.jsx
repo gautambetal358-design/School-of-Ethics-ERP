@@ -66,7 +66,7 @@ export default function StudentProfile() {
   const { meta, can } = useOutletContext();
   const { data, error, reload } = useLoad(`/students/${id}/profile`);
   if (!data) return <Loading error={error} />;
-  const { student: s, fees, payments, attendance, marks, files, activities, certificates } = data;
+  const { student: s, fees, payments, attendance, marks, files, activities, certificates, certificate_requests = [] } = data;
   const exams = marks.reduce((acc, m) => { (acc[m.exam] = acc[m.exam] || []).push(m); return acc; }, {});
   return (
     <div data-testid="erp-student-profile">
@@ -128,8 +128,9 @@ export default function StudentProfile() {
             <div className="erp-infos"><Info label="Account Holder" value={s.bank_account_holder} /><Info label="Account Number" value={s.bank_account_no} /><Info label="Bank & Branch" value={s.bank_name} /><Info label="IFSC" value={s.bank_ifsc} /></div>
           </Card>
           <Documents studentId={id} files={files} reload={reload} />
-          <Card title="Certificates Issued" icon={FileText} testid="profile-certificates-issued">
-            {certificates.length ? <ul className="erp-list">{certificates.map((c) => <li key={c.id}><i className="dot exam" /><div><b>{c.kind}</b><span>No. {c.number} · {shortDate(c.issued_on)} · by {c.issued_by || "—"}</span></div></li>)}</ul> : <Empty>No certificate issued yet. Use the Certificates button above.</Empty>}
+          <Card title="Certificate History & Requests" icon={FileText} testid="profile-certificates-issued">
+            {certificates.length ? <ul className="erp-list">{certificates.map((c) => <li key={c.id}><i className="dot exam" /><div><b>{c.kind}</b><span>No. {c.number} · {shortDate(c.issued_on)} · by {c.issued_by || "—"}</span></div>{c.application_id && <Link className="erp-link no-print" to={`/erp/students/${id}/certificates?app=${c.application_id}`}>Print / Download</Link>}</li>)}</ul> : <Empty>No certificate has been issued yet.</Empty>}
+            {certificate_requests.length > 0 && <ul className="erp-list">{certificate_requests.map((r) => <li key={r.id}><i className={`dot ${r.status === "Rejected" ? "fee" : r.status === "Issued" ? "exam" : "student"}`} /><div><b>{r.title} · {r.status}</b><span>Request {r.app_no} · applied {shortDate(r.created_at)}{r.number ? ` · No. ${r.number}` : ""}{r.comment ? ` · ${r.comment}` : ""}</span></div></li>)}</ul>}
           </Card>
           <Card title="Recent Activities" icon={Zap} className="no-print">
             {activities.length ? <ul className="erp-list">{activities.map((a) => <li key={a.id}><i className={`dot ${a.kind}`} /><div><b>{a.text}</b><span>{timeAgo(a.created_at)}</span></div></li>)}</ul> : <Empty>Nothing yet.</Empty>}
