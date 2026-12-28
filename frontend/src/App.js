@@ -47,7 +47,7 @@ const WithAuth = () => <ClerkAuthProvider><Outlet /></ClerkAuthProvider>;
 
 const ASSETS = "https://customer-assets-4nw71qhi.emergentagent.net/job_school-of-ethics--5xzac5iv/artifacts/";
 const LOGIN_LOGO = `${ASSETS}f7d7fa5f2a8dae63_Screenshot%202026-03-12%20at%2011.08.05%E2%80%AFAM.png`;
-const LOGIN_PHOTO = `${ASSETS}0018d6f4c340cca6_WhatsApp%20Image%202026-12-08%20at%203.48.50%20PM.jpeg`;
+const LOGIN_PHOTO = "/login-campus-hero.png";
 // Lets the Clerk form sit flat inside the login card instead of as a second card.
 const flatForm = { elements: { rootBox: { width: "100%" }, cardBox: { width: "100%", maxWidth: "100%", boxShadow: "none", border: "none", background: "transparent" }, card: { boxShadow: "none", background: "transparent", padding: "8px 14px 14px" }, header: { display: "none" }, footer: { background: "transparent" } } };
 
