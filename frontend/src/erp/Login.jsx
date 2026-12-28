@@ -44,8 +44,8 @@ export default function Login() {
   return (
     <form className="lg-form" onSubmit={submit} data-testid="login-form">
       <button type="button" className="lg-lang" onClick={switchLang} data-testid="login-language-switch"><Globe size={16} /> {t.other}</button>
-      <h1 data-testid="login-welcome">{t.welcome}</h1>
-      <p className="lg-sub">{t.sub}</p>
+      <h1 data-testid="login-welcome">{lang === "en" ? "Login to School of Ethics ERP" : "School of Ethics ERP मध्ये लॉगिन करा"}</h1>
+      <p className="lg-sub">{lang === "en" ? "Access your account to manage and grow" : "आपले खाते वापरून ERP व्यवस्थापित करा"}</p>
       <div className="lg-roles" role="tablist">{ROLES.map(([k, Icon]) => <button type="button" key={k} role="tab" aria-selected={role === k} className={role === k ? "on" : ""} onClick={() => setRole(k)} data-testid={`login-role-${k}`}><Icon size={20} /><span>{t[k]}</span></button>)}</div>
       <label className="lg-input"><Smartphone size={20} /><input required inputMode="tel" autoComplete="username" aria-label={t.mobile} placeholder={t.mobile} value={form.mobile} onChange={(e) => setForm({ ...form, mobile: e.target.value })} data-testid="login-mobile-input" /></label>
       <label className="lg-input"><Lock size={20} /><input required type={show ? "text" : "password"} autoComplete="current-password" aria-label={t.password} placeholder={t.password} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} data-testid="login-password-input" />
