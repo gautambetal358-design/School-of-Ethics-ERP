@@ -6,7 +6,7 @@ import {
   Search, Send, FileText, Pencil, Trash2, Printer, Download, CircleCheck, Clock3,
   Users, BarChart3, Upload, Sparkles, Check, X, Eye, FileUp, BookMarked, ShieldCheck
 } from "lucide-react";
-import { ClassOptions } from "@/erp/ui";
+import { LOGO } from "@/erp/ui";
 import "./HomeworkAssignments.css";
 
 const KEY = "soe_homework_assignment_workspace_v1";
@@ -65,6 +65,7 @@ export default function HomeworkAssignments() {
   const [paper, setPaper] = useState({ exam: "Mid Term", className: "Class 5", subject: "Mathematics", duration: 120, instructions: "All questions are compulsory. Show your working.", pattern: { "MCQ": { count: 10, marks: 1 }, "Very Short Answer": { count: 5, marks: 2 }, "Short Answer": { count: 4, marks: 3 }, "Long Answer": { count: 2, marks: 5 }, "Detailed Answer": { count: 1, marks: 8 } } });
   const [activePaper, setActivePaper] = useState(null);
   const [newQuestion, setNewQuestion] = useState("");
+  const [newLesson, setNewLesson] = useState("");
   const classes = useMemo(() => (meta?.class_groups || []).flatMap((g) => g.classes || []), [meta]);
   const classFallback = classes.length ? classes : ["Class 1", "Class 2", "Class 3", "Class 4", "Class 5", "Class 6", "Class 7", "Class 8", "Class 9", "Class 10"];
   const totalMarks = Object.values(paper.pattern).reduce((sum, row) => sum + Number(row.count || 0) * Number(row.marks || 0), 0);
@@ -74,7 +75,7 @@ export default function HomeworkAssignments() {
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(store)); }, [store]);
   const setWork = (change) => setStore((old) => ({ ...old, work: change(old.work) }));
   const toggleLesson = (id) => setSelectedLessons((old) => old.includes(id) ? old.filter((x) => x !== id) : [...old, id]);
-  const go = (name) => { setView(name); setActivePaper(null); };
+  const go = (name) => setView(name);
   const uploadBook = (event) => {
     event.preventDefault();
     if (!file) return toast.error("Choose a PDF textbook first.");
@@ -90,6 +91,7 @@ export default function HomeworkAssignments() {
   const saveWork = (event, status = "Draft") => {
     event?.preventDefault();
     const title = plan.title.trim() || (selectedLessons.map((id) => store.lessons.find((l) => l.id === id)?.title).filter(Boolean).join(" & ") || plan.subject) + " Practice";
+    if (status === "Published" && !plan.due) return toast.error("Choose a submission date and time before publishing.");
     if (!selectedLessons.length) return toast.error("Select at least one lesson.");
     const item = { id: uid(), ...plan, title, count: Number(plan.count), marks: Number(plan.marks), lessons: selectedLessons, status };
     setWork((old) => [item, ...old]);
@@ -168,6 +170,7 @@ export default function HomeworkAssignments() {
       {view === "Topic & Lesson Bank" && <section className="hw-panel">
         <SectionHead icon={BookOpen} title="Select Topics / Lessons" note="Select one or more lessons to prepare homework, assignments or question papers." />
         <div className="hw-toolbar"><select value={upload.className} onChange={(e) => setUpload({ ...upload, className: e.target.value })}>{classFallback.map((c) => <option key={c}>{c}</option>)}</select><select value={subject} onChange={(e) => setSubject(e.target.value)}>{["Mathematics", "English", "Marathi", "Hindi", "Science", "Social Studies", "EVS"].map((x) => <option key={x}>{x}</option>)}</select><label className="hw-search"><Search size={16} /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search topic or lesson" /></label><Button tone="outline" onClick={() => setSelectedLessons(filteredLessons.map((x) => x.id))}>Select all</Button><Button tone="outline" onClick={() => setSelectedLessons([])}>Clear</Button></div>
+        <div className="hw-inline-add"><input value={newLesson} onChange={(e) => setNewLesson(e.target.value)} placeholder="Add a lesson / topic from the textbook" aria-label="New lesson title" /><Button tone="outline" onClick={() => { const title = newLesson.trim(); if (!title) return toast.error("Enter a lesson title."); if (store.lessons.some((x) => x.subject === subject && x.title.toLowerCase() === title.toLowerCase())) return toast.error("That lesson is already listed."); const item = { id: uid(), title, pages: "—", subject, className: upload.className }; setStore((old) => ({ ...old, lessons: [...old.lessons, item] })); setSelectedLessons((old) => [...old, item.id]); setNewLesson(""); toast.success("Lesson added. Verify it against the textbook before use."); }}><Plus size={15} /> Add lesson</Button></div>
         <div className="hw-lessons">{filteredLessons.length ? filteredLessons.map((lesson, i) => <label key={lesson.id} className="hw-lesson"><input type="checkbox" checked={selectedLessons.includes(lesson.id)} onChange={() => toggleLesson(lesson.id)} /><span className="hw-lesson-num">{String(i + 1).padStart(2, "0")}</span><span><b>{lesson.title}</b><small>{lesson.subject} · {lesson.className}</small></span><em>Pages {lesson.pages}</em></label>) : <p className="hw-empty">No lessons for this subject yet. Add or review a textbook first.</p>}</div>
         <div className="hw-selected"><b>{selectedLessons.length} lessons selected</b><div><Button tone="outline" onClick={() => { setPlan({ ...plan, kind: "Homework", subject, className: upload.className }); go("Create Homework"); }}>Create Homework</Button><Button tone="outline" onClick={() => { setPlan({ ...plan, kind: "Assignment", subject, className: upload.className }); go("Create Assignment"); }}>Create Assignment</Button><Button onClick={() => { setPaper({ ...paper, subject, className: upload.className }); go("Question Paper"); }}>Question Paper</Button></div></div>
       </section>}
@@ -208,7 +211,7 @@ export default function HomeworkAssignments() {
         </div>
         <div className="hw-generator-grid"><div><b>Lessons / topics</b>{store.lessons.filter((x) => x.subject === paper.subject).map((x) => <label className="hw-check-row" key={x.id}><input type="checkbox" checked={selectedLessons.includes(x.id)} onChange={() => toggleLesson(x.id)} />{x.title}<small>Pages {x.pages}</small></label>)}</div><div><b>Question paper pattern</b><div className="hw-table-wrap"><table className="hw-table"><thead><tr><th>Type</th><th>Count</th><th>Marks each</th><th>Total</th></tr></thead><tbody>{TYPES.map((type) => <tr key={type}><td>{type}</td><td><input type="number" min="0" max="100" value={paper.pattern[type].count} onChange={(e) => setPaper({ ...paper, pattern: { ...paper.pattern, [type]: { ...paper.pattern[type], count: Number(e.target.value) } } })} /></td><td><input type="number" min="1" max="50" value={paper.pattern[type].marks} onChange={(e) => setPaper({ ...paper, pattern: { ...paper.pattern, [type]: { ...paper.pattern[type], marks: Number(e.target.value) } } })} /></td><td>{paper.pattern[type].count * paper.pattern[type].marks}</td></tr>)}</tbody><tfoot><tr><th colSpan="3">Total marks</th><th>{totalMarks}</th></tr></tfoot></table></div><label className="hw-instructions">Instructions<textarea rows="2" value={paper.instructions} onChange={(e) => setPaper({ ...paper, instructions: e.target.value })} /></label></div></div>
         <div className="hw-form-actions"><Button onClick={makePaper}><Sparkles size={16} /> Generate draft &amp; answer key</Button></div>
-        {(activePaper || store.papers[0]) && <div className="hw-paper-preview"><div className="hw-paper-toolbar"><b>Question Paper Preview · {activePaper?.status || store.papers[0]?.status}</b><span><Button tone="outline" onClick={() => window.print()}><Printer size={15} /> Print</Button><Button tone="outline" onClick={() => go("Answer Key")}><Eye size={15} /> Answer Key</Button></span></div><div className="hw-paper-sheet"><h2>School of Ethics, Kangaon</h2><h3>{(activePaper || store.papers[0]).title}</h3><p>{(activePaper || store.papers[0]).className} · {(activePaper || store.papers[0]).subject} · {meta?.academic_year} · {totalMarks} Marks · {paper.duration} Minutes</p><hr /><p>{paper.instructions}</p>{store.questions.filter((q) => selectedLessons.includes(q.lessonId)).map((q, i) => <p key={q.id}><b>{i + 1}.</b> {q.text} <em>({q.marks} marks)</em></p>)}</div>{activePaper?.status === "Pending Approval" && <div className="hw-form-actions"><Button tone="outline" onClick={() => decidePaper(activePaper.id, "Draft")}><X size={15} /> Return to draft</Button><Button onClick={() => decidePaper(activePaper.id, "Approved")}><CircleCheck size={15} /> Principal approve &amp; lock</Button></div>}</div>}
+        {(activePaper || store.papers[0]) && <div className="hw-paper-preview"><div className="hw-paper-toolbar"><b>Question Paper Preview · {activePaper?.status || store.papers[0]?.status}</b><span><Button tone="outline" onClick={() => window.print()}><Printer size={15} /> Print</Button><Button tone="outline" onClick={() => go("Answer Key")}><Eye size={15} /> Answer Key</Button></span></div><div className="hw-paper-sheet"><div className="hw-paper-brand"><img src={LOGO} alt="School of Ethics logo" /><h2>School of Ethics, Kangaon</h2></div><h3>{(activePaper || store.papers[0]).title}</h3><p>{(activePaper || store.papers[0]).className} · {(activePaper || store.papers[0]).subject} · {meta?.academic_year} · {totalMarks} Marks · {paper.duration} Minutes</p><hr /><p>{paper.instructions}</p>{store.questions.filter((q) => selectedLessons.includes(q.lessonId)).map((q, i) => <p key={q.id}><b>{i + 1}.</b> {q.text} <em>({q.marks} marks)</em></p>)}</div>{activePaper?.status === "Pending Approval" && <div className="hw-form-actions"><Button tone="outline" onClick={() => decidePaper(activePaper.id, "Draft")}><X size={15} /> Return to draft</Button><Button onClick={() => decidePaper(activePaper.id, "Approved")}><CircleCheck size={15} /> Principal approve &amp; lock</Button></div>}</div>}
       </section>}
 
       {view === "Answer Key" && <section className="hw-panel">
