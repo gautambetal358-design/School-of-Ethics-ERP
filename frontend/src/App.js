@@ -1,6 +1,7 @@
 import { BrowserRouter, Link, Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { SignUp } from "@clerk/react";
-import { BookOpen, Handshake, Star, Trophy, School, ShieldCheck, Headphones, TrendingUp, Instagram, Facebook, Globe, Mail } from "lucide-react";\nimport "./erp/login-page.css";
+import { BookOpen, Handshake, Star, Trophy, School, ShieldCheck, Headphones, TrendingUp, Instagram, Facebook, Globe, Mail } from "lucide-react";
+import "./erp/login-page.css";
 import Login from "@/erp/Login";
 import Certificates, { StaffCertificate } from "@/erp/Certificates";
 import IdCards from "@/erp/IdCards";
