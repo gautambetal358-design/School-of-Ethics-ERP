@@ -95,13 +95,13 @@ RANK = {r: len(ROLES) - i for i, r in enumerate(ROLES)}
 STAFF_PERMS = {
     "dashboard:read", "student:read", "student:write", "fee:read", "payment:create",
     "attendance:read", "attendance:write", "marks:read", "marks:write", "file:read", "file:write",
-    "certificate:apply", "staffmember:read", "admission:read", "admission:write", "reminder:read", "register:read", "register:write", "report:read", "exam:manage",
+    "certificate:apply", "certificate:issue", "staffmember:read", "admission:read", "admission:write", "reminder:read", "register:read", "register:write", "report:read", "exam:manage",
 }
 # Phone-app permissions: request:create (ask for leave), request:decide (approve or reject), notice:send, message:send (write to parents).
 TALK = {"notice:send", "message:send"}
 PERMS = {
     "principal": {"dashboard:read", "student:read", "staffmember:read", "attendance:read", "marks:read", "fee:read", "file:read", "report:read", "reminder:read",
-                  "staffattendance:read", "request:decide", "notice:school", "field:report", "certificate:decide", "payroll:read", "transport:read"} | TALK,
+                  "staffattendance:read", "request:decide", "notice:school", "field:report", "certificate:decide", "certificate:issue", "payroll:read", "transport:read"} | TALK,
     "admin": STAFF_PERMS | TALK | {"certificate:decide", "request:decide", "notice:school", "field:report", "student:delete", "feestructure:write", "user:manage", "sample:delete", "file:delete", "staffmember:write", "staffmember:delete", "register:delete", "settings:write", "concession:write", "staffattendance:read", "promotion:manage", "payroll:read", "payroll:write", "transport:read", "transport:manage"},
     "staff": STAFF_PERMS | TALK | {"selfattendance:mark", "request:create", "field:work", "transport:read"},
     "teacher": {"attendance:read", "attendance:write", "marks:read", "marks:write", "selfattendance:mark", "request:create", "field:work", "fee:collect", "transport:read"} | TALK,
@@ -117,7 +117,7 @@ MODULES = {
     "Attendance": {"attendance:read", "attendance:write", "staffattendance:read"},
     "Examinations": {"marks:read", "marks:write", "exam:manage"},
     "Fee Management": {"fee:read", "payment:create", "feestructure:write", "concession:write", "fee:collect"},
-    "Certificates": {"certificate:apply", "certificate:decide"},
+    "Certificates": {"certificate:apply", "certificate:issue", "certificate:decide"},
     "Payroll & Expenses": {"payroll:read", "payroll:write"},
     "Reports": {"report:read"},
     "More Modules": {"register:read", "register:write", "register:delete"},
