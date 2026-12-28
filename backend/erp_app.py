@@ -749,3 +749,76 @@ async def child_photo(student_id: str, member: dict = Depends(current_member)):
     except (requests.RequestException, RuntimeError):
         raise HTTPException(status_code=502, detail="Photo storage is unavailable. Try again shortly.")
     return Response(content=data, media_type=record.get("content_type") or content_type, headers={"Cache-Control": "private, max-age=600"})
+
+
+# ---------- Student / parent homework ----------
+class HomeworkResponseIn(BaseModel):
+    assignment_id: str = Field(min_length=1, max_length=80)
+    student_id: str = Field(min_length=1, max_length=80)
+    response: str = Field(min_length=1, max_length=10000)
+
+
+@router.get("/homework")
+async def parent_homework(member: dict = Depends(current_member)):
+    year = await erp.active_year()
+    linked = await children_of(member)
+    if not linked:
+        return {"children": []}
+    linked_by_id = {student["id"]: student for student in linked}
+    roster = await erp.roster(year=year)
+    children = [student for student in roster if student.get("id") in linked_by_id]
+    assignments = await erp.db.homework_assignments.find(
+        {"env": erp.ENV, "academic_year": year, "status": "Published"}, {"_id": 0}
+    ).sort("due_at", 1).to_list(500)
+    matching = {}
+    assignment_ids = []
+    for student in children:
+        rows = [a for a in assignments if a.get("class_name") == student.get("class_name")
+                and (not a.get("section") or a.get("section") == student.get("section"))]
+        matching[student["id"]] = rows
+        assignment_ids.extend(a["id"] for a in rows)
+    submissions = {}
+    if assignment_ids:
+        async for row in erp.db.homework_submissions.find(
+            {"student_id": {"$in": list(linked_by_id)}, "assignment_id": {"$in": list(set(assignment_ids))},
+             "env": erp.ENV, "academic_year": year}, {"_id": 0}
+        ):
+            submissions[(row["student_id"], row["assignment_id"])] = row
+    result = []
+    for student in children:
+        items = [{**assignment, "submission": submissions.get((student["id"], assignment["id"]))}
+                 for assignment in matching[student["id"]]]
+        result.append({"student_id": student["id"], "student_name": student["name"], "assignments": items})
+    return {"children": result}
+
+
+@router.post("/homework/submit")
+async def submit_homework(body: HomeworkResponseIn, member: dict = Depends(current_member)):
+    year = await erp.active_year()
+    linked = await children_of(member)
+    student = next((row for row in linked if row.get("id") == body.student_id), None)
+    if not student:
+        raise HTTPException(status_code=403, detail="This student is not linked to the signed-in parent or student account.")
+    enrolled = await erp.student_in_year(student, year)
+    if not enrolled:
+        raise HTTPException(status_code=404, detail="This student is not enrolled for the selected academic year.")
+    assignment = await erp.db.homework_assignments.find_one(
+        {"id": body.assignment_id, "env": erp.ENV, "academic_year": year, "status": "Published",
+         "class_name": enrolled.get("class_name"), "$or": [{"section": ""}, {"section": enrolled.get("section")}]},
+        {"_id": 0}
+    )
+    if not assignment:
+        raise HTTPException(status_code=404, detail="This published work is not assigned to this student.")
+    now = now_iso()
+    previous = await erp.db.homework_submissions.find_one(
+        {"assignment_id": body.assignment_id, "student_id": body.student_id, "env": erp.ENV, "academic_year": year},
+        {"_id": 0}
+    )
+    row = {"assignment_id": body.assignment_id, "student_id": body.student_id, "student_name": enrolled.get("name", ""),
+           "response": body.response.strip(), "submitted_at": now, "status": "Submitted",
+           "env": erp.ENV, "academic_year": year, "created_at": (previous or {}).get("created_at", now)}
+    await erp.db.homework_submissions.update_one(
+        {"assignment_id": body.assignment_id, "student_id": body.student_id, "env": erp.ENV, "academic_year": year},
+        {"$set": row}, upsert=True
+    )
+    return {"ok": True, "submission": {k: v for k, v in row.items() if k not in ("env", "academic_year")}}
