@@ -1,6 +1,6 @@
 import { BrowserRouter, Link, Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { SignUp } from "@clerk/react";
-import { BookOpen, Handshake, Star, Trophy } from "lucide-react";
+import { BookOpen, Handshake, Star, Trophy, School, ShieldCheck, Headphones, TrendingUp, Instagram, Facebook, Globe, Mail } from "lucide-react";\nimport "./erp/login-page.css";
 import Login from "@/erp/Login";
 import Certificates, { StaffCertificate } from "@/erp/Certificates";
 import IdCards from "@/erp/IdCards";
@@ -50,23 +50,42 @@ const LOGIN_PHOTO = `${ASSETS}0018d6f4c340cca6_WhatsApp%20Image%202026-12-08%20a
 // Lets the Clerk form sit flat inside the login card instead of as a second card.
 const flatForm = { elements: { rootBox: { width: "100%" }, cardBox: { width: "100%", maxWidth: "100%", boxShadow: "none", border: "none", background: "transparent" }, card: { boxShadow: "none", background: "transparent", padding: "8px 14px 14px" }, header: { display: "none" }, footer: { background: "transparent" } } };
 
-const VALUES = [["Quality", "Education", BookOpen], ["Holistic", "Development", Trophy], ["Bright", "Future", Star], ["Together", "Stronger", Handshake]];
-// Login, set-password and sign-up share this page: school photo, crest, white card, navy and gold footer.
+const VALUES = [[ShieldCheck, "Secure & Trusted", "Platform"], [Headphones, "24×7", "Support"], [TrendingUp, "Building a", "Brighter Future"]];
+
 const AuthPage = ({ children, title }) => (
-  <div className="lg-page" style={{ backgroundImage: `url("${LOGIN_PHOTO}")` }} data-testid="erp-auth-page">
-    <Link to="/" className="lg-back" data-testid="auth-back-to-website">← Website</Link>
-    <header className="lg-brand">
-      <img src={LOGIN_LOGO} alt="School of Ethics" data-testid="login-logo" />
-      <h2>School of Ethics, Kangaon</h2>
-      <p><i />Learn • Grow • Excel<i /></p>
-    </header>
-    <section className="lg-card">
-      {title && <><h1>{title}</h1><p className="lg-sub">Official school account only</p></>}
-      {children}
-      <InstallButton className="erp-install wide" />
+  <div className="lg-page" data-testid="erp-auth-page">
+    <section className="lg-visual" style={{ "--lg-school-photo": `url("${LOGIN_PHOTO}")` }}>
+      <Link to="/" className="lg-back" data-testid="auth-back-to-website">← Website</Link>
+      <div className="lg-brand-lockup">
+        <img src={LOGIN_LOGO} alt="School of Ethics crest" data-testid="login-logo" />
+        <div className="lg-brand-copy">
+          <h2>School of Ethics,<br />Kangaon</h2>
+          <p>Learn • Grow • Excel</p>
+        </div>
+      </div>
+      <div className="lg-motto">
+        <h1>Together for a <em>Better Tomorrow</em></h1>
+        <p>A caring school community where every child can learn, grow and build a brighter future.</p>
+      </div>
+      <div className="lg-feature-strip">
+        {VALUES.map(([Icon, a, b]) => <div className="lg-feature" key={a}><Icon size={30} /><span>{a}<br />{b}</span></div>)}
+      </div>
     </section>
-    <ul className="lg-values">{VALUES.map(([a, b, Icon]) => <li key={a}><Icon size={26} /><span>{a}<br />{b}</span></li>)}</ul>
-    <footer className="lg-foot"><b>School of Ethics, Kangaon</b><span>|</span><em>Generation Making</em></footer>
+    <section className="lg-auth-side">
+      <div className="lg-auth-top" aria-label="School links and contact">
+        <span className="lg-social" aria-label="Instagram"><Instagram /></span>
+        <span className="lg-social" aria-label="Facebook"><Facebook /></span>
+        <span className="lg-social" aria-label="School website"><Globe /></span>
+        <a className="lg-contact-link" href="mailto:info@schoolofethics.org"><Mail /> info@schoolofethics.org</a>
+      </div>
+      <div className="lg-card">
+        <div className="lg-auth-badge"><School size={36} /></div>
+        {title && <><h1 className="lg-page-title">{title}</h1><p className="lg-sub">Official school account only</p></>}
+        {children}
+        <InstallButton className="erp-install wide" />
+      </div>
+      <footer className="lg-mobile-foot">School of Ethics, Kangaon · Generation Making</footer>
+    </section>
   </div>
 );
 
