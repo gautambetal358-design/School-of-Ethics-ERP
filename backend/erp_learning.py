@@ -8,13 +8,14 @@ from datetime import datetime, timezone
 
 import httpx
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
-from erp import ENV, active_year, require
+from erp import ENV, active_year, require, use_year
 from storage import get_object, put_object
 
 logger = logging.getLogger(__name__)
-router = APIRouter(prefix="/api/erp/learning")
+router = APIRouter(prefix="/api/erp/learning", dependencies=[Depends(use_year)])
 db = None
 
 MAX_PDF_BYTES = 25 * 1024 * 1024
@@ -152,9 +153,7 @@ async def upload_textbook(
     textbook_id = str(uuid.uuid4())
     path = f"learning-textbooks/{ENV}/{_actor(member)}/{textbook_id}.pdf"
     try:
-        stored = await __import__("starlette.concurrency", fromlist=["run_in_threadpool"]).run_in_threadpool(
-            put_object, path, data, "application/pdf"
-        )
+        stored = await run_in_threadpool(put_object, path, data, "application/pdf")
     except Exception as exc:
         logger.exception("Could not store uploaded textbook")
         raise HTTPException(status_code=502, detail="Textbook could not be saved. Check file storage configuration.") from exc
@@ -188,7 +187,7 @@ async def generate_lesson_plan(body: LessonPlanGenerateIn, member: dict = Depend
     if await db.lesson_plans.find_one({"textbook_id": textbook["id"], **_scope(year, member)}):
         raise HTTPException(status_code=409, detail="A lesson plan already exists for this textbook. Select it from Lesson Plans.")
     try:
-        pdf, _ = await __import__("starlette.concurrency", fromlist=["run_in_threadpool"]).run_in_threadpool(get_object, textbook["pdf_path"])
+        pdf, _ = await run_in_threadpool(get_object, textbook["pdf_path"])
     except Exception as exc:
         logger.exception("Could not retrieve saved textbook")
         raise HTTPException(status_code=502, detail="Saved textbook could not be opened.") from exc
