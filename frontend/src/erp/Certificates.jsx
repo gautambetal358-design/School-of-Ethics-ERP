@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useOutletContext, useParams, useSearchParams } from "react-router-dom";
-import { Award, Check, FileText, Paperclip, Printer, Search, Send, X } from "lucide-react";
+import { Award, Check, FileText, Paperclip, Printer, Search, Send, X, Clock3, ShieldCheck, LockKeyhole } from "lucide-react";
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { toast } from "sonner";
 import { errorText, shortDate, todayIso, useApi, useLoad } from "@/erp/api";
 import { Badge, Card, ClassOptions, Empty, Field, Kpi, Loading, PageHead, SchoolHead } from "@/erp/ui";
@@ -32,6 +33,7 @@ function ApplyForm({ type, kinds, onDone }) {
   const submit = async (e) => {
     e.preventDefault();
     if (!person) return toast.error(`Choose the ${type === "student" ? "student" : "staff member"} first`);
+    if (form.kind === "leaving" && form.purpose.trim().length < 3) return toast.error("Enter the reason for leaving");
     const body = new FormData();
     Object.entries({ person_type: type, person_id: person.id, ...form }).forEach(([k, v]) => body.append(k, v));
     body.append("application", files.application);
@@ -51,7 +53,7 @@ function ApplyForm({ type, kinds, onDone }) {
         {found.length > 0 && <ul className="ct-pick" style={{ maxHeight: 340, overflowY: "auto" }} data-testid="cert-person-results">{found.map((p) => <li key={p.id}><button type="button" onClick={() => setPerson(p)} data-testid={`cert-person-${p.admission_no || p.employee_no}`}><b>{p.name}</b><span>{p.admission_no || p.employee_no} · {type === "student" ? `${p.class_name} - ${p.section}` : p.designation || "Staff"}</span></button></li>)}</ul>}</>)}
       <div className="erp-fields" style={{ marginTop: 14 }}>
         <Field label="Certificate" required><select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })} data-testid="cert-kind-select">{Object.entries(kinds).map(([k, title]) => <option key={k} value={k}>{title}</option>)}</select></Field>
-        <Field label="Purpose / Reason"><input maxLength={300} value={form.purpose} onChange={(e) => setForm({ ...form, purpose: e.target.value })} data-testid="cert-purpose-input" /></Field>
+        <Field label={form.kind === "leaving" ? "Reason for Leaving" : "Purpose / Reason"} required={form.kind === "leaving"}><input maxLength={300} required={form.kind === "leaving"} value={form.purpose} onChange={(e) => setForm({ ...form, purpose: e.target.value })} data-testid="cert-purpose-input" /></Field>
         <Field label="Written Application Received (PDF or photo)" required><input type="file" required accept="application/pdf,image/jpeg,image/png,image/webp" onChange={(e) => setFiles({ ...files, application: e.target.files[0] || null })} data-testid="cert-application-input" /></Field>
         {form.kind === "leaving" && <Field label={`FIR Copy${duplicate ? "" : " (only for a duplicate copy)"}`} required={duplicate}><input type="file" required={duplicate} accept="application/pdf,image/jpeg,image/png,image/webp" onChange={(e) => setFiles({ ...files, fir: e.target.files[0] || null })} data-testid="cert-fir-input" /></Field>}
       </div>
@@ -75,7 +77,11 @@ function CertList({ type }) {
   const decide = async (a, action) => {
     const comment = action === "reject" ? window.prompt(`Reason for rejecting ${a.title} for ${a.person_name}:`) : "";
     if (action === "reject" && !comment) return;
-    try { await api("post", `/certificates/${a.id}/decision`, { action, comment }); toast.success(action === "approve" ? "Approved. The office can now issue the certificate." : "Rejected"); reload(); } catch (err) { toast.error(errorText(err)); }
+    const libraryDuesCleared = action === "approve" && a.kind === "leaving"
+      ? window.confirm("Confirm that library and other school dues have been checked and cleared. The ERP also checks outstanding fees.")
+      : false;
+    if (action === "approve" && a.kind === "leaving" && !libraryDuesCleared) return;
+    try { await api("post", `/certificates/${a.id}/decision`, { action, comment, library_dues_cleared: libraryDuesCleared }); toast.success(action === "approve" ? "Approved. The office can now issue the certificate." : "Rejected"); reload(); } catch (err) { toast.error(errorText(err)); }
   };
   const c = data.counts;
   return (
@@ -94,7 +100,7 @@ function CertList({ type }) {
             <td><Badge>{a.status}</Badge>{a.decided_by && <><br /><small>by {a.decided_by}{a.comment && `: ${a.comment}`}</small></>}</td><td>{a.number || "—"}</td><td>{a.issued_at ? <>{when(a.issued_at)}<br /><small>by {a.issued_by}</small></> : "—"}</td>
             <td><div className="fw-row" style={{ justifyContent: "flex-start" }}>
               {data.can_decide && a.status === "Pending" && <><button className="erp-btn green sm" onClick={() => decide(a, "approve")} data-testid={`cert-approve-${a.app_no}`}><Check size={14} /> Approve</button><button className="erp-btn uc-off sm" onClick={() => decide(a, "reject")} data-testid={`cert-reject-${a.app_no}`}><X size={14} /> Reject</button></>}
-              {data.can_apply && a.status === "Approved" && <Link className="erp-btn sm" to={printLink(a)} data-testid={`cert-issue-${a.app_no}`}><Printer size={14} /> Issue &amp; Print</Link>}
+              {data.can_issue && a.status === "Approved" && <Link className="erp-btn sm" to={printLink(a)} data-testid={`cert-issue-${a.app_no}`}><Printer size={14} /> Issue &amp; Print</Link>}
               {a.status === "Issued" && <Link className="erp-btn ghost sm" to={printLink(a)} data-testid={`cert-reprint-${a.app_no}`}><Printer size={14} /> Print again</Link>}
               {a.status === "Pending" && !data.can_decide && <small>Waiting for principal</small>}</div></td></tr>)}</tbody></table></div> : <Empty>No certificate applications yet.</Empty>}
       </Card>
@@ -102,13 +108,48 @@ function CertList({ type }) {
   );
 }
 
+function CertificateDashboard() {
+  const { data, error } = useLoad("/certificates?person_type=student");
+  if (!data) return <Loading error={error} />;
+  const summary = data.summary || {};
+  const queue = (data.pending_queue || []).filter((item) => item.person_type === "student");
+  const mix = Object.entries(summary.by_kind || {}).filter(([, count]) => count > 0).map(([name, value]) => ({ name, value }));
+  const colors = ["#1683d8", "#22b8a7", "#f59e42", "#7546e8", "#ec4899", "#64748b", "#38bdf8"];
+  return <div data-testid="cert-dashboard">
+    <div className="erp-kpis four">
+      <Kpi icon={FileText} label="Certificates Issued" value={summary.total_issued || 0} tone="blue" testid="cert-dash-total" />
+      <Kpi icon={Check} label="Issued This Year" value={summary.issued_this_year || 0} tone="teal" testid="cert-dash-year" />
+      <Kpi icon={Clock3} label="Pending Approval" value={summary.pending || 0} tone="orange" testid="cert-dash-pending" />
+      <Kpi icon={LockKeyhole} label="Restricted Leaving Certificates" value={summary.restricted || 0} tone="pink" testid="cert-dash-restricted" />
+    </div>
+    <div className="erp-grid two">
+      <Card title="Certificate Overview" icon={Award} testid="cert-dash-overview">
+        {mix.length ? <div className="erp-dist">
+          <div className="erp-donut"><ResponsiveContainer width="100%" height={220}><PieChart><Pie data={mix} dataKey="value" nameKey="name" innerRadius={58} outerRadius={92} paddingAngle={2}>{mix.map((item, i) => <Cell key={item.name} fill={colors[i % colors.length]} />)}</Pie><Tooltip /></PieChart></ResponsiveContainer><div className="erp-donut-center"><b>{summary.total_issued || 0}</b><span>Issued</span></div></div>
+          <div className="erp-legend wrap">{mix.map((item, i) => <span key={item.name}><i style={{ background: colors[i % colors.length] }} />{item.name} <b>{item.value}</b></span>)}</div>
+        </div> : <Empty>No certificates issued yet.</Empty>}
+      </Card>
+      <Card title="Pending Approval Queue" icon={Clock3} testid="cert-dash-queue" action={<Link className="erp-link" to="/erp/certificates?status=Pending">View all →</Link>}>
+        {queue.length ? <div className="erp-table-wrap"><table className="erp-table"><thead><tr><th>Certificate</th><th>Student</th><th>Applied</th><th>Status</th></tr></thead><tbody>
+          {queue.map((item) => <tr key={item.id}><td>{item.title}</td><td>{item.person_name}<br /><small>{item.person_ref}</small></td><td>{shortDate(item.created_at)}</td><td><Badge>{item.status}</Badge></td></tr>)}
+        </tbody></table></div> : <Empty>No student requests are waiting for approval.</Empty>}
+      </Card>
+    </div>
+    <div className="erp-grid three">
+      <Card title="Standard certificates" icon={FileText}><p>Issued from an approved application and saved in the student record.</p></Card>
+      <Card title="Approval required" icon={ShieldCheck}><p>Principal or administrator approval is recorded before a certificate can be issued.</p></Card>
+      <Card title="Leaving Certificate controls" icon={LockKeyhole}><p>Reason required, fee balance checked, library clearance confirmed, unique LC number, and duplicate copy needs FIR plus approval.</p></Card>
+    </div>
+  </div>;
+}
+
 export default function Certificates() {
-  const [tab, setTab] = useState("student");
+  const [tab, setTab] = useState("dashboard");
   return (
     <div data-testid="erp-certificates">
-      <PageHead icon={Award} title="Certificates" text="Upload the written application, get the principal's approval, then issue and print. Every certificate is kept on record." />
-      <div className="erp-tabs" role="tablist">{[["student", "Student Certificates"], ["staff", "Teacher & Staff Certificates"]].map(([k, label]) => <button key={k} role="tab" className={tab === k ? "on" : ""} onClick={() => setTab(k)} data-testid={`cert-tab-${k}`}>{label}</button>)}</div>
-      <CertList key={tab} type={tab} />
+      <PageHead icon={Award} title="Certificates" text="Review requests, approve controlled issues, and keep every certificate in the student's history." />
+      <div className="erp-tabs" role="tablist">{[["dashboard", "Dashboard"], ["student", "Student Certificates"], ["staff", "Teacher & Staff Certificates"]].map(([k, label]) => <button key={k} role="tab" className={tab === k ? "on" : ""} onClick={() => setTab(k)} data-testid={`cert-tab-${k}`}>{label}</button>)}</div>
+      {tab === "dashboard" ? <CertificateDashboard /> : <CertList key={tab} type={tab} />}
     </div>
   );
 }
