@@ -47,6 +47,7 @@ export default function HomeworkAssignments() {
   const [textbooks, setTextbooks] = useState([]);
   const [lessonPlans, setLessonPlans] = useState([]);
   const [papers, setPapers] = useState([]);
+  const [homeworkItems, setHomeworkItems] = useState([]);
   const [activePlan, setActivePlan] = useState(null);
   const [aiBusy, setAiBusy] = useState(false);
   const [upload, setUpload] = useState({ board: "Maharashtra State Board", className: "Class 5", medium: "English", subject: "Mathematics" });
@@ -59,7 +60,7 @@ export default function HomeworkAssignments() {
   const classes = useMemo(() => (meta?.class_groups || []).flatMap((g) => g.classes || []), [meta]);
   const classFallback = classes.length ? classes : ["Class 1", "Class 2", "Class 3", "Class 4", "Class 5", "Class 6", "Class 7", "Class 8", "Class 9", "Class 10"];
   const totalMarks = Object.values(paper.pattern).reduce((sum, row) => sum + Number(row.count || 0) * Number(row.marks || 0), 0);
-  const dueWork = store.work.filter((x) => x.status === "Published").length;
+  const dueWork = homeworkItems.filter((x) => x.status === "Published").length;
   const pending = papers.filter((x) => x.status === "Pending Approval").length;
   const shownPaper = activePaper || papers[0] || null;
 
@@ -73,11 +74,13 @@ export default function HomeworkAssignments() {
       api("get", "/learning/textbooks"),
       api("get", "/learning/lesson-plans"),
       api("get", "/learning/question-papers"),
-    ]).then(([booksData, plansData, papersData]) => {
+      api("get", "/learning/homework"),
+    ]).then(([booksData, plansData, papersData, homeworkData]) => {
       if (!alive) return;
       setTextbooks(booksData.items || []);
       setLessonPlans(plansData.items || []);
       setPapers(papersData.items || []);
+      setHomeworkItems(homeworkData.items || []);
     }).catch((err) => {
       if (alive) toast.error(errorText(err));
     });
@@ -193,16 +196,26 @@ export default function HomeworkAssignments() {
       toast.error(errorText(err));
     }
   };
-  const saveWork = (event, status = "Draft") => {
+  const saveWork = async (event, status = "Draft") => {
     event?.preventDefault();
     const title = plan.title.trim() || (selectedLessons.map((id) => activePlan?.lessons.find((l) => l.id === id)?.title).filter(Boolean).join(" & ") || plan.subject) + " Practice";
     if (status === "Published" && !plan.due) return toast.error("Choose a submission date and time before publishing.");
     if (!selectedLessons.length) return toast.error("Select at least one lesson.");
-    const item = { id: uid(), ...plan, title, count: Number(plan.count), marks: Number(plan.marks), lessons: selectedLessons, status };
-    setWork((old) => [item, ...old]);
-    setPlan((old) => ({ ...old, title: "" }));
-    toast.success(status === "Published" ? "Published to the local Homework & Assignment list." : "Draft saved on this browser.");
-    setView("Reports & Approvals");
+    if (!activePlan) return toast.error("Choose a reviewed AI lesson plan first.");
+    if (plan.audience === "Selected Students") return toast.error("Choose a whole class or section; individual student selection is not set up yet.");
+    const section = plan.audience === "Entire Class" ? "" : plan.audience.replace("Section ", "");
+    try {
+      const saved = await api("post", "/learning/homework", {
+        title, kind: plan.kind, class_name: plan.className, section, subject: plan.subject,
+        question_type: plan.type, question_count: Number(plan.count), total_marks: Number(plan.marks),
+        difficulty: plan.difficulty, submission_type: plan.submission, due_at: new Date(plan.due).toISOString(),
+        lesson_plan_id: activePlan.id, lesson_ids: selectedLessons, status,
+      }, { skipOfflineQueue: true, requireNetwork: true });
+      setHomeworkItems((old) => [saved, ...old.filter((x) => x.id !== saved.id)]);
+      setPlan((old) => ({ ...old, title: "" }));
+      toast.success(status === "Published" ? "Published to the Student/Parent app. Linked accounts were notified." : "Draft saved to the ERP server.");
+      setView("Reports & Approvals");
+    } catch (err) { toast.error(errorText(err)); }
   };
   const deleteWork = (id) => setWork((old) => old.filter((x) => x.id !== id));
   const filteredLessons = store.lessons.filter((x) => x.subject === subject && (!search || x.title.toLowerCase().includes(search.toLowerCase())));
@@ -292,9 +305,9 @@ export default function HomeworkAssignments() {
           <label>Question count<input type="number" min="1" max="100" value={plan.count} onChange={(e) => setPlan({ ...plan, count: e.target.value })} /></label>
           <label>Total marks<input type="number" min="1" max="500" value={plan.marks} onChange={(e) => setPlan({ ...plan, marks: e.target.value })} /></label>
           <label>Difficulty<select value={plan.difficulty} onChange={(e) => setPlan({ ...plan, difficulty: e.target.value })}><option>Easy</option><option>Medium</option><option>Hard</option></select></label>
-          <label>Submission type<select value={plan.submission} onChange={(e) => setPlan({ ...plan, submission: e.target.value })}><option>Notebook</option><option>Online</option><option>File upload</option></select></label>
+          <label>Submission type<select value={plan.submission} onChange={(e) => setPlan({ ...plan, submission: e.target.value })}><option>Notebook</option><option>Online</option></select></label>
           <label>Due date &amp; time<input required type="datetime-local" value={plan.due} onChange={(e) => setPlan({ ...plan, due: e.target.value })} /></label>
-          <label>Assign to<select value={plan.audience} onChange={(e) => setPlan({ ...plan, audience: e.target.value })}><option>Entire Class</option><option>Section A</option><option>Section B</option><option>Selected Students</option></select></label>
+          <label>Assign to<select value={plan.audience} onChange={(e) => setPlan({ ...plan, audience: e.target.value })}><option>Entire Class</option><option>Section A</option><option>Section B</option></select></label>
           <div className="hw-lesson-picks"><b>Select lessons</b>{(activePlan?.lessons || []).map((lesson) => <label key={lesson.id}><input type="checkbox" checked={selectedLessons.includes(lesson.id)} onChange={() => toggleLesson(lesson.id)} /> {lesson.title}</label>)}</div>
           <div className="hw-form-actions"><Button tone="outline" type="submit"><Pencil size={16} /> Save Draft</Button><Button type="button" onClick={(e) => saveWork(e, "Published")}><Send size={16} /> Preview &amp; Publish</Button></div>
         </form>
@@ -324,9 +337,9 @@ export default function HomeworkAssignments() {
         <h3 className="hw-subhead">Examination Paper Approvals</h3>
         <div className="hw-table-wrap"><table className="hw-table"><thead><tr><th>Paper</th><th>Class · Subject</th><th>Marks</th><th>Status</th><th>Action</th></tr></thead><tbody>{papers.map((x) => <tr key={x.id}><td><b>{x.title}</b></td><td>{x.class_name} · {x.subject}</td><td>{x.marks}</td><td><span className={"hw-status " + x.status.toLowerCase().replace(" ", "-")}>{x.status}</span></td><td>{x.status === "Pending Approval" && canApprove ? <Button tone="outline" onClick={() => decidePaper(x.id)}><Check size={14} /> Approve</Button> : <Button tone="outline" onClick={() => { setActivePaper(x); go("Question Paper"); }}>Review</Button>}</td></tr>)}{!papers.length && <tr><td colSpan="5" className="hw-empty">No question papers created yet.</td></tr>}</tbody></table></div>
         <h3 className="hw-subhead">Homework &amp; Assignments</h3>
-        <div className="hw-table-wrap"><table className="hw-table"><thead><tr><th>Title</th><th>Type</th><th>Class · Subject</th><th>Due</th><th>Status</th><th>Action</th></tr></thead><tbody>{store.work.map((x) => <tr key={x.id}><td><b>{x.title}</b></td><td>{x.kind}</td><td>{x.className} · {x.subject}</td><td>{moneyDate(x.due)}</td><td><span className={"hw-status " + x.status.toLowerCase().replace(" ", "-")}>{x.status}</span></td><td><button className="hw-icon-btn" title="Remove locally saved item" onClick={() => deleteWork(x.id)}><Trash2 size={15} /></button></td></tr>)}</tbody></table></div>
+        <div className="hw-table-wrap"><table className="hw-table"><thead><tr><th>Title</th><th>Type</th><th>Class · Subject</th><th>Due</th><th>Status</th><th>Student responses</th></tr></thead><tbody>{homeworkItems.map((x) => <tr key={x.id}><td><b>{x.title}</b></td><td>{x.kind}</td><td>{x.class_name}{x.section ? ` · Section ${x.section}` : ""} · {x.subject}</td><td>{moneyDate(x.due_at)}</td><td><span className={"hw-status " + x.status.toLowerCase().replace(" ", "-")}>{x.status}</span></td><td>{x.submission_count || 0} submitted</td></tr>)}</tbody></table></div>
       </section>}
-      <p className="hw-disclaimer">Textbooks, AI lesson plans, generated question papers and approval versions are stored on the ERP server. Homework and assignment publishing to student / parent apps is not connected yet.</p>
+      <p className="hw-disclaimer">Published homework and assignments are stored on the ERP server and appear in the linked Student / Parent app accounts.</p>
     </div>
   );
 }
