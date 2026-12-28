@@ -24,6 +24,7 @@ import Fees from "@/erp/Fees";
 import Attendance from "@/erp/Attendance";
 import UserControl, { UserForm } from "@/erp/Users";
 import ExamHub, { ExamForm } from "@/erp/ExamHub";
+import HomeworkAssignments from "@/erp/HomeworkAssignments";
 import Admissions from "@/erp/Admissions";
 import Staff, { StaffForm } from "@/erp/Staff";
 import EnquiryDetails from "@/erp/EnquiryDetails";
@@ -114,6 +115,7 @@ export default function App() {
             <Route path="promotion" element={<Promotion />} />
             <Route path="my-attendance" element={<MyAttendance />} />
             <Route path="staff-attendance" element={<AttendanceHub initial="staff" />} />
+            <Route path="homework" element={<HomeworkAssignments />} />
             <Route path="exams" element={<ExamHub />} />
             <Route path="exams/new" element={<ExamForm />} />
             <Route path="exams/:id/edit" element={<ExamForm />} />
