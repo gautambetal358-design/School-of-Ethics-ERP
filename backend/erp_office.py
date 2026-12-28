@@ -28,7 +28,7 @@ def who(member: dict) -> str:
 
 # ---------- Certificates ----------
 async def cert_member(member: dict = Depends(current_member)) -> dict:
-    if not perms_of(member) & {"certificate:apply", "certificate:decide"}:
+    if not perms_of(member) & {"certificate:apply", "certificate:decide", "certificate:issue"}:
         raise HTTPException(status_code=403, detail="Not allowed")
     return member
 
