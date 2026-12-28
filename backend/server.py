@@ -50,6 +50,8 @@ INDEXES: dict[str, list[IndexModel]] = {
     "learning_textbooks": [IndexModel([("id", ASCENDING)], name="id", unique=True), IndexModel([("env", ASCENDING), ("academic_year", ASCENDING)], name="env_year")],
     "lesson_plans": [IndexModel([("id", ASCENDING)], name="id", unique=True), IndexModel([("env", ASCENDING), ("academic_year", ASCENDING), ("textbook_id", ASCENDING)], name="env_year_book")],
     "learning_papers": [IndexModel([("id", ASCENDING)], name="id", unique=True), IndexModel([("env", ASCENDING), ("academic_year", ASCENDING), ("status", ASCENDING), ("version", DESCENDING)], name="env_year_status_version")],
+    "homework_assignments": [IndexModel([("id", ASCENDING)], name="id", unique=True), IndexModel([("env", ASCENDING), ("academic_year", ASCENDING), ("status", ASCENDING), ("class_name", ASCENDING), ("section", ASCENDING)], name="env_year_status_class")],
+    "homework_submissions": [IndexModel([("assignment_id", ASCENDING), ("student_id", ASCENDING)], name="assignment_student", unique=True), IndexModel([("env", ASCENDING), ("academic_year", ASCENDING)], name="env_year")],
     "notifications": [IndexModel([("user_id", ASCENDING), ("created_at", DESCENDING)], name="user_created")],
     "staff_requests": [IndexModel([("id", ASCENDING)], name="id", unique=True), IndexModel([("user_id", ASCENDING), ("created_at", DESCENDING)], name="user_created")],
     "login_attempts": [IndexModel([("at", ASCENDING)], name="expire", expireAfterSeconds=1800), IndexModel([("key", ASCENDING)], name="key")],
