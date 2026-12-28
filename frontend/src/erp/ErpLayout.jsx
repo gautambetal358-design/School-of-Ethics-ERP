@@ -23,7 +23,7 @@ const LINKS = [
   ["/erp/students", "Students", Users, "student:read"],
   ["/erp/staff", "Teachers & Staff", Briefcase, "staffmember:read"],
   ["/erp/id-cards", "ID Cards", IdCard, "student:write"],
-  ["/erp/certificates", "Certificates", Award, "certificate:apply|certificate:decide"],
+  ["/erp/certificates", "Certificates", Award, "certificate:apply|certificate:decide|certificate:issue"],
   ["/erp/attendance", "Attendance", CalendarCheck, "attendance:read"],
   ["/erp/staff-attendance", "Staff Attendance", MapPin, "staffattendance:read"],
   ["/erp/requests", "Leave & Requests", FileText, "request:create|request:decide"],
