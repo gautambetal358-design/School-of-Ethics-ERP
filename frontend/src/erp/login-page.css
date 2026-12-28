@@ -157,3 +157,187 @@
   .lg-mobile-foot { display: block; margin-top: 14px; text-align: center; color: #786b91; font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) { .lg-submit { transition: none; } }
+
+
+/* ---------- Full-photo school login refresh ---------- */
+.lg-page {
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(420px, .9fr);
+  align-items: center;
+  gap: clamp(20px, 3vw, 56px);
+  padding: clamp(20px, 3vh, 42px) clamp(22px, 4vw, 72px);
+  background-image: var(--lg-school-photo);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.lg-page::before {
+  background: linear-gradient(90deg, rgba(239,246,255,.74) 0%, rgba(231,240,255,.48) 42%, rgba(237,232,255,.74) 100%);
+}
+.lg-visual {
+  position: relative;
+  inset: auto;
+  min-height: min(90svh, 900px);
+  height: 100%;
+  padding: clamp(80px, 12vh, 130px) 0 clamp(112px, 15vh, 160px);
+  background: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.lg-back { top: 0; left: 0; padding: 12px 20px; font-size: 15px; }
+.lg-brand-lockup {
+  position: relative;
+  inset: auto;
+  display: flex;
+  align-items: center;
+  gap: clamp(18px, 2.3vw, 38px);
+  width: fit-content;
+  max-width: 100%;
+  padding: 16px 22px;
+  border-radius: 20px;
+  background: rgba(255,255,255,.82);
+  box-shadow: 0 12px 32px rgba(14,31,87,.13);
+  backdrop-filter: blur(10px);
+}
+.lg-brand-lockup img {
+  width: clamp(96px, 9vw, 142px);
+  height: clamp(96px, 9vw, 142px);
+  max-height: none;
+  padding: 6px;
+  border-radius: 14px;
+  object-fit: contain;
+  background: #fff;
+}
+.lg-brand-copy { padding-left: clamp(18px, 2vw, 30px); }
+.lg-brand-copy h2 { font-size: clamp(32px, 4vw, 64px); line-height: 1.02; }
+.lg-brand-copy p { font-size: clamp(16px, 1.5vw, 23px); }
+.lg-motto {
+  position: relative;
+  inset: auto;
+  max-width: min(720px, 95%);
+  padding: clamp(16px, 2vw, 30px);
+  border-radius: 24px;
+  background: rgba(255,255,255,.5);
+  backdrop-filter: blur(4px);
+}
+.lg-motto h1 { font-size: clamp(42px, 5.1vw, 82px); line-height: 1.03; }
+.lg-motto h1 em { display: inline; margin-left: 8px; }
+.lg-motto p { display: block; margin: 12px 0 0; max-width: 540px; color: #23336c; font-size: clamp(15px, 1.35vw, 20px); line-height: 1.5; }
+.lg-feature-strip {
+  position: absolute;
+  inset: auto 0 0;
+  width: min(100%, 810px);
+  min-height: 94px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.lg-feature { font-size: clamp(12px, 1.1vw, 16px); }
+.lg-auth-side {
+  position: relative;
+  inset: auto;
+  min-height: 90svh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  align-items: center;
+  padding: 0;
+  pointer-events: none;
+  background: none;
+}
+.lg-auth-top {
+  position: relative;
+  inset: auto;
+  justify-self: end;
+  max-width: 100%;
+  gap: 8px;
+  padding: 9px 16px;
+  pointer-events: auto;
+}
+.lg-card {
+  position: relative;
+  inset: auto;
+  transform: none;
+  justify-self: center;
+  align-self: center;
+  width: min(100%, 590px);
+  min-width: 0;
+  margin: 68px auto 12px;
+  padding: 72px clamp(24px, 3vw, 44px) 30px;
+  border-radius: 32px;
+  pointer-events: auto;
+}
+.lg-auth-badge { top: -48px; width: 104px; height: 104px; }
+.lg-auth-badge img { width: 82px; height: 82px; border-radius: 50%; object-fit: contain; background: white; }
+.lg-lang { top: -51px; right: 0; }
+.lg-form { gap: 15px; }
+.lg-form h1 { padding: 0 38px; font-size: clamp(23px, 2vw, 32px); }
+.lg-form .lg-sub { margin: -7px 0 2px; }
+.lg-roles { display: flex; gap: 5px; padding: 4px; }
+.lg-roles button { min-height: 50px; font-size: 13px; }
+.lg-input { min-height: 58px; }
+.lg-submit { min-height: 62px; }
+.lg-mobile-foot { display: none; }
+@media (max-width: 900px) {
+  .lg-page { grid-template-columns: minmax(0, .95fr) minmax(390px, 1.05fr); gap: 18px; padding: 22px; }
+  .lg-visual { min-height: 86svh; padding-top: 90px; padding-bottom: 112px; }
+  .lg-brand-lockup { gap: 14px; padding: 12px; }
+  .lg-brand-lockup img { width: 88px; height: 88px; }
+  .lg-brand-copy h2 { font-size: clamp(27px, 4vw, 42px); }
+  .lg-motto { padding: 14px; }
+  .lg-feature-strip { min-height: 82px; padding: 9px 8px; }
+  .lg-feature { flex-direction: column; text-align: center; gap: 4px; font-size: 11px; }
+  .lg-auth-side { min-height: 86svh; }
+  .lg-auth-top { gap: 2px; padding: 6px 9px; }
+  .lg-contact-link { font-size: 11px; }
+  .lg-card { padding: 68px 22px 24px; }
+}
+@media (max-width: 720px) {
+  .lg-page {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    min-height: 100svh;
+    padding: 0 14px 20px;
+    background-position: center top;
+    background-attachment: scroll;
+  }
+  .lg-page::before { background: linear-gradient(180deg, rgba(236,245,255,.34) 0%, rgba(238,241,255,.58) 37%, rgba(239,235,255,.93) 65%, rgba(255,255,255,.97) 100%); }
+  .lg-visual {
+    flex: none;
+    min-height: 41svh;
+    height: 41svh;
+    max-height: 430px;
+    padding: 62px 0 0;
+    background: none;
+  }
+  .lg-back { top: 12px; left: 0; padding: 9px 15px; }
+  .lg-brand-lockup { align-self: flex-start; gap: 10px; padding: 9px 12px; border-radius: 15px; }
+  .lg-brand-lockup img { width: 62px; height: 62px; padding: 3px; }
+  .lg-brand-copy { padding-left: 10px; border-left-width: 2px; }
+  .lg-brand-copy h2 { font-size: clamp(21px, 6vw, 30px); }
+  .lg-brand-copy p { margin-top: 4px; font-size: 11px; }
+  .lg-motto { position: absolute; left: 0; bottom: 22px; max-width: 88%; padding: 8px 12px; border-radius: 14px; }
+  .lg-motto h1 { font-size: clamp(34px, 9vw, 48px); }
+  .lg-motto h1 em { margin-left: 4px; }
+  .lg-motto p { display: none; }
+  .lg-feature-strip { display: none; }
+  .lg-auth-side { min-height: auto; display: grid; grid-template-rows: auto auto auto; gap: 0; padding: 0; background: transparent; }
+  .lg-auth-top { position: relative; top: auto; right: auto; justify-self: center; margin: 0 0 56px; gap: 3px; padding: 5px 9px; }
+  .lg-social { width: 32px; height: 32px; }
+  .lg-social svg { width: 20px; height: 20px; }
+  .lg-contact-link { gap: 4px; padding-left: 7px; font-size: 10px; }
+  .lg-card { width: 100%; margin: 0 auto; padding: 62px 18px 22px; border-radius: 24px; }
+  .lg-auth-badge { top: -38px; width: 78px; height: 78px; border-width: 5px; }
+  .lg-auth-badge img { width: 62px; height: 62px; }
+  .lg-lang { top: -46px; right: -3px; padding: 6px 9px; font-size: 11px; }
+  .lg-form { gap: 12px; }
+  .lg-form h1 { padding: 0 28px; font-size: 25px; }
+  .lg-form .lg-sub { font-size: 14px; }
+  .lg-roles button { min-height: 44px; gap: 2px; font-size: 10.5px; }
+  .lg-roles button svg { width: 17px; height: 17px; }
+  .lg-input { min-height: 52px; padding: 0 13px; }
+  .lg-submit { min-height: 56px; font-size: 19px; }
+  .lg-hint { font-size: 11px; }
+  .lg-mobile-foot { display: block; padding-top: 16px; text-align: center; color: #31416f; font-size: 12px; }
+}

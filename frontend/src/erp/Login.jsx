@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useClerk } from "@clerk/react";
 import axios from "axios";
-import { Eye, EyeOff, Globe, Lock, LogIn, User } from "lucide-react";
+import { Eye, EyeOff, Globe, GraduationCap, Lock, LogIn, User, Users } from "lucide-react";
 
 const TEXT = {
   en: { welcome: "Welcome Back!", sub: "Sign in to your account", mobile: "Username or Mobile Number", password: "Password", remember: "Remember Me",
@@ -19,6 +19,7 @@ export default function Login() {
   const [form, setForm] = useState({ mobile: window.localStorage.getItem("soe_login_mobile") || "", password: "" });
   const [remember, setRemember] = useState(Boolean(window.localStorage.getItem("soe_login_mobile")));
   const [show, setShow] = useState(false);
+  const [role, setRole] = useState("staff");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const t = TEXT[lang];
@@ -44,6 +45,7 @@ export default function Login() {
       <button type="button" className="lg-lang" onClick={switchLang} data-testid="login-language-switch"><Globe size={16} /> {t.other}</button>
       <h1 data-testid="login-welcome">{lang === "en" ? "Login to School of Ethics ERP" : "School of Ethics ERP मध्ये लॉगिन करा"}</h1>
       <p className="lg-sub">{lang === "en" ? "Access your account to manage and grow" : "आपले खाते वापरून ERP व्यवस्थापित करा"}</p>
+      <div className="lg-roles" role="group" aria-label="Choose account type">{[["staff", "Staff", User], ["student", "Students", GraduationCap], ["parent", "Parents", Users]].map(([key, label, Icon]) => <button type="button" key={key} className={role === key ? "on" : ""} aria-pressed={role === key} onClick={() => setRole(key)}><Icon size={19} /><span>{label}</span></button>)}</div>
             <label className="lg-input"><User size={20} /><input required inputMode="tel" autoComplete="username" aria-label={t.mobile} placeholder={t.mobile} value={form.mobile} onChange={(e) => setForm({ ...form, mobile: e.target.value })} data-testid="login-mobile-input" /></label>
       <label className="lg-input"><Lock size={20} /><input required type={show ? "text" : "password"} autoComplete="current-password" aria-label={t.password} placeholder={t.password} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} data-testid="login-password-input" />
         <button type="button" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"} data-testid="login-password-toggle">{show ? <Eye size={20} /> : <EyeOff size={20} />}</button></label>
