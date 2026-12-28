@@ -78,6 +78,12 @@ export function useApi() {
 
 export const errorText = (err) => {
   if (err?.offlineQueued) return "Saved on this device. It will sync automatically when internet returns.";
+  if (err?.message === "This page has not been saved on this PC for offline use yet.") {
+    return "This page has not been saved on this PC yet. Connect to the internet, open this page until its data loads, then try offline again.";
+  }
+  if (err?.message === "No saved offline copy is available for this request.") {
+    return "Offline data is unavailable for this request. Reconnect and open this page once to save its data on this PC.";
+  }
   const detail = err?.response?.data?.detail;
   if (typeof detail === "string") return detail;
   if (Array.isArray(detail)) return detail.map((d) => `${d.loc?.slice(-1)[0]}: ${d.msg}`).join(", ");
@@ -87,7 +93,9 @@ export const errorText = (err) => {
 // Loads GET data and reloads when `path` changes or reload() is called.
 export function useLoad(path) {
   const api = useApi();
-  const { userId } = useAuth();
+  const { userId: clerkUserId } = useAuth();
+  const offlineSession = useOfflineSession();
+  const userId = offlineSession?.userId || clerkUserId;
   const [state, setState] = useState({ data: null, error: "" });
   const reload = useCallback(async () => {
     if (!path) return;
