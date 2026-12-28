@@ -28,6 +28,7 @@ import erp_years
 import erp_attdash
 import erp_users
 import erp_exams
+import erp_learning
 import erp_app
 import erp_field
 import erp_office
@@ -46,6 +47,9 @@ db = client[os.environ['DB_NAME']]
 
 # One entry per collection: every field a route filters, sorts or dedupes on. Add the index in the same edit as the query.
 INDEXES: dict[str, list[IndexModel]] = {
+    "learning_textbooks": [IndexModel([("id", ASCENDING)], name="id", unique=True), IndexModel([("env", ASCENDING), ("academic_year", ASCENDING)], name="env_year")],
+    "lesson_plans": [IndexModel([("id", ASCENDING)], name="id", unique=True), IndexModel([("env", ASCENDING), ("academic_year", ASCENDING), ("textbook_id", ASCENDING)], name="env_year_book")],
+    "learning_papers": [IndexModel([("id", ASCENDING)], name="id", unique=True), IndexModel([("env", ASCENDING), ("academic_year", ASCENDING), ("status", ASCENDING), ("version", DESCENDING)], name="env_year_status_version")],
     "notifications": [IndexModel([("user_id", ASCENDING), ("created_at", DESCENDING)], name="user_created")],
     "staff_requests": [IndexModel([("id", ASCENDING)], name="id", unique=True), IndexModel([("user_id", ASCENDING), ("created_at", DESCENDING)], name="user_created")],
     "login_attempts": [IndexModel([("at", ASCENDING)], name="expire", expireAfterSeconds=1800), IndexModel([("key", ASCENDING)], name="key")],
@@ -115,7 +119,8 @@ async def cache_offline_operation(request: Request, call_next):
     methods = {"POST", "PUT", "PATCH", "DELETE"}
     operation_id = request.headers.get("x-erp-operation-id", "").strip()
     if (request.method not in methods or not request.url.path.startswith("/api/erp/")
-            or not operation_id or len(operation_id) > 128):
+            or not operation_id or len(operation_id) > 128
+            or (request.method == "POST" and request.url.path.endswith("/learning/textbooks"))):
         return await call_next(request)
 
     body = await request.body()
@@ -292,7 +297,9 @@ async def get_status_checks(limit: int = Query(20, ge=1, le=100)):
 app.include_router(api_router)
 app.include_router(clerk_router)  # /api/clerk/config and /api/__clerk/*
 erp.db = db
+erp_learning.db = db
 app.include_router(erp.router)
+app.include_router(erp_learning.router)
 app.include_router(erp_more.router)
 app.include_router(erp_registers.router)
 app.include_router(erp_extra.router)
