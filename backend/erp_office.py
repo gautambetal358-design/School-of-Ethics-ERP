@@ -68,8 +68,19 @@ async def _get(cert_id: str) -> dict:
 async def list_certificates(person_type: Literal["student", "staff"] = "student", person_id: str = "", member: dict = Depends(cert_member)):
     query = {"person_type": person_type, **IN_ENV, **({"person_id": person_id} if person_id else {})}
     rows = [_public(r) for r in await erp.db.cert_applications.find(query, {"_id": 0}).sort("created_at", -1).to_list(5000)]
+    all_rows = await erp.db.cert_applications.find(IN_ENV, {"_id": 0}).sort("created_at", -1).to_list(5000)
+    issued = [r for r in all_rows if r.get("status") == "Issued"]
+    summary = {
+        "total_issued": len(issued),
+        "issued_this_year": sum(1 for r in issued if (r.get("issued_at") or "")[:4] == today()[:4]),
+        "pending": sum(1 for r in all_rows if r.get("status") == "Pending"),
+        "restricted": sum(1 for r in all_rows if r.get("kind") == "leaving" and r.get("status") != "Rejected"),
+        "by_kind": {title: sum(1 for r in issued if r.get("title") == title) for kinds in KINDS.values() for title in kinds.values()},
+    }
+    queue = [_public(r) for r in all_rows if r.get("status") == "Pending"][:5]
     return {"applications": rows, "kinds": KINDS[person_type], "can_apply": "certificate:apply" in perms_of(member), "can_decide": "certificate:decide" in perms_of(member),
-            "counts": {s: sum(1 for r in rows if r["status"] == s) for s in ("Pending", "Approved", "Issued", "Rejected")}}
+            "counts": {s: sum(1 for r in rows if r["status"] == s) for s in ("Pending", "Approved", "Issued", "Rejected")},
+            "can_issue": "certificate:issue" in perms_of(member), "summary": summary, "pending_queue": queue}
 
 
 @router.post("/certificates")
@@ -79,11 +90,13 @@ async def apply_certificate(person_type: Literal["student", "staff"] = Form(...)
     if kind not in KINDS[person_type]:
         raise HTTPException(status_code=422, detail="Unknown certificate")
     person = await _person(person_type, person_id)
+    if person_type == "student" and kind == "leaving" and len(purpose.strip()) < 3:
+        raise HTTPException(status_code=422, detail="Enter the reason for leaving")
     same = {"person_type": person_type, "person_id": person_id, "kind": kind, **IN_ENV}
+    if await erp.db.cert_applications.find_one({**same, "status": {"$in": ["Pending", "Approved"]}}):
+        raise HTTPException(status_code=409, detail="A request for this certificate is already awaiting approval or issue")
     copy_no = 1
     if kind == "leaving":
-        if await erp.db.cert_applications.find_one({**same, "status": {"$in": ["Pending", "Approved"]}}):
-            raise HTTPException(status_code=409, detail="A leaving certificate application for this student is already in progress")
         earlier = await erp.db.cert_applications.count_documents({**same, "status": "Issued"}) or await erp.db.issued_certificates.count_documents({"student_id": person_id, "kind": {"$regex": "^School Leaving Certificate"}})
         copy_no = earlier + 1
         if copy_no > 1 and fir is None:
@@ -93,7 +106,8 @@ async def apply_certificate(person_type: Literal["student", "staff"] = Form(...)
            "person_detail": f"{person['class_name']} - {person['section']}" if person_type == "student" else person.get("designation", ""),
            "kind": kind, "title": KINDS[person_type][kind], "copy_no": copy_no, "purpose": purpose.strip(), "application_path": await _save(application, person_id),
            "fir_path": await _save(fir, person_id) if fir is not None else "", "status": "Pending", "number": "", "issued_at": "", "issued_by": "", "decided_by": "", "decided_at": "", "comment": "",
-           "applied_by": who(member), "applied_by_id": member["user_id"], "env": erp.ENV, "created_at": now_iso()}
+           "applied_by": who(member), "applied_by_id": member["user_id"], "audit_trail": [{"action": "submitted", "by": who(member), "at": now_iso()}],
+           "env": erp.ENV, "created_at": now_iso()}
     await erp.db.cert_applications.insert_one(row.copy())
     await notify([u for u in await users_with("admin", "principal") if u != member["user_id"]], "request", "Certificate Application",
                  f"{row['title']}{' (duplicate copy)' if copy_no > 1 else ''} for {row['person_name']} is waiting for approval.", "/erp/certificates")
@@ -121,15 +135,30 @@ async def certificate_file(cert_id: str, which: Literal["application", "fir"], _
 class Decision(BaseModel):
     action: Literal["approve", "reject"]
     comment: str = Field(default="", max_length=300)
+    library_dues_cleared: bool = False
 
 
 @router.post("/certificates/{cert_id}/decision")
 async def decide_certificate(cert_id: str, body: Decision, member: dict = Depends(require("certificate:decide"))):
     if body.action == "reject" and len(body.comment.strip()) < 3:
         raise HTTPException(status_code=422, detail="Write the reason for rejecting")
+    row = await _get(cert_id)
+    if body.action == "approve" and row.get("kind") == "leaving":
+        student = await erp.get_student(row["person_id"])
+        structures, paid, concessions = await fee_context(student.get("academic_year", ""))
+        dues = fee_summary(structures.get(student.get("class_name", ""), []), paid.get(student["id"], 0), concessions.get(student["id"], 0))
+        if dues["outstanding"] > 0:
+            raise HTTPException(status_code=409, detail=f"Cannot approve the Leaving Certificate while fees of ₹{round(dues['outstanding']):,} remain outstanding")
+        if not body.library_dues_cleared:
+            raise HTTPException(status_code=422, detail="Confirm that library and other school dues have been checked and cleared")
     status = "Approved" if body.action == "approve" else "Rejected"
+    decision_at = now_iso()
+    audit_entry = {"action": body.action, "by": who(member), "at": decision_at, "comment": body.comment.strip()}
+    if row.get("kind") == "leaving" and body.action == "approve":
+        audit_entry["library_dues_cleared"] = True
     done = await erp.db.cert_applications.find_one_and_update({"id": cert_id, "status": "Pending", **IN_ENV},
-                                                              {"$set": {"status": status, "decided_by": who(member), "decided_at": now_iso(), "comment": body.comment.strip()}}, projection={"_id": 0})
+                                                              {"$set": {"status": status, "decided_by": who(member), "decided_at": decision_at, "comment": body.comment.strip()},
+                                                               "$push": {"audit_trail": audit_entry}}, projection={"_id": 0})
     if not done:
         raise HTTPException(status_code=409, detail="This application was already decided")
     await notify([done["applied_by_id"]], "request", f"Certificate {status}", f"{done['title']} for {done['person_name']} was {status.lower()} by {who(member)}.", "/erp/certificates")
@@ -149,7 +178,7 @@ class IssueIn(BaseModel):
 
 
 @router.post("/certificates/{cert_id}/issue")
-async def issue_certificate(cert_id: str, body: IssueIn, member: dict = Depends(require("certificate:apply"))):
+async def issue_certificate(cert_id: str, body: IssueIn, member: dict = Depends(require("certificate:issue"))):
     """Only an approved application can be issued. The issue is recorded once, with date and time; printing again later changes nothing."""
     row = await _get(cert_id)
     if row["status"] == "Issued":
@@ -157,12 +186,16 @@ async def issue_certificate(cert_id: str, body: IssueIn, member: dict = Depends(
     if row["status"] != "Approved":
         raise HTTPException(status_code=409, detail="This certificate can be issued only after the principal approves the application")
     number = body.number.strip() or (f"LC-{await erp.next_number('leaving_certificate'):04d}" if row["kind"] == "leaving" else f"CERT-{await erp.next_number('certificate'):04d}")
-    changes = {"status": "Issued", "number": number, "issued_at": now_iso(), "issued_by": who(member)}
-    if not (await erp.db.cert_applications.update_one({"id": cert_id, "status": "Approved"}, {"$set": changes})).modified_count:
+    if await erp.db.cert_applications.find_one({"number": number, "id": {"$ne": cert_id}, **IN_ENV}, {"_id": 1}) or await erp.db.issued_certificates.find_one({"number": number, **IN_ENV}, {"_id": 1}):
+        raise HTTPException(status_code=409, detail="That certificate number has already been used")
+    issued_at = now_iso()
+    changes = {"status": "Issued", "number": number, "issued_at": issued_at, "issued_by": who(member)}
+    audit_entry = {"action": "issued", "by": who(member), "at": issued_at, "number": number}
+    if not (await erp.db.cert_applications.update_one({"id": cert_id, "status": "Approved"}, {"$set": changes, "$push": {"audit_trail": audit_entry}})).modified_count:
         return _public(await _get(cert_id))
     label = row["title"] + (f" (Duplicate copy {row['copy_no']})" if row["copy_no"] > 1 else "")
     if row["person_type"] == "student":
-        await erp.db.issued_certificates.insert_one({"id": str(uuid.uuid4()), "student_id": row["person_id"], "kind": label, "number": number, "issued_on": today(), "issued_by": who(member), "created_at": now_iso()})
+        await erp.db.issued_certificates.insert_one({"id": str(uuid.uuid4()), "application_id": cert_id, "student_id": row["person_id"], "kind": label, "number": number, "issued_on": today(), "issued_by": who(member), "created_at": now_iso()})
         if row["kind"] == "leaving":  # shown in the Transfers module
             await erp.db.registers.insert_one({"id": str(uuid.uuid4()), "module": "transfers", "student_name": row["person_name"], "admission_no": row["person_ref"], "from_class": row["person_detail"], "to_school": "",
                                                "date": today(), "tc_no": number, "reason": " · ".join(p for p in [row["purpose"], f"Duplicate copy {row['copy_no']} (FIR on record)" if row["copy_no"] > 1 else ""] if p),
