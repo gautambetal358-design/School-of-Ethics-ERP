@@ -14,8 +14,8 @@ import { Badge, Card, Empty, Loading, LOGO } from "@/erp/ui";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const BANNER = "https://customer-assets-4nw71qhi.emergentagent.net/job_school-of-ethics--5xzac5iv/artifacts/0018d6f4c340cca6_WhatsApp%20Image%202026-12-08%20at%203.48.50%20PM.jpeg";
-const TILES = [["profile", "My Profile", User, "blue"], ["attendance", "Attendance", CalendarCheck, "blue"], ["results", "Results", ClipboardList, "violet"], ["notices", "Notices", Megaphone, "orange"], ["messages", "Messages", MessageSquare, "blue"], ["fees", "Fees", Wallet, "green"], ["van", "School Van", Bus, "orange"], ["timetable", "Timetable", CalendarDays, "violet"]];
-const TITLE = { attendance: "Child Attendance", results: "Examination Results", notices: "Notices & Messages", messages: "Messages", fees: "Fees & Payments", van: "School Van", timetable: "Class Timetable", notifications: "Notifications", profile: "My Profile" };
+const TILES = [["profile", "My Profile", User, "blue"], ["attendance", "Attendance", CalendarCheck, "blue"], ["results", "Results", ClipboardList, "violet"], ["notices", "Notices", Megaphone, "orange"], ["messages", "Messages", MessageSquare, "blue"], ["fees", "Fees", Wallet, "green"], ["van", "School Van", Bus, "orange"], ["timetable", "Timetable", CalendarDays, "violet"], ["homework", "Homework", ClipboardList, "green"]];
+const TITLE = { attendance: "Child Attendance", results: "Examination Results", notices: "Notices & Messages", messages: "Messages", fees: "Fees & Payments", van: "School Van", timetable: "Class Timetable", notifications: "Notifications", profile: "My Profile", homework: "Homework & Assignments" };
 
 function Attendance({ child, extra }) {
   const m = extra.month;
@@ -70,6 +70,39 @@ function Timetable({ extra }) {
     <Card key={day} title={day} icon={CalendarDays} testid={`parent-timetable-${day}`}><ul className="ap-days">{extra.timetable.filter((p) => p.day === day).map((p, i) => <li key={i}><span>{p.start_time || `Period ${p.period}`}{p.end_time ? ` – ${p.end_time}` : ""}</span><b>{p.subject}</b><small>{p.teacher}</small></li>)}</ul></Card>));
 }
 
+
+function Homework({ child }) {
+  const api = useApi();
+  const { data, error, reload } = useLoad("/app/homework");
+  const [responses, setResponses] = useState({});
+  const [busy, setBusy] = useState("");
+  if (!data) return <Loading error={error} />;
+  const items = data.children.find((row) => row.student_id === child.student.id)?.assignments || [];
+  const submit = async (item) => {
+    const response = (responses[item.id] ?? item.submission?.response ?? "").trim();
+    if (!response) return toast.error("Enter your answer or a note before submitting.");
+    setBusy(item.id);
+    try {
+      await api("post", "/app/homework/submit", { assignment_id: item.id, student_id: child.student.id, response }, { skipOfflineQueue: true, requireNetwork: true });
+      toast.success("Your response was sent to the teacher.");
+      setResponses((old) => ({ ...old, [item.id]: "" }));
+      reload();
+    } catch (err) { toast.error(errorText(err)); }
+    finally { setBusy(""); }
+  };
+  if (!items.length) return <Card title="Homework & Assignments" icon={ClipboardList}><Empty>There is no published homework or assignment for this class yet.</Empty></Card>;
+  return items.map((item) => <Card key={item.id} title={item.title} icon={ClipboardList} testid={`parent-homework-${item.id}`} action={<Badge>{item.kind}</Badge>}>
+    <p><b>{item.subject}</b>{item.section ? ` · Section ${item.section}` : ""} · Due {shortDate(item.due_at)}</p>
+    {item.lesson_titles?.length > 0 && <p className="erp-note">Lessons: {item.lesson_titles.join(", ")}</p>}
+    <p className="erp-note">{item.question_count} {item.question_type} questions · {item.total_marks || "—"} marks · {item.submission_type} submission</p>
+    {item.submission?.status === "Submitted" && <div className="ap-days"><b>Submitted · {shortDate(item.submission.submitted_at)}</b><p>{item.submission.response}</p><small>You can update your response below.</small></div>}
+    <form className="ap-compose" onSubmit={(e) => { e.preventDefault(); submit(item); }}>
+      <textarea rows={4} maxLength={10000} value={responses[item.id] ?? item.submission?.response ?? ""} onChange={(e) => setResponses((old) => ({ ...old, [item.id]: e.target.value }))} placeholder="Type your answer or a note for the teacher…" data-testid={`parent-homework-response-${item.id}`} />
+      <button className="erp-btn" disabled={busy === item.id} data-testid={`parent-homework-submit-${item.id}`}>{busy === item.id ? "Sending…" : item.submission ? "Update response" : "Submit response"}</button>
+    </form>
+  </Card>);
+}
+
 function Profile({ child, me, go }) {
   const { signOut } = useClerk();
   const s = child.student;
@@ -121,6 +154,7 @@ export function ParentApp({ me }) {
             </>)}
             {tab === "attendance" && <Attendance child={child} extra={extra} />}
             {tab === "results" && <Results child={child} />}
+            {tab === "homework" && <Homework child={child} />}
             {tab === "notices" && <><Card title="School Notices" icon={Megaphone} testid="parent-notices"><NoticeList notices={notices.data.notices} onRead={readNotice} /></Card>
               {extra.group_url && <a className="erp-btn ap-wide wa" href={extra.group_url} target="_blank" rel="noreferrer" data-testid="parent-notices-whatsapp-group"><MessageCircle size={18} /> Open WhatsApp Group</a>}</>}
             {tab === "messages" && <Messages child={child} extra={extra} thread={params.get("thread")} go={go} />}
