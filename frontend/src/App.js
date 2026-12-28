@@ -74,8 +74,8 @@ const AuthPage = ({ children, title }) => (
     </section>
     <section className="lg-auth-side">
       <div className="lg-auth-top" aria-label="School links and contact">
-        <a className="lg-social" href="https://www.instagram.com/" aria-label="Instagram" target="_blank" rel="noreferrer"><Instagram /></a>
-        <a className="lg-social" href="https://www.facebook.com/" aria-label="Facebook" target="_blank" rel="noreferrer"><Facebook /></a>
+        <a className="lg-social" href="https://www.instagram.com/schoolofethics_kangaon/" aria-label="Instagram" target="_blank" rel="noreferrer"><Instagram /></a>
+        <a className="lg-social" href="https://www.facebook.com/profile_status/61597941452131/?referrer=unified_support_home" aria-label="Facebook" target="_blank" rel="noreferrer"><Facebook /></a>
         <span className="lg-social" aria-label="School website"><Globe /></span>
         <a className="lg-contact-link" href="mailto:info@schoolofethics.in"><Mail /> info@schoolofethics.in</a>
       </div>
