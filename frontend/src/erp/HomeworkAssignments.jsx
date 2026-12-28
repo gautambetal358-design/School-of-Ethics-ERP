@@ -86,6 +86,7 @@ export default function HomeworkAssignments() {
 
   const uploadBook = async (event) => {
     event.preventDefault();
+    const formElement = event.currentTarget;
     if (!file) return toast.error("Choose a PDF textbook first.");
     if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) return toast.error("Upload a PDF textbook.");
     const form = new FormData();
@@ -101,7 +102,7 @@ export default function HomeworkAssignments() {
       setTextbooks((old) => [book, ...old]);
       setSubject(book.subject);
       setFile(null);
-      event.currentTarget.reset();
+      formElement.reset();
       toast.success("Textbook saved. Now generate its AI lesson plan.");
     } catch (err) {
       toast.error(errorText(err));
@@ -303,8 +304,8 @@ export default function HomeworkAssignments() {
         <SectionHead icon={FileText} title="Bulk Question Paper Generator" note="Create a paper from selected lessons, review the preview and send it for approval." />
         <div className="hw-form hw-paper-settings">
           <label>Exam term<select value={paper.exam} onChange={(e) => setPaper({ ...paper, exam: e.target.value })}><option>Unit Test</option><option>Mid Term</option><option>Final Term</option><option>Practice Test</option></select></label>
-          <label>Class<select value={paper.className} onChange={(e) => setPaper({ ...paper, className: e.target.value })}>{classFallback.map((c) => <option key={c}>{c}</option>)}</select></label>
-          <label>Subject<select value={paper.subject} onChange={(e) => setPaper({ ...paper, subject: e.target.value })}>{["Mathematics", "English", "Marathi", "Hindi", "Science", "Social Studies", "EVS"].map((x) => <option key={x}>{x}</option>)}</select></label>
+          <label>Class<select value={activePlan?.class_name || paper.className} disabled={Boolean(activePlan)} onChange={(e) => setPaper({ ...paper, className: e.target.value })}>{classFallback.map((c) => <option key={c}>{c}</option>)}</select></label>
+          <label>Subject<select value={activePlan?.subject || paper.subject} disabled={Boolean(activePlan)} onChange={(e) => setPaper({ ...paper, subject: e.target.value })}>{["Mathematics", "English", "Marathi", "Hindi", "Science", "Social Studies", "EVS"].map((x) => <option key={x}>{x}</option>)}</select></label>
           <label>Duration (minutes)<input type="number" min="15" max="300" value={paper.duration} onChange={(e) => setPaper({ ...paper, duration: e.target.value })} /></label>
         </div>
         <div className="hw-generator-grid"><div><b>Lessons / topics · {activePlan?.title || "Choose a lesson plan first"}</b>{(activePlan?.lessons || []).map((x) => <label className="hw-check-row" key={x.id}><input type="checkbox" checked={selectedLessons.includes(x.id)} onChange={() => toggleLesson(x.id)} />{x.title}<small>Pages {x.page_start || "—"}–{x.page_end || "—"}</small></label>)}{!activePlan && <Button tone="outline" onClick={() => go("Lesson Plans")}>Choose AI lesson plan</Button>}</div><div><b>Question paper pattern</b><div className="hw-table-wrap"><table className="hw-table"><thead><tr><th>Type</th><th>Count</th><th>Marks each</th><th>Total</th></tr></thead><tbody>{TYPES.map((type) => <tr key={type}><td>{type}</td><td><input type="number" min="0" max="100" value={paper.pattern[type].count} onChange={(e) => setPaper({ ...paper, pattern: { ...paper.pattern, [type]: { ...paper.pattern[type], count: Number(e.target.value) } } })} /></td><td><input type="number" min="1" max="50" value={paper.pattern[type].marks} onChange={(e) => setPaper({ ...paper, pattern: { ...paper.pattern, [type]: { ...paper.pattern[type], marks: Number(e.target.value) } } })} /></td><td>{paper.pattern[type].count * paper.pattern[type].marks}</td></tr>)}</tbody><tfoot><tr><th colSpan="3">Total marks</th><th>{totalMarks}</th></tr></tfoot></table></div><label className="hw-instructions">Instructions<textarea rows="2" value={paper.instructions} onChange={(e) => setPaper({ ...paper, instructions: e.target.value })} /></label></div></div>
